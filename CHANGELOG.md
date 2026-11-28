@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.19.3
+
+- Fixed "Interface actions failed because of this AddOn" piling up when you open the world map in a fight. Codex no longer opens or changes the map itself: clicking a quest in the Codex quest tracker focuses it (it shows on your map, and chat says which key opens the map), Codex's quest pins on continent maps let the click through to the map (it opens the zone, as clicking any zone does), the info bar's location says which key opens the map, and a Commerce writ without a known delivery spot is focused on your map.
+
 ## 1.19.2
 
 - Commerce: the window no longer opens by itself with the auction house: the new **Commerce Authority** tab at the bottom of the auction house opens it beside it, and closes it again. Tick **Open beside the auction house** on the Commerce page to have it open by itself as before.

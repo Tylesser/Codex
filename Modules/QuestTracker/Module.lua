@@ -78,14 +78,20 @@ function QT.ToggleCollapsed()
   QT.Refresh()
 end
 
--- Clicks on a quest, as Blizzard's tracker does them.
+-- Codex never opens or changes the world map from its own code (2026-11-28, the user's 204 "interface actions
+-- failed"): Blizzard's quest pins made while addon code drove the map stay tainted for the session, and the game
+-- then blocks their SetPassThroughButtons each time the map opens in combat.
+-- So a click on a quest focuses it (C_SuperTrack: the map shows it) and says which key opens the map.
 local function OpenQuest(questID)
-  if InCombat() then
-    ns.Say(L["The quest log opens after the fight."])
-    return
+  if C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then
+    QO.Ask(C_SuperTrack.SetSuperTrackedQuestID, questID)
   end
-  if type(QuestMapFrame_OpenToQuestDetails) == "function" then
-    pcall(QuestMapFrame_OpenToQuestDetails, questID)
+  local key = GetBindingKey and GetBindingKey("TOGGLEWORLDMAP")
+  if type(key) == "string" and key ~= "" then
+    ns.Say(L["Focused: the quest shows on your map. Press %s to open it."]:format(
+      GetBindingText and GetBindingText(key) or key))
+  else
+    ns.Say(L["Focused: the quest shows on your map."])
   end
 end
 
@@ -112,13 +118,6 @@ function QT.Menu(questID, anchor)
       or (_G.SUPER_TRACK_QUEST or "Focus"), func = function()
         QO.Ask(C_SuperTrack.SetSuperTrackedQuestID, focused and 0 or questID)
       end }
-  end
-  if QuestUtil and QuestUtil.OpenQuestDetails then
-    list[#list + 1] = { text = _G.OBJECTIVES_VIEW_IN_QUESTLOG or "Open in the quest log", func = function()
-      if not InCombat() then
-        pcall(QuestUtil.OpenQuestDetails, questID)
-      end
-    end }
   end
   list[#list + 1] = { text = _G.OBJECTIVES_SHOW_QUEST_MAP or "Show on the map", func = function()
     OpenQuest(questID)

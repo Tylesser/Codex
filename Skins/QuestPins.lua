@@ -18,17 +18,22 @@ local S = ns.S
 -- quest icons when the client has none of them), on a soft shadow. Tracked quests get the thin double-line
 -- ring (Buff Tracker's) in the accent, the selected / super-tracked quest the ring plus a glow, and they sit
 -- on top. Pins closer than one pin's width on screen are spread round their middle (re-done on zoom), so
--- neighbours never merge into one blob. Tooltip: the quest's title and objectives; a click opens the quest
--- in the log (never in combat: opening the log is refused then). The map's own data-provider API
--- (MapCanvasDataProviderMixin, WorldMapFrame:AddDataProvider; the pattern OpenMap and others use) gives the
--- map-changed / shown / hidden / zoom callbacks; without it the map's OnMapChanged and scripts are hooked.
+-- neighbours never merge into one blob. Tooltip: the quest's title and objectives. Pins take no clicks: a click
+-- goes through to the map, which opens the zone under it (Blizzard's pins there open the quest). The map's
+-- own data-provider API (MapCanvasDataProviderMixin, WorldMapFrame:AddDataProvider; the pattern OpenMap and
+-- others use) gives the map-changed / shown / hidden / zoom callbacks; without it the map's OnMapChanged and scripts are hooked.
 -- Nothing of Blizzard's is written to; secret values are guarded; a quest without a readable position is
 -- skipped; one pin per quest (its first position). Pins are built out of combat only.
 --
 -- Quests of one zone are one pin (the user's request, 2026-11-20: a zone's quests made a ring of markers): a zone with
 -- two or more of your quests gets a cluster pin at their middle with the count on it, the turn-in marker when any
 -- of them is ready, the ring / glow when one is tracked / selected; its tooltip lists the zone's quests and a click
--- opens that zone's map (where Blizzard's own pins show each). A zone with one quest keeps that quest's pin.
+-- goes through to the map, which opens that zone (where Blizzard's own pins show each). A zone with one quest
+-- keeps that quest's pin.
+--
+-- Codex never opens or changes the world map from its own code (2026-11-28, the user's 204 "interface actions
+-- failed"): Blizzard's quest pins made while addon code drove the map stay tainted for the session, and the game
+-- then blocks their SetPassThroughButtons each time the map opens in combat.
 --
 -- On the flight map the pins must never get in the way of choosing a flight: they sit just above the canvas
 -- (below the flight-point pins), take no clicks (SetMouseClickEnabled(false): hover only, for the tooltip,
@@ -269,32 +274,6 @@ local function Leave()
   end
 end
 
--- Opens the quest in the log (refused in combat: nothing then). Never on the flight map (no clicks there).
-local function Click(pin)
-  if pin.cluster and not pin.flight then
-    -- the zone's own map: Blizzard's pins there show each quest
-    local map = WorldMapFrame
-    if map and type(map.SetMapID) == "function" and pin.cluster.zone then
-      pcall(map.SetMapID, map, pin.cluster.zone)
-    end
-    return
-  end
-  local questID = pin.questID
-  if not questID or S.InCombat() or pin.flight then
-    return
-  end
-  if type(QuestMapFrame_OpenToQuestDetails) == "function" then
-    pcall(QuestMapFrame_OpenToQuestDetails, questID)
-    return
-  end
-  if C_QuestLog and C_QuestLog.SetSelectedQuest then
-    pcall(C_QuestLog.SetSelectedQuest, questID)
-  end
-  if type(QuestMapFrame_ShowQuestDetails) == "function" then
-    pcall(QuestMapFrame_ShowQuestDetails, questID)
-  end
-end
-
 local function Overlay(host)
   if host.overlay then
     return host.overlay
@@ -386,17 +365,15 @@ local function NewPin(host, overlay)
   hover:SetVertexColor(1, 1, 1, 0.18)
   pin:SetScript("OnEnter", Enter)
   pin:SetScript("OnLeave", Leave)
+  -- hover only: clicks go through to the map (it opens the zone under the pin) and to the flight points
+  if pin.SetMouseClickEnabled then
+    pin:SetMouseClickEnabled(false)
+  end
   if host.flight then
-    -- hover only: clicks go through to the flight points and the map
     pin.flight = true
-    if pin.SetMouseClickEnabled then
-      pin:SetMouseClickEnabled(false)
-    end
     if pin.SetHitRectInsets then
       pin:SetHitRectInsets(FLIGHT_HIT, FLIGHT_HIT, FLIGHT_HIT, FLIGHT_HIT)
     end
-  else
-    pin:SetScript("OnClick", Click)
   end
   -- a cluster's quest count, on its lower right
   local count = pin:CreateFontString(nil, "OVERLAY")

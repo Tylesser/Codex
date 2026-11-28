@@ -1175,10 +1175,11 @@ Add({
     end
     local x, y = I.Coordinates()
     tip:Line(L["Coordinates"], x and ("%.1f, %.1f"):format(x, y) or L["none here"], "muted", "bright")
-    tip:Note(L["Click to open the map."])
-  end,
-  Click = function()
-    Open(ToggleWorldMap)
+    -- (no click: Codex never opens the world map itself, see Modules/QuestTracker/Module.lua OpenQuest)
+    local key = GetBindingKey and GetBindingKey("TOGGLEWORLDMAP")
+    if type(key) == "string" and key ~= "" then
+      tip:Note(L["Press %s to open the map."]:format(GetBindingText and GetBindingText(key) or key))
+    end
   end,
 })
 

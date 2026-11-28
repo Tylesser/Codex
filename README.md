@@ -178,7 +178,7 @@ Home shows a card for each feature with what it is doing right now; click a card
   once, fade the game's interface while you talk; hold Shift to talk normally. Off keeps the game's own windows.
   If DialogueUI is installed, Codex leaves the NPC windows to it.
 - **Codex quest tracker**: Codex's own quest tracker in your theme. Your tracked quests sit under a heading per
-  zone, the zone you are in first and the nearest quest first; click a zone to fold it, click a quest to open it,
+  zone, the zone you are in first and the nearest quest first; click a zone to fold it, click a quest to focus it (it shows on your map: press M),
   Shift-click to stop tracking it, right-click for focus, the map and sharing. Quest items have their own button.
   It is as tall as the game's own tracker (or the height you pick), and the mouse wheel scrolls what doesn't fit.
   Move it while Edit Mode is open. While the game's tracker has something besides quests (a dungeon scenario, a

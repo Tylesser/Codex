@@ -722,6 +722,14 @@ actions / windows / rings, `R.Choices(kind, ring)`, search, a click = `R.SetSlic
 
 ## Forever pitfalls (each one cost a round trip with the user, 2026-11-17/18)
 
+- **Never open or change the world map from addon code** (2026-11-28, the user's 204 "interface actions failed":
+  every one ADDON_ACTION_BLOCKED Button:SetPassThroughButtons from MapCanvasPinMixin:CheckMouseButtonPassthrough in
+  QuestDataProvider:AddQuest, opening the map with M in combat). `WorldMapFrame:SetMapID`,
+  `QuestMapFrame_OpenToQuestDetails`, `QuestUtil.OpenQuestDetails`, `ToggleWorldMap` / `OpenWorldMap` from our code
+  make the map refresh tainted; Blizzard's quest pins made or released then stay tainted for the session (pooled),
+  and the game blocks them each time the map opens in a fight. Instead: focus with `C_SuperTrack` and name the
+  map key (`GetBindingKey("TOGGLEWORLDMAP")`), and our pins on the map take no clicks (the map's own click opens
+  the zone under them). Data providers drawing frames of ours are fine.
 - `Modules/VendorSearch` (`vendorsearch`, area trade, sectionOrder 32): Tylesser - Vendor Search ported in
   (standalone = `VendorSearch`; its twin). On `ns.vendorsearch` (`V`). Core.lua / Filter.lua are the standalone's
   with `ns.` -> `V.`, `VendorSearchDB` -> `V.db` (`CodexDB.vendorsearch`, copied once from `VendorSearchDB`;
