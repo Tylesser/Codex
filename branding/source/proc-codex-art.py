@@ -5,18 +5,32 @@
 Writes Modules/QoL/Media/ProcArt/<key>.tga: 128x256 coloured RGBA for the LEFT side (the right side is the same file
 mirrored, like the game's side art). Each is the arc of the "arc" look (the circle round (230, 128), radius 190, a "("
 fading out at both ends) in the proc's own colours, the proc's emblem just inside the arc's middle (drawn shapes, a
-soft glow and a lighter inner edge), and a few particles of its own along the arc. All drawn here, nothing taken from
-the game's art. With a second argument it also writes a contact sheet of every piece (for a look).
+soft glow and a lighter inner edge). All drawn here, nothing taken from the game's art. With a second argument it
+also writes a contact sheet of every piece (for a look, with the particles as they were baked in before).
+
+The particles along the arc move in game (2026-11-29, the user's "can we make those sparkles in art moving?"): they
+are no longer in the pieces but drawn by ProcArt.lua (A.DUST) from four small white textures written here too:
+Dust_spark.tga (a four-pointed star), Dust_ember.tga (a tall oval), Dust_mote.tga (a dot) and Dust_halo.tga (the soft
+glow round each), 32x32, the shape filling a 12 px radius (the halo the whole 16). PARTICLES below is the same list of
+kinds ProcArt.lua's A.DUST keeps per key: keep the two in step.
+
+The emblems move too (2026-11-29, the user's "can we add this kind of movement to any proc one? like move swords or
+sparkles in stars or lightning"): MOTION below splits each emblem into its still part (drawn in <key>.tga) and the
+parts that move, each written as a square texture of its own centred on its pivot (<key>_m<n>.tga, 128 or 256 px,
+1 px per file px, a soft round edge), so a plain SetRotation turns it round the pivot. The motions go to
+Modules/QoL/ProcArtMotion.lua (generated: A.MOTION, read by ProcArt.lua): swords clash, an axe and a hammer swing,
+rays and seal rings turn, flames flicker, a bolt of lightning flashes, an arrow and missiles surge, fangs bite.
 
 Stacking procs (STAGED: Heating Up and the seal echoes, 3 stacks) are built up in steps (2026-11-24, the user's
 "one stack the inner arc, the second arc with the second, and the symbol when the stacks are full"): their inner arc
 is a little brighter (as thin as the others'), and two more files show the steps: <key>_s1.tga = the inner arc alone,
-<key>_s2.tga = both arcs; <key>.tga (full) adds the emblem and the particles.
+<key>_s2.tga = both arcs; <key>.tga (full) adds the emblem.
 
 Keys (ProcArt.lua, A.CODEX): overpower, revenge, execute, victory_rush, riposte, counterattack, mongoose_bite,
 hammer_of_wrath, unsealed_wrath, shadow_trance, clearcasting_mage, clearcasting_druid, clearcasting_shaman,
 missile_barrage, heating_up.
 """
+import io
 import math
 import os
 import random
@@ -31,8 +45,11 @@ EDGE_FADE = 16  # px: every piece fades to nothing towards the texture's inner (
 EMBLEM = 1.3  # emblem shapes are drawn in units of this many px
 
 
+OFFSET = [0.0, 0.0]  # file px added to every point (MOTION parts are drawn on their own canvas round their pivot)
+
+
 def P(x, y, cx=EX, cy=EY):
-    return ((cx + x * EMBLEM) * S, (cy + y * EMBLEM) * S)
+    return ((cx + x * EMBLEM + OFFSET[0]) * S, (cy + y * EMBLEM + OFFSET[1]) * S)
 
 
 def rotate(points, degrees):
@@ -433,16 +450,20 @@ def scaled(mask, factor):
     return mask.point(lambda v: min(255, int(v * factor)))
 
 
-def render(key, emblem, core, glow, arc, kind, seed, stage=None):
-    """stage: None = the full piece; 1 = the inner arc alone, 2 = both arcs (stacking procs, STAGED)."""
+def render(key, emblem, core, glow, arc, kind, seed, stage=None, bake=False, still=None):
+    """stage: None = the full piece; 1 = the inner arc alone, 2 = both arcs (stacking procs, STAGED). bake: bake the
+    particles in (the contact sheet only; the game draws them moving)."""
     size = (W * S, H * S)
     strong = key in STAGED
     arc_core, arc_echo = arc_masks(strong)
     arc_glow = arc_core.filter(ImageFilter.GaussianBlur(9 * S))
     mark = Image.new("L", size, 0)
     emblem(ImageDraw.Draw(mark))
+    mark_halo = mark.filter(ImageFilter.GaussianBlur(16 * S))  # (the whole emblem's: it stays still)
+    if still is not None:  # only the emblem's still part in the piece; the moving ones are textures of their own
+        mark = Image.new("L", size, 0)
+        still(ImageDraw.Draw(mark))
     mark_glow = mark.filter(ImageFilter.GaussianBlur(6 * S))
-    mark_halo = mark.filter(ImageFilter.GaussianBlur(16 * S))
     inner = mark.filter(ImageFilter.MinFilter(int(3 * S) | 1))  # the inner part: lighter
     dust = particles(kind, seed)
     dust_glow = dust.filter(ImageFilter.GaussianBlur(2 * S))
@@ -457,9 +478,10 @@ def render(key, emblem, core, glow, arc, kind, seed, stage=None):
     if full or stage >= 2:
         out.alpha_composite(layer(arc, arc_core))
         out.alpha_composite(layer(core, scaled(arc_core, 0.55)))
-    if full:
+    if full and bake:
         out.alpha_composite(layer(glow, scaled(dust_glow, 1.4)))
         out.alpha_composite(layer(core, dust))
+    if full:
         out.alpha_composite(layer(glow, scaled(mark_glow, 2.2)))
         out.alpha_composite(layer(arc, mark))
         out.alpha_composite(layer(core, scaled(inner, 0.9)))
@@ -484,11 +506,356 @@ def edge_mask():
     return strip.resize((W * S, H * S))
 
 
+# Moving parts -----------------------------------------------------------------------------------------------------
+# key -> (still part, [ (part, pivot in emblem units, texture px, motion) ]). Motions (ProcArt.lua A.MotionStep):
+# swing = degrees each way, spin = seconds a turn (negative: the other way), bob = { dx, dy } emblem units at the
+# top of its move, pulse = how much bigger at its top, flame = flicker (scale and alpha), flash = { low, high }
+# (one bright moment a period), bolt = lightning (dim, flashing now and then); period in seconds, phase 0-1;
+# below = under the piece (a burst behind a shield).
+
+def _nothing(d):
+    pass
+
+
+def _sword_l(d):
+    sword(d, -32)
+
+
+def _sword_r(d):
+    sword(d, 32)
+
+
+def _burst(d):
+    poly(d, star(10, 31, 20, -90))
+
+
+def _shield(d):
+    shield = [(-17, -21), (17, -21), (17, 1), (0, 25), (-17, 1)]
+    poly(d, [(x * 1.18, y * 1.18) for x, y in shield])
+    poly(d, [(x * 1.06, y * 1.06) for x, y in shield], fill=0)
+    poly(d, shield)
+    poly(d, [(x * 0.62, y * 0.62 - 2) for x, y in shield], fill=0)
+    poly(d, [(-2, -11), (2, -11), (2, 9), (-2, 9)])
+
+
+def _laurel(d):
+    for side in (-1, 1):
+        for i in range(6):
+            t = i / 5
+            x = 22 * math.cos(math.radians(110 + t * 120)) if side < 0 else 22 * math.cos(math.radians(70 - t * 120))
+            y = 22 * math.sin(math.radians(110 + t * 120)) if side < 0 else 22 * math.sin(math.radians(70 - t * 120))
+            degrees = math.degrees(math.atan2(y, x)) + 90 + (25 if side < 0 else -25)
+            poly(d, lens(13, 6), degrees, x, y + 2)
+
+
+def _arrow(d):
+    poly(d, [(0, -22), (11, -8), (5, -8), (5, 10), (-5, 10), (-5, -8), (-11, -8)])
+
+
+def _claw(i):
+    off = (-12, 0, 12)[i]
+
+    def draw(d):
+        stroke(d, bezier((off - 8, -26), (off + 10, -2), (off - 4, 28)), 7.5 - abs(i - 1) * 1.2, 0.6)
+    return draw
+
+
+def _fang(side):
+    def draw(d):
+        fang = [(side * 4, -20), (side * 16, -20), (side * 12, -4), (side * 8, 10), (side * 4, 22)]
+        poly(d, fang + [(side * 2, 8), (side * 2, -8)])
+    return draw
+
+
+def _bite_arc(d):
+    stroke(d, bezier((-20, -24), (0, -30), (20, -24)), 4, 4)
+
+
+def _rays12(d):
+    for i in range(12):
+        poly(d, [(-1.6, 0), (1.6, 0), (0.6, -36), (-0.6, -36)], i * 30 + 15)
+    poly(d, [(0, -2), (2.2, 0), (0, 2), (-2.2, 0)])
+
+
+def _hammer(d):
+    poly(d, [(-2.6, -6), (2.6, -6), (2.6, 30), (-2.6, 30)], -15)
+    poly(d, [(-17, -24), (17, -24), (19, -20), (19, -9), (17, -5), (-17, -5), (-19, -9), (-19, -20)], -15)
+
+
+def _crown(d):
+    poly(d, [(-18, 6), (18, 6), (18, 14), (-18, 14)])
+    poly(d, [(-18, 6), (-18, -10), (-9, -1), (0, -18), (9, -1), (18, -10), (18, 6)])
+    for x, y in ((-18, -12), (0, -21), (18, -12)):
+        disc(d, x, y, 3)
+    disc(d, 0, 10, 2, fill=0)
+
+
+def _seal_sword(d):
+    sword(d, 180, 0.95)
+
+
+def _justice_post(d):
+    poly(d, [(-1.6, -22), (1.6, -22), (1.6, 20), (-1.6, 20)])
+    poly(d, [(-8, 20), (8, 20), (8, 23), (-8, 23)])
+    disc(d, 0, -23, 3)
+
+
+def _justice_beam(d):
+    poly(d, [(-20, -15), (20, -15), (20, -12), (-20, -12)])
+    for side in (-1, 1):
+        x = side * 17
+        stroke(d, [(x, -13), (x - 6, 4)], 1, 1)
+        stroke(d, [(x, -13), (x + 6, 4)], 1, 1)
+        poly(d, [(x - 9, 4)] + [(x + 9 * math.cos(math.radians(a)), 4 + 6 * math.sin(math.radians(a)))
+                                 for a in range(0, 181, 20)] + [(x + 9, 4)])
+
+
+def _flame(x0, height, width, lean, cuts=None):
+    def draw(d):
+        flame(d, x0, height, width, lean)
+        if cuts:
+            cuts(d)
+    return draw
+
+
+def _trance_face(d):
+    poly(d, lens(14, 7), 0, 0, 10, fill=0)
+    disc(d, -4, 6, 2.2, fill=0)
+    disc(d, 4, 6, 2.2, fill=0)
+
+
+def _light_rays(d):
+    for i in range(12):
+        long = i % 2 == 0
+        poly(d, [(-2.2, -13), (2.2, -13), (0, -25 if long else -20)], i * 30)
+
+
+def _light_sun(d):
+    disc(d, 0, 0, 11)
+    disc(d, 0, 0, 6.5, fill=0)
+    disc(d, 0, 0, 4)
+
+
+def _book(d):
+    poly(d, [(-1.5, -8), (-20, -12), (-20, 12), (-1.5, 16)])
+    poly(d, [(1.5, -8), (20, -12), (20, 12), (1.5, 16)])
+    for y in (-4, 1, 6):
+        stroke(d, [(-16, y - 2), (-5, y)], 1, 1, fill=0)
+        stroke(d, [(5, y), (16, y - 2)], 1, 1, fill=0)
+
+
+def _book_star(d):
+    poly(d, star(4, 6, 2, -90), 0, 0, -19)
+
+
+def _mage_rings(d):
+    ring(d, 0, 0, 25, 2.2)
+    ring(d, 0, 0, 19, 1.2)
+    for i in range(6):
+        a = math.radians(-90 + i * 60 + 30)
+        disc(d, 22 * math.cos(a), 22 * math.sin(a), 1.8)
+
+
+def _mage_star(d):
+    poly(d, star(6, 17, 7, -90))
+    disc(d, 0, 0, 3.2, fill=0)
+
+
+def _moon(d):
+    disc(d, -2, -6, 20)
+    disc(d, 7, -10, 17, fill=0)
+
+
+def _leaf(d):
+    poly(d, lens(26, 11), 35, 6, 14)
+    stroke(d, [(6 - 7, 14 + 10), (6 + 6, 14 - 9)], 1.4, 0.6, fill=0)
+
+
+def _bolt(d):
+    poly(d, [(6, -34), (-10, -2), (1, -2), (-7, 32), (13, -8), (2, -8), (12, -34)])
+
+
+def _bolt_dots(d):
+    for x, y, r in ((-16, -18, 1.8), (16, 12, 1.6), (-14, 20, 1.3)):
+        disc(d, x, y, r)
+
+
+MISSILES = ((-11, 9, 26), (0, 0, 32), (11, -9, 26))
+
+
+def _missile(i):
+    dx, dy, length = MISSILES[i]
+
+    def draw(d):
+        tail = rotate([(0, length / 2)], -40)[0]
+        head = rotate([(0, -length / 2)], -40)[0]
+        stroke(d, [(dx + tail[0], dy + tail[1]), (dx + head[0], dy + head[1])], 1.4, 3.6)
+        disc(d, dx + head[0], dy + head[1], 4.6)
+        disc(d, dx + head[0], dy + head[1], 1.6, fill=0)
+    return draw
+
+
+def _orb(d):
+    disc(d, 0, 10, 15)
+    disc(d, -3, 7, 5, fill=0)
+
+
+FORWARD = rotate([(0, -2.6)], -40)[0]  # the missiles' way, a step
+THRUST = rotate([(0, -2.6)], -20)[0]  # the rapier's
+LEAF_BASE = (6 + rotate([(0, 13)], 35)[0][0], 14 + rotate([(0, 13)], 35)[0][1])
+SEAL = (seal_ring, (0, 0), 128, {"spin": 24})
+
+
+def _flames(spec, cuts=None):
+    """Three flames (x0, height, width, lean, period) flickering at their foot."""
+    out = []
+    for i, (x0, height, width, lean, period) in enumerate(spec):
+        out.append((_flame(x0, height, width, lean, cuts if i == len(spec) - 1 else None), (x0, 24), 256,
+                    {"flame": 0.06, "period": period, "phase": i * 0.37}))
+    return out
+
+
+MOTION = {
+    "overpower": (_nothing, [(_sword_l, (0, 0), 128, {"swing": 6, "period": 1.3}),
+                             (_sword_r, (0, 0), 128, {"swing": -6, "period": 1.3})]),
+    "revenge": (_shield, [(_burst, (0, 0), 128, {"spin": 14, "below": True})]),
+    "execute": (_nothing, [(e_execute, (0, 6), 256, {"swing": 6, "period": 1.8})]),
+    "victory_rush": (_laurel, [(_arrow, (0, -6), 128, {"bob": (0, -2.8), "period": 1.2})]),
+    "riposte": (_nothing, [(e_riposte, (0, -6), 256, {"bob": THRUST, "period": 0.9})]),
+    "counterattack": (_nothing, [(_claw(i), ((-12, 0, 12)[i], 0), 128,
+                                  {"flash": (0.65, 1), "period": 1.4, "phase": i * 0.18}) for i in range(3)]),
+    "mongoose_bite": (_bite_arc, [(_fang(side), (side * 10, 0), 128, {"bob": (-side * 1.6, 0), "period": 0.8})
+                                  for side in (-1, 1)]),
+    "hammer_of_wrath": (_nothing, [(_rays12, (0, 0), 128, {"spin": 16, "below": True}),
+                                   (_hammer, (0, 8), 128, {"swing": 7, "period": 1.6})]),
+    "echo_of_command": (_nothing, [SEAL, (_crown, (0, 0), 128, {"pulse": 0.07, "period": 1.6})]),
+    "echo_of_righteousness": (_nothing, [SEAL, (_seal_sword, (0, 0), 128, {"bob": (0, -2.2), "period": 1.5})]),
+    "echo_of_justice": (_justice_post, [SEAL, (_justice_beam, (0, -13.5), 128, {"swing": 6, "period": 2.4})]),
+    "echo_of_fury": (_nothing, [SEAL] + _flames(((-9, 30, 11, -0.6, 0.45), (9, 30, 11, 0.6, 0.52),
+                                                 (0, 50, 22, 0.15, 0.6)))),
+    "echo_of_light": (_light_sun, [SEAL, (_light_rays, (0, 0), 128, {"spin": 10})]),
+    "echo_of_wisdom": (_book, [SEAL, (_book_star, (0, -19), 128, {"spin": 5, "pulse": 0.25, "period": 1.4})]),
+    "shadow_trance": (_nothing, _flames(((-11, 40, 15, -0.5, 0.5), (11, 38, 15, 0.5, 0.56), (0, 56, 20, 0.1, 0.62)),
+                                        _trance_face)),
+    "clearcasting_mage": (_mage_rings, [(_mage_star, (0, 0), 128, {"spin": 9})]),
+    "clearcasting_druid": (_moon, [(_leaf, LEAF_BASE, 128, {"swing": 8, "period": 2.6})]),
+    "clearcasting_shaman": (_bolt_dots, [(_bolt, (0, 0), 128, {"bolt": 0.65})]),
+    "missile_barrage": (_nothing, [(_missile(i), MISSILES[i][:2], 128, {"bob": FORWARD, "period": 1.0,
+                                                                        "phase": i * 0.22}) for i in range(3)]),
+    "heating_up": (_nothing, _flames(((-9, 36, 11, -0.6, 0.45), (9, 34, 11, 0.6, 0.5), (0, 58, 22, 0.15, 0.58)))
+                   + [(_orb, (0, 10), 128, {"pulse": 0.05, "period": 1.2})]),
+}
+
+
+def round_fade(size):
+    """1 inside, to 0 at the square's inscribed circle (a part's texture never shows a straight edge)."""
+    mask = Image.new("L", (size, size), 0)
+    px = mask.load()
+    c = size / 2
+    for y in range(size):
+        for x in range(size):
+            r = math.hypot(x + 0.5 - c, y + 0.5 - c) / c
+            t = max(0.0, min(1.0, (1 - r) / 0.18))
+            px[x, y] = int(255 * t * t * (3 - 2 * t))
+    return mask
+
+
+_FADES = {}
+
+
+def render_part(draw, pivot, size, core, glow, arc):
+    """A moving part: the emblem look (glow, shape, lighter inside) on a size x size texture centred on its pivot."""
+    px, py = EX + pivot[0] * EMBLEM, EY + pivot[1] * EMBLEM
+    OFFSET[0], OFFSET[1] = size / 2 - px, size / 2 - py
+    try:
+        mark = Image.new("L", (size * S, size * S), 0)
+        draw(ImageDraw.Draw(mark))
+    finally:
+        OFFSET[0], OFFSET[1] = 0.0, 0.0
+    mark_glow = mark.filter(ImageFilter.GaussianBlur(6 * S))
+    inner = mark.filter(ImageFilter.MinFilter(int(3 * S) | 1))
+    out = Image.new("RGBA", mark.size, (0, 0, 0, 0))
+    out.alpha_composite(layer(glow, scaled(mark_glow, 2.2)))
+    out.alpha_composite(layer(arc, mark))
+    out.alpha_composite(layer(core, scaled(inner, 0.9)))
+    out = out.resize((size, size), Image.LANCZOS)
+    if size not in _FADES:
+        _FADES[size] = round_fade(size)
+    out.putalpha(ImageChops.multiply(out.getchannel("A"), _FADES[size]))
+    return out, (px, py)
+
+
+def lua_value(value):
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return ("%.3f" % value).rstrip("0").rstrip(".") if isinstance(value, float) else str(value)
+    if isinstance(value, (tuple, list)):
+        return "{ " + ", ".join(lua_value(v) for v in value) + " }"
+    return '"%s"' % value
+
+
+def write_motion_lua(root, table, filename="ProcArtMotion.lua", script="proc-codex-art.py", what="Codex art piece"):
+    lines = ["local _, ns = ...", "",
+             "-- Generated by branding/source/%s (MOTION): do not edit. The moving parts of each" % script,
+             "-- %s: file, pivot in the side file (x, y px), texture size (px), motion (ProcArt.lua A.MotionStep)." % what,
+             "local A = ns.qol and ns.qol.procglow and ns.qol.procglow.art",
+             "if not A then", "  return", "end", "A.MOTION = A.MOTION or {}", "local M = A.MOTION"]
+    for key in table:
+        lines.append("M.%s = {" % key)
+        for entry in table[key]:
+            fields = ", ".join("%s = %s" % (k, lua_value(v)) for k, v in entry.items())
+            lines.append("  { %s }," % fields)
+        lines.append("}")
+    path = os.path.join(root, "Modules", "QoL", filename)
+    io.open(path, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
+    print("wrote", path)
+
+
+DUST_SIZE, DUST_S = 32, 8
+
+
+def dust_textures(folder):
+    """The moving particles' textures (white, tinted in game): star, ember, mote and the halo."""
+    size = DUST_SIZE * DUST_S
+    c = size / 2
+    r = 12 * DUST_S
+    shapes = {}
+    star = Image.new("L", (size, size), 0)
+    d = ImageDraw.Draw(star)
+    pts = [(c, c - r), (c + r * 0.3, c - r * 0.3), (c + r, c), (c + r * 0.3, c + r * 0.3), (c, c + r),
+           (c - r * 0.3, c + r * 0.3), (c - r, c), (c - r * 0.3, c - r * 0.3)]
+    d.polygon(pts, fill=255)
+    shapes["spark"] = star
+    ember = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(ember).ellipse([c - r * 0.66, c - r, c + r * 0.66, c + r], fill=255)
+    shapes["ember"] = ember
+    mote = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(mote).ellipse([c - r, c - r, c + r, c + r], fill=255)
+    shapes["mote"] = mote
+    halo = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(halo).ellipse([c - r * 0.45, c - r * 0.45, c + r * 0.45, c + r * 0.45], fill=255)
+    halo = halo.filter(ImageFilter.GaussianBlur(4.2 * DUST_S))
+    peak = halo.getextrema()[1] or 1
+    shapes["halo"] = halo.point(lambda v: min(255, int(v * 255 / peak)))
+    for name, mask in shapes.items():
+        if name != "halo":
+            mask = mask.filter(ImageFilter.GaussianBlur(0.5 * DUST_S))  # a soft edge, no hard pixels
+        image = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+        image.putalpha(mask)
+        image = image.resize((DUST_SIZE, DUST_SIZE), Image.LANCZOS)
+        path = os.path.join(folder, "Dust_%s.tga" % name)
+        image.save(path)
+        print("wrote", path)
+
+
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "..")
     folder = os.path.join(root, "Modules", "QoL", "Media", "ProcArt")
     os.makedirs(folder, exist_ok=True)
+    dust_textures(folder)
     images = []
+    motions = {}
     for index, (key, (emblem, core, glow, arc, kind)) in enumerate(ARTS.items()):
         if key in STAGED:
             for stage in (1, 2):
@@ -497,11 +864,29 @@ def main():
                 step.save(path)
                 images.append(("%s_s%d" % (key, stage), step))
                 print("wrote", path)
-        image = render(key, emblem, core, glow, arc, kind, 1000 + index)
+        still, parts = MOTION.get(key, (None, []))
+        image = render(key, emblem, core, glow, arc, kind, 1000 + index, still=still)
         path = os.path.join(folder, key + ".tga")
         image.save(path)
-        images.append((key, image))
+        sheet = render(key, emblem, core, glow, arc, kind, 1000 + index, bake=True, still=still)
+        entries = []
+        for n, (draw, pivot, size, motion) in enumerate(parts, 1):
+            part, (px, py) = render_part(draw, pivot, size, core, glow, arc)
+            name = "%s_m%d" % (key, n)
+            part.save(os.path.join(folder, name + ".tga"))
+            entry = {"file": name, "x": round(px, 2), "y": round(py, 2), "size": size}
+            entry.update({k: v for k, v in motion.items()})
+            if "bob" in entry:
+                entry["bob"] = tuple(round(v * EMBLEM, 2) for v in entry["bob"])
+            entries.append(entry)
+            rest = Image.new("RGBA", (W * 2 + size * 2, H * 2 + size * 2), (0, 0, 0, 0))
+            rest.alpha_composite(part, (int(round(px - size / 2)) + W + size, int(round(py - size / 2)) + H + size))
+            sheet.alpha_composite(rest.crop((W + size, H + size, W * 2 + size, H * 2 + size)))
+        if entries:
+            motions[key] = entries
+        images.append((key, sheet))
         print("wrote", path)
+    write_motion_lua(root, motions)
     if len(sys.argv) > 2:
         cols = 7
         rows = (len(images) + cols - 1) // cols

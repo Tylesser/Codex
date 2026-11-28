@@ -12,6 +12,8 @@
   <Script file="TrackerSort.lua"/>
   <Script file="ProcGlow.lua"/>
   <Script file="ProcArt.lua"/>
+  <Script file="ProcArtMotion.lua"/>
+  <Script file="ProcArtStyleMotion.lua"/>
   <Script file="Ranks.lua"/>
   <Script file="ClassSpellsData.lua"/>
   <Script file="FutureSpells.lua"/>

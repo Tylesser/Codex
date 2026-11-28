@@ -19,7 +19,8 @@ local L = ns.L
 -- The "spell's icon" look (also what Codex art falls back to): the arc, with the proc's own icon three
 -- times along it on each side (big in the middle, two smaller up and down the curve, soft round edges from the
 -- ProcIconMask mask; the right side mirrored), so the art says which ability lit. Plain textures on a frame of
--- ours on UIParent: nothing secure, works in combat.
+-- ours on UIParent: nothing secure, works in combat. The Codex pieces live (2026-11-29): particles move along the
+-- arc (A.DUST) and the emblems' parts move (A.MOTION, ProcArtMotion.lua), see those sections.
 
 local unpack = unpack or table.unpack
 local Q = ns.qol
@@ -448,6 +449,397 @@ function A.ArtFor(name, id)
   return { file = A.ARC, where = "sides", tint = true, key = "arc", color = A.TintFor(name) }
 end
 
+-- Moving particles on the Codex art (2026-11-29, the user's "can we make those sparkles in art moving?") -----------
+-- The pieces' particles were baked into the files; branding/source/proc-codex-art.py now writes the pieces without
+-- them, and four small white textures (Dust_spark / Dust_ember / Dust_mote, the shape filling a 12 px radius of 32,
+-- and Dust_halo, the soft glow round each). The particles are drawn here and move in the side file's own coordinates
+-- (128x256, the arc round (230, 128) with radius 190, as the art script draws it), so they follow the piece on every
+-- place however it is turned or mirrored: a set inverts its region's eight tex coords. Embers rise along the arc,
+-- sparks drift and twinkle as they turn, motes float with a slow sway; each lives a few seconds, fading in and out,
+-- and fades towards the arc's ends. A core (the proc's colour, lightened) on a halo (its colour), both additive.
+-- One driver frame steps every shown set; it hides (no OnUpdate) while none is shown, and a set's host showing again
+-- wakes it.
+A.DUST_DIR = A.CODEX_DIR .. "Dust_"
+A.DUST = { -- [Codex piece] = particle kind (proc-codex-art.py ARTS; keep in step)
+  overpower = "ember", revenge = "ember", execute = "ember", echo_of_fury = "ember", heating_up = "ember",
+  victory_rush = "spark", riposte = "spark", counterattack = "spark", hammer_of_wrath = "spark",
+  echo_of_command = "spark", echo_of_righteousness = "spark", echo_of_light = "spark", clearcasting_shaman = "spark",
+  missile_barrage = "spark",
+  mongoose_bite = "mote", echo_of_justice = "mote", echo_of_wisdom = "mote", shadow_trance = "mote",
+  clearcasting_mage = "mote", clearcasting_druid = "mote",
+}
+A.DUST_COUNT = { ember = 16, spark = 12, mote = 14 }
+local DUST_CX, DUST_CY, DUST_R = 230, 128, 190
+local TWO_PI = math.pi * 2
+local dustDriver
+local dustSets = {} -- [set] = true
+
+-- A particle's new life: somewhere on the arc (`anywhere`), else where its drift brings it in.
+local function DustSpawn(part, kind, anywhere)
+  local rand = math.random
+  part.r = DUST_R - 30 + rand() * 38
+  part.value = 0.45 + rand() * 0.55
+  part.phase = rand() * TWO_PI
+  part.rate = 0.6 + rand() * 0.9
+  part.life = 2.5 + rand() * 4
+  part.age = 0
+  if kind == "ember" then
+    part.size, part.speed = 0.9 + rand() * 1.1, 6 + rand() * 8 -- (degrees a second: up the arc)
+  elseif kind == "spark" then
+    part.size, part.speed = 1.6 + rand() * 1.8, (rand() < 0.5 and -1 or 1) * (1.5 + rand() * 3)
+  else
+    part.size, part.speed = 0.8 + rand() * 1.0, 2 + rand() * 3
+  end
+  part.a = anywhere and (150 + rand() * 60) or (part.speed > 0 and 150 or 210)
+end
+
+-- A file point (u, v in 0-1) on the region: its place there (s, t in 0-1 from the top left), from the region's tex
+-- coords (UL, LL, UR, LR: the file point at each corner).
+function A.DustPoint(coords, u, v)
+  local ax, ay = coords[5] - coords[1], coords[6] - coords[2] -- top left -> top right
+  local bx, by = coords[3] - coords[1], coords[4] - coords[2] -- top left -> bottom left
+  local det = ax * by - ay * bx
+  if det == 0 then
+    return u, v
+  end
+  local dx, dy = u - coords[1], v - coords[2]
+  return (dx * by - dy * bx) / det, (ax * dy - ay * dx) / det
+end
+
+local function DustStep(set, elapsed)
+  local region, host = set.region, set.host
+  local w, h = region:GetWidth() or 0, region:GetHeight() or 0
+  if w <= 0 or h <= 0 then
+    w, h = host:GetWidth() or 0, host:GetHeight() or 0
+  end
+  if w <= 0 or h <= 0 then
+    return
+  end
+  local scale = math.min(w, h) / 128 -- the file's short side is 128
+  local strength = (region.GetAlpha and region:GetAlpha() or 1)
+  local kind = set.kind
+  for _, part in ipairs(set.parts) do
+    if part.on then
+      part.age = part.age + elapsed
+      part.a = part.a + part.speed * elapsed
+      if part.age >= part.life or part.a > 212 or part.a < 148 then
+        DustSpawn(part, kind, true)
+      end
+      local r = part.r
+      if kind == "mote" then
+        r = r + 3 * math.sin(TWO_PI * part.rate * part.age * 0.5 + part.phase)
+      end
+      local angle = math.rad(part.a)
+      local x, y = DUST_CX + r * math.cos(angle), DUST_CY + r * math.sin(angle)
+      local fade = math.max(0, 1 - ((y - DUST_CY) / DUST_CY) ^ 2)
+      -- a quick fade in and out (a quarter of its life each way), full in between: as bright as the baked ones were
+      local life = math.max(0, math.min(1, 4 * math.min(part.age, part.life - part.age) / part.life))
+      local alpha = part.value * fade * life
+      if kind == "spark" then
+        alpha = alpha * (0.7 + 0.3 * math.sin(TWO_PI * part.rate * part.age + part.phase))
+      elseif kind == "ember" then
+        alpha = alpha * (0.8 + 0.2 * math.sin(TWO_PI * 5 * part.age + part.phase))
+      end
+      if x < 6 or x > 122 or y < 18 or y > 238 then
+        alpha = 0
+      end
+      local sx, sy = A.DustPoint(set.coords, x / 128, y / 256)
+      local core = part.size * 3.2 * scale -- (the shape fills 24 of the texture's 32 px: 1.2 x the baked size)
+      part.core:ClearAllPoints()
+      part.core:SetPoint("CENTER", region, "TOPLEFT", sx * w, -sy * h)
+      part.core:SetSize(core, core)
+      part.core:SetAlpha(math.max(0, alpha) * strength)
+      if kind == "spark" and part.core.SetRotation then
+        part.core:SetRotation(part.phase + part.age * 0.8)
+      end
+      part.halo:ClearAllPoints()
+      part.halo:SetPoint("CENTER", part.core, "CENTER")
+      part.halo:SetSize(core * 2.4, core * 2.4)
+      part.halo:SetAlpha(math.max(0, alpha) * strength)
+    end
+  end
+end
+
+local function DustTick(_, elapsed)
+  local any = false
+  for set in pairs(dustSets) do
+    if set.key and set.host:IsVisible() then
+      any = true
+      set.step(set, math.min(elapsed or 0, 0.1))
+    end
+  end
+  if not any and dustDriver then
+    dustDriver:Hide()
+  end
+end
+A.DustTick = DustTick
+
+local function DustWake()
+  if not dustDriver then
+    dustDriver = CreateFrame("Frame")
+    dustDriver:SetScript("OnUpdate", DustTick)
+    A.dustDriver = dustDriver
+  end
+  dustDriver:Show()
+end
+
+-- A set of particles for `region` (a texture showing a Codex piece), drawn on `host` (the frame it is on).
+function A.DustSet(host, region)
+  local set = { host = host, region = region, parts = {}, step = DustStep }
+  if host.HookScript then
+    host:HookScript("OnShow", function()
+      if set.key then
+        DustWake()
+      end
+    end)
+  end
+  return set
+end
+
+-- Shows the particles of the Codex piece `key` (nil, or a piece without particles: none) on the set's region, whose
+-- tex coords are `coords` (UL, LL, UR, LR).
+local function SameCoords(a, b)
+  if a == b then
+    return true
+  end
+  if type(a) ~= "table" or type(b) ~= "table" then
+    return false
+  end
+  for index = 1, 8 do
+    if a[index] ~= b[index] then
+      return false
+    end
+  end
+  return true
+end
+
+function A.SetDust(set, key, coords)
+  local kind = key and A.DUST[key]
+  if not set or ((set.key or false) == (kind and key or false) and SameCoords(set.coords, coords)) then
+    return -- (the same: the particles keep moving, never born again)
+  end
+  set.key, set.coords, set.kind = kind and key or nil, coords, kind
+  local count = kind and A.DUST_COUNT[kind] or 0
+  local color = kind and A.COLORS[key] or { 1, 1, 1 }
+  for index = 1, math.max(count, #set.parts) do
+    local part = set.parts[index]
+    if index <= count then
+      if not part then
+        part = { halo = set.host:CreateTexture(nil, "OVERLAY", nil, 1),
+          core = set.host:CreateTexture(nil, "OVERLAY", nil, 2) }
+        pcall(part.halo.SetTexture, part.halo, A.DUST_DIR .. "halo")
+        for _, texture in ipairs({ part.halo, part.core }) do
+          if texture.SetBlendMode then
+            texture:SetBlendMode("ADD")
+          end
+          texture:SetAlpha(0)
+        end
+        set.parts[index] = part
+      end
+      pcall(part.core.SetTexture, part.core, A.DUST_DIR .. kind)
+      if part.core.SetRotation then
+        part.core:SetRotation(0)
+      end
+      part.halo:SetVertexColor(color[1], color[2], color[3])
+      part.core:SetVertexColor(color[1] + (1 - color[1]) * 0.7, color[2] + (1 - color[2]) * 0.7,
+        color[3] + (1 - color[3]) * 0.7)
+      DustSpawn(part, kind, true)
+      part.age = math.random() * part.life -- (not all born at once)
+      part.on = true
+      part.core:Show()
+      part.halo:Show()
+    elseif part then
+      part.on = false
+      part.core:Hide()
+      part.halo:Hide()
+    end
+  end
+  if set.key then
+    dustSets[set] = true
+    DustWake()
+  else
+    dustSets[set] = nil
+  end
+end
+
+-- Moving emblems (2026-11-29, the user's "can we add this kind of movement to any proc one? like move swords or
+-- sparkles in stars or lightning") ---------------------------------------------------------------------------------
+-- ProcArtMotion.lua (generated by branding/source/proc-codex-art.py, MOTION) lists each Codex piece's moving parts;
+-- the piece file holds only the still part of its emblem. A part is a square texture centred on its pivot (x, y in
+-- the side file), so a plain SetRotation turns it round that point. It is placed through the region's tex coords
+-- like the particles (A.DustPoint) and takes the same eight tex coords (it shares the file's axes, so it is mirrored
+-- and turned with the piece); turns go the other way where the piece is mirrored (the coords' determinant).
+-- Motions: swing (degrees each way), spin (seconds a turn), bob (file px at its top), pulse (that much bigger at its
+-- top), flame (a flicker of size and alpha), flicker (of alpha only: whole-arc layers of the styles), flash (one
+-- bright moment a period: the claws one after another), bolt
+-- (lightning: dim, flashing now and then, sometimes twice); period in seconds, phase 0-1.
+A.MOTION = A.MOTION or {}
+
+local function MotionSign(coords)
+  local ax, ay = coords[5] - coords[1], coords[6] - coords[2]
+  local bx, by = coords[3] - coords[1], coords[4] - coords[2]
+  return (ax * by - ay * bx) < 0 and -1 or 1
+end
+
+local function MotionStep(set, elapsed)
+  local region, host = set.region, set.host
+  local w, h = region:GetWidth() or 0, region:GetHeight() or 0
+  if w <= 0 or h <= 0 then
+    w, h = host:GetWidth() or 0, host:GetHeight() or 0
+  end
+  if w <= 0 or h <= 0 then
+    return
+  end
+  set.t = (set.t or 0) + elapsed
+  local t, scale = set.t, math.min(w, h) / 128
+  local strength = region.GetAlpha and region:GetAlpha() or 1
+  for _, part in ipairs(set.parts) do
+    local e = part.entry
+    if part.on and e then
+      local phase, period = e.phase or 0, e.period or 1
+      local wave = math.sin(TWO_PI * (t / period + phase))
+      local angle, grow, alpha, ox, oy = 0, 1, 1, 0, 0
+      if e.swing then
+        angle = e.swing * wave
+      end
+      if e.spin then
+        angle = angle + 360 * (t / e.spin + phase)
+      end
+      if e.bob then
+        local k = 0.5 + 0.5 * wave
+        ox, oy = e.bob[1] * k, e.bob[2] * k
+      end
+      if e.pulse then
+        grow = grow * (1 + e.pulse * (0.5 + 0.5 * wave))
+      end
+      if e.flame then
+        local n = 0.5 * wave + 0.3 * math.sin(TWO_PI * (t / (period * 0.53) + phase * 1.7))
+          + 0.2 * math.sin(TWO_PI * t / (period * 0.31))
+        grow = grow * (1 + e.flame * n)
+        alpha = alpha * (0.88 + 0.12 * n)
+      end
+      if e.flicker then
+        local n = 0.5 * wave + 0.3 * math.sin(TWO_PI * (t / (period * 0.47) + phase * 2.3))
+          + 0.2 * math.sin(TWO_PI * t / (period * 0.29))
+        alpha = alpha * (1 - e.flicker * (0.5 + 0.5 * n))
+      end
+      if e.flash then
+        local k = math.max(0, math.sin(TWO_PI * (t / period - phase))) ^ 2
+        alpha = alpha * (e.flash[1] + (e.flash[2] - e.flash[1]) * k)
+      end
+      if e.bolt then
+        part.nextFlash = part.nextFlash or (t + 0.4 + math.random() * 1.2)
+        if t >= part.nextFlash then
+          part.flashAt, part.twice = t, math.random() < 0.4
+          part.nextFlash = t + 0.7 + math.random() * 2.2
+        end
+        local since = part.flashAt and (t - part.flashAt) or 99
+        local k = math.max(0, 1 - since / 0.18)
+        if part.twice and since > 0.22 then
+          k = math.max(k, 1 - (since - 0.22) / 0.15)
+        end
+        k = math.max(0, math.min(1, k))
+        alpha = alpha * (e.bolt + (1 - e.bolt) * k)
+        grow = grow * (1 + 0.04 * k)
+      end
+      local sx, sy = A.DustPoint(set.coords, (e.x + ox) / 128, (e.y + oy) / 256)
+      local texture = part.texture
+      texture:ClearAllPoints()
+      texture:SetPoint("CENTER", region, "TOPLEFT", sx * w, -sy * h)
+      local size = e.size * scale * grow
+      texture:SetSize(size, size)
+      if texture.SetRotation then
+        texture:SetRotation(math.rad(angle) * set.sign)
+      end
+      texture:SetAlpha(math.max(0, alpha) * strength)
+    end
+  end
+end
+A.MotionStep = MotionStep
+
+-- A set of moving parts for `region` (a texture showing a Codex piece), drawn on `host`; `sublevel` is the region's
+-- own draw sublevel (parts go just above it, or just under it when `below`).
+function A.MotionSet(host, region, layer, sublevel)
+  local set = A.DustSet(host, region)
+  set.step, set.layer, set.sublevel = MotionStep, layer or "ARTWORK", sublevel or 0
+  return set
+end
+
+-- Shows the moving parts of the Codex piece `key` (nil, or a piece without parts: none) on the set's region, whose
+-- tex coords are `coords` (UL, LL, UR, LR).
+-- The parts' tint: an art style's (white, tinted in game like its piece, added) or none (a Codex piece's own colours).
+function A.TintMotion(set, color)
+  if not set then
+    return
+  end
+  set.color = color
+  for _, part in ipairs(set.parts) do
+    if color then
+      part.texture:SetVertexColor(color[1], color[2], color[3])
+    else
+      part.texture:SetVertexColor(1, 1, 1)
+    end
+    if part.texture.SetBlendMode then
+      part.texture:SetBlendMode(color and "ADD" or "BLEND")
+    end
+  end
+end
+
+-- `color`: the tint of an art style (nil: a Codex piece, its own colours).
+function A.SetMotion(set, key, coords, color)
+  local list = key and A.MOTION[key]
+  if not set or ((set.key or false) == (list and key or false) and SameCoords(set.coords, coords)) then
+    A.TintMotion(set, color) -- (the same: the parts keep moving; a colour change only paints them)
+    return
+  end
+  set.key, set.coords, set.t = list and key or nil, coords, 0
+  set.sign = coords and MotionSign(coords) or 1
+  local count = list and #list or 0
+  for index = 1, math.max(count, #set.parts) do
+    local part = set.parts[index]
+    local entry = list and list[index]
+    if entry then
+      local sublevel = math.max(-8, math.min(7, set.sublevel + (entry.below and -2 or 1 + index)))
+      if not part or part.below ~= (entry.below or false) then
+        if part then
+          part.texture:Hide()
+        end
+        part = { texture = set.host:CreateTexture(nil, set.layer, nil, sublevel), below = entry.below or false }
+        set.parts[index] = part
+      end
+      part.entry, part.on, part.nextFlash, part.flashAt = entry, true, nil, nil
+      pcall(part.texture.SetTexture, part.texture, A.CODEX_DIR .. entry.file)
+      part.texture:SetTexCoord(unpack(coords))
+      part.texture:SetAlpha(0) -- (placed on the first step)
+      part.texture:Show()
+    elseif part then
+      part.on, part.entry = false, nil
+      part.texture:Hide()
+    end
+  end
+  A.TintMotion(set, color)
+  if set.key then
+    dustSets[set] = true
+    DustWake()
+  else
+    dustSets[set] = nil
+  end
+end
+
+-- The moving parts' key of an art: a full Codex piece ("codex:<key>", not a step) or a style ("style:<key>" ->
+-- "style_<key>", ProcArtStyleMotion.lua), or nil.
+function A.MotionKey(art)
+  local look = art and type(art.key) == "string" and art.key
+  local key = look and (look:match("^codex:([%w_]+)$") or (look:match("^style:([%w_]+)$") and "style_" .. look:match("^style:([%w_]+)$")))
+  return key and A.MOTION[key] and key or nil
+end
+
+-- The Codex piece of an art with particles (a full piece, not a step: "codex:<key>"), or nil.
+function A.DustKey(art)
+  local key = art and type(art.key) == "string" and art.key:match("^codex:([%w_]+)$")
+  return key and A.DUST[key] and key or nil
+end
+
 -- Frames ----------------------------------------------------------------------------------------------------------
 
 local function Anchor()
@@ -521,6 +913,8 @@ local function Animate(piece)
       end
       piece:Hide()
       piece.key = nil
+      A.SetDust(piece.dust, nil)
+      A.SetMotion(piece.motion, nil)
     end)
     piece.fadeOut = fadeOut
   end)
@@ -554,6 +948,8 @@ local function Piece(place)
     end
     piece.icons[index] = icon
   end
+  piece.dust = A.DustSet(piece, piece.texture)
+  piece.motion = A.MotionSet(piece, piece.texture)
   Animate(piece)
   A.pieces[place] = piece
   return piece
@@ -630,8 +1026,11 @@ local function Place(piece, art)
   piece:SetPoint(spot[3], A.anchor, spot[4], spot[5] * A.SHORT * size, (spot.y or 0) * A.SHORT * size)
   piece:SetSize(width, height)
   local ok = pcall(piece.texture.SetTexture, piece.texture, art.file)
-  piece.texture:SetTexCoord(unpack(Corners(piece.place, art.where)))
+  local coords = Corners(piece.place, art.where)
+  piece.texture:SetTexCoord(unpack(coords))
+  A.SetDust(piece.dust, A.DustKey(art), A.DustKey(art) and coords or nil)
   local color = art.tint and (art.color or P.Color()) or { 1, 1, 1 }
+  A.SetMotion(piece.motion, A.MotionKey(art), A.MotionKey(art) and coords or nil, art.tint and color or nil)
   piece.texture:SetVertexColor(color[1], color[2], color[3])
   if art.tint and piece.texture.SetBlendMode then
     piece.texture:SetBlendMode("ADD")
@@ -735,6 +1134,8 @@ local function HidePiece(piece)
   else
     piece:Hide()
     piece.key = nil
+    A.SetDust(piece.dust, nil)
+    A.SetMotion(piece.motion, nil)
   end
 end
 
@@ -1262,6 +1663,9 @@ function A.PreviewPanel(parent)
     icon:SetSize(16, 16)
     icon:SetPoint("CENTER", piece, "CENTER")
     panel.pieces[place], panel.icons[place] = piece, icon
+    panel.dust, panel.motion = panel.dust or {}, panel.motion or {}
+    panel.dust[place] = A.DustSet(scene, piece)
+    panel.motion[place] = A.MotionSet(scene, piece)
   end
   -- the proc's button between the pieces, lit with its glow by ProcGlow.lua
   local button = CreateFrame("Frame", nil, scene)
@@ -1305,9 +1709,12 @@ function A.PreviewPanel(parent)
       shown[place] = true
     end
     local color = art and art.tint and art.color
+    local dust, motion = A.DustKey(art), A.MotionKey(art)
     for place, piece in pairs(panel.pieces) do
       local on = art and shown[place] and true or false
       piece:SetShown(on)
+      A.SetDust(panel.dust[place], on and dust or nil, A.PREVIEW_COORDS[place])
+      A.SetMotion(panel.motion[place], on and motion or nil, A.PREVIEW_COORDS[place], color or nil)
       panel.icons[place]:SetShown(on and art.icon and true or false)
       if on then
         piece:SetTexture(art.file)
@@ -1408,6 +1815,13 @@ function A.Gallery()
       class:SetJustifyH("CENTER")
       class:SetText(ClassName(entry[3]))
       cell.key, cell.left, cell.right, cell.name, cell.tint = entry[1], left, right, name, entry.tint
+      -- the particles move here too (only Codex pieces have them), and every piece's moving parts (styles too)
+      cell.dustLeft, cell.dustRight = A.DustSet(cell, left), A.DustSet(cell, right)
+      A.SetDust(cell.dustLeft, entry[1], A.PREVIEW_COORDS.left)
+      A.SetDust(cell.dustRight, entry[1], A.PREVIEW_COORDS.right)
+      cell.motionLeft, cell.motionRight = A.MotionSet(cell, left), A.MotionSet(cell, right)
+      A.SetMotion(cell.motionLeft, entry[1], A.PREVIEW_COORDS.left, entry.tint)
+      A.SetMotion(cell.motionRight, entry[1], A.PREVIEW_COORDS.right, entry.tint)
       frame.cells[index] = cell
     end
     frame:Hide()
@@ -1431,6 +1845,8 @@ function A.PaintGallery()
       local color = mode == "custom" and A.CustomColor() or mode == "glow" and P.Color() or cell.tint
       cell.left:SetVertexColor(color[1], color[2], color[3])
       cell.right:SetVertexColor(color[1], color[2], color[3])
+      A.TintMotion(cell.motionLeft, color)
+      A.TintMotion(cell.motionRight, color)
     end
   end
 end

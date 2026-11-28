@@ -1063,7 +1063,24 @@ mask, disc and swipe instead of Blizzard's jagged TempPortraitAlphaMask) only. `
 `branding/source/proc-codex-art.py <codexDir> [sheet.png]` (Pillow, no numpy) renders `Modules/QoL/Media/ProcArt/<key>.tga`:
 the "Codex art" proc look (default since 2026-11-20, the user's request), one original 128x256 coloured left-side
 piece per proc of ProcGlow's own list (the arc in the proc's colours, a drawn emblem, particles); keys and gallery
-order in ProcArt.lua `A.CODEX` (Clearcasting per class); the gallery is `A.Gallery()` ("Show all arts"). Every piece
+order in ProcArt.lua `A.CODEX` (Clearcasting per class); the gallery is `A.Gallery()` ("Show all arts"). The particles
+are not in the pieces since 2026-11-29 (the user's "can we make those sparkles in art moving?"): the script also writes
+`ProcArt/Dust_spark|ember|mote|halo.tga` (32 px, white) and ProcArt.lua moves them (`A.DUST` = kind per key, keep it
+in step with the script's ARTS; `A.DustSet(host, region)` / `A.SetDust(set, key, coords)` work in the side file's
+128x256 coordinates through the region's tex coords, one driver frame `A.dustDriver`, hidden while no set shows);
+live pieces, the preview panel and the gallery use them. The contact sheet still bakes them in (`bake=True`).
+The emblems move too (same day, the user's "move swords or sparkles in stars or lightning"): the script's `MOTION`
+splits each emblem into its still part (in `<key>.tga`) and moving parts, each a square texture centred on its pivot
+(`<key>_m<n>.tga`, 128 or 256 px, 1 px per file px, round soft edge, so a plain `SetRotation` turns it round the
+pivot: the API's rotation point is never used), and writes `Modules/QoL/ProcArtMotion.lua` (`A.MOTION`, generated:
+never edit; swing / spin / bob / pulse / flame / flash / bolt, period, phase, below). ProcArt.lua's `A.MotionSet` /
+`A.SetMotion` / `A.MotionStep` place them through the region's tex coords like the particles and turn them the
+other way on mirrored pieces (the coords' determinant). Without `A.MOTION` a piece shows only its still part.
+The styles too (same day, the user's "why didn't you make them animated"): `proc-art-styles.py` MOTION writes
+`style_<key>_m<n>.tga` (white; each part holds only what it adds over the still piece's halo, else a hazy disc showed)
+and `Modules/QoL/ProcArtStyleMotion.lua` (keys `style_<key>`; both generated files add to `A.MOTION`); their parts
+are tinted like the piece and added (`A.SetMotion(set, key, coords, color)`, `A.TintMotion`, `A.PaintGallery`).
+Motion `flicker` = alpha only (the flames' and lightning's whole-arc layers). Every piece
 fades to 0 over 16 px towards the inner (right) edge and 6 px at the outer one (`edge_mask`), and emblems sit at x 70:
 a glow reaching the texture edge was cut there in a straight line (the user's "glow is cut and looks square",
 Hammer of Wrath, 2026-11-21).
