@@ -129,7 +129,8 @@ Home shows a card for each feature with what it is doing right now; click a card
   with "Show all arts" to see them; sixteen styles for any proc (flames, runes, feathers, crescent moons,
   lightning, vines, crystal shards, stars, swords, daggers, arrows, claw marks, skulls, snowflakes, rays of light,
   arcane sigils) in each proc's own colour, the glow colour or one you pick; or the spell's icon, or a plain arc, for all procs or
-  per ability. Several procs show
+  per ability. The art moves: swords clash, axes and hammers swing, flames flicker, lightning flashes, runes light up,
+  feathers flutter, snowflakes drift, and sparkles drift along the arc. Several procs show
   together: two left and right, a third on top, a fourth below; or top and bottom, or all on one side you choose (left,
   right, top or bottom), and each ability can have a side of its own; move the art where you like (also in Edit Mode).
   Stacking procs build up: one arc, two arcs, then the symbol. Add your own procs (a buff of yours lights a spell),
