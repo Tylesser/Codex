@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.22.0
+
+- Professions: the profit block shows the recipe's **craft time**, and how long all you can make right now takes ("30 s, all 4: 2:00").
+- Trade Crier: a click posts a message whenever you want; the countdown only shows when it is due. Each message is written in a box of several lines, and its **-** button folds it to one line.
+
 ## 1.21.1
 
 - Backspace and other keys work again in a search box or chat while the Buffs, Trade Crier, Rings or skull key pages are open. Their key buttons took key presses even when they weren't waiting for a key.

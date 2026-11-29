@@ -343,7 +343,8 @@ P.Providers.Professions = {
           local minMade = schematic.quantityMin or 1
           local maxMade = schematic.quantityMax or minMade
           local entry = {
-            key = recipeID, name = info.name or schematic.name or "?", icon = info.icon, link = link,
+            key = recipeID, spellID = recipeID, -- (a recipe is its spell: its cast time is the craft time)
+            name = info.name or schematic.name or "?", icon = info.icon, link = link,
             itemID = (output and output.itemID) or schematic.outputItemID, numMade = (minMade + maxMade) / 2,
             numAvailable = info.numAvailable or 0, color = ModernColor(info.relativeDifficulty),
             difficulty = ModernDifficulty(info.relativeDifficulty),

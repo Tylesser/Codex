@@ -51,12 +51,22 @@ local function Refresh()
   if not messages[view.active] then
     view.active = 1
   end
-  local relayout = view.shownRows ~= #messages
-  view.shownRows = #messages
+  local y = 0
   for index, row in ipairs(view.rows) do
     local message = messages[index]
     row:SetShown(message ~= nil)
     if message then
+      -- open: the header line and the whole message below it; folded: the header with the message's start
+      local folded = message.folded and true or false
+      local height = ROW + (folded and 0 or C.BOX_HEIGHT + 4)
+      row:ClearAllPoints()
+      row:SetPoint("TOPLEFT", 0, -y)
+      row:SetHeight(height)
+      y = y + height
+      row.field:SetShown(not folded)
+      row.fold:SetText(folded and "+" or "-")
+      row.short:SetShown(folded)
+      row.short:SetText(message.text ~= "" and message.text or L["(nothing yet)"])
       if not row.box:HasFocus() and row.box:GetText() ~= message.text then
         row.box:SetText(message.text)
       end
@@ -73,7 +83,9 @@ local function Refresh()
       row.number:SetTextColor(UI.Unpack(index == view.active and theme.accent or theme.muted))
     end
   end
-  view.rowHolder:SetHeight(#messages * ROW)
+  view.rowHolder:SetHeight(math.max(y, ROW))
+  local relayout = view.shownHeight ~= y -- (a row more or less, or one folded or opened)
+  view.shownHeight = y
   view.add:SetShown(#messages < C.MAX_MESSAGES)
 
   local _, text, unknown = C.MessageState(messages[view.active])
@@ -129,18 +141,31 @@ local function Changed()
   C.Refresh()
 end
 
--- One message row: on/off, its icon, its city, the text, its seconds, when it goes next, remove.
+-- One message: a header line (fold, on/off, its icon, its city, its start when folded, its seconds, when it goes
+-- next, remove) and below it the whole message in a box of several lines (2026-11-29, the user's request).
 local function MessageRow(parent, index, width)
   local row = CreateFrame("Frame", nil, parent)
   row:SetSize(width, ROW)
   row:SetPoint("TOPLEFT", 0, -(index - 1) * ROW)
   row.index = index
-  row.number = UI.Text(row, "body", 12, "muted")
-  row.number:SetPoint("LEFT", 0, 0)
+  local header = CreateFrame("Frame", nil, row)
+  header:SetPoint("TOPLEFT")
+  header:SetPoint("TOPRIGHT")
+  header:SetHeight(ROW)
+  row.header = header
+  row.fold = UI.Button(header, 22, 22, "-")
+  row.fold:SetPoint("LEFT", 0, 0)
+  row.fold:SetScript("OnClick", function()
+    row.box:ClearFocus()
+    C.ToggleFold(index)
+    Refresh()
+  end)
+  row.number = UI.Text(header, "body", 12, "muted")
+  row.number:SetPoint("LEFT", row.fold, "RIGHT", 4, 0)
   row.number:SetWidth(14)
   row.number:SetText(tostring(index))
-  row.on = UI.Check(row)
-  row.on:SetPoint("LEFT", 16, 0)
+  row.on = UI.Check(header)
+  row.on:SetPoint("LEFT", row.number, "RIGHT", 2, 0)
   row.on:SetHitRectInsets(0, 0, 0, 0)
   row.on:SetScript("OnClick", function(self)
     local message = C.Messages()[index]
@@ -149,21 +174,21 @@ local function MessageRow(parent, index, width)
       Changed()
     end
   end)
-  row.remove = UI.Button(row, 22, 22, "x")
+  row.remove = UI.Button(header, 22, 22, "x")
   row.remove:SetPoint("RIGHT", 0, 0)
   row.remove:SetScript("OnClick", function()
     row.box:ClearFocus()
     C.RemoveMessage(index)
     Changed()
   end)
-  row.state = UI.Text(row, "body", 11, "muted")
+  row.state = UI.Text(header, "body", 11, "muted")
   row.state:SetPoint("RIGHT", row.remove, "LEFT", -6, 0)
   row.state:SetWidth(62)
   row.state:SetJustifyH("LEFT")
-  local unit = UI.Text(row, "body", 12, "muted")
+  local unit = UI.Text(header, "body", 12, "muted")
   unit:SetPoint("RIGHT", row.state, "LEFT", -8, 0)
   unit:SetText(L["s"])
-  row.every = UI.EditBox(row, 56, 24)
+  row.every = UI.EditBox(header, 56, 24)
   row.every:SetPoint("RIGHT", unit, "LEFT", -4, 0)
   row.every:SetNumeric(true)
   row.every:SetMaxLetters(5)
@@ -186,12 +211,11 @@ local function MessageRow(parent, index, width)
       Changed()
     end
   end)
-  local every = UI.Text(row, "body", 12, "muted")
+  local every = UI.Text(header, "body", 12, "muted")
   every:SetPoint("RIGHT", row.every, "LEFT", -6, 0)
   every:SetText(L["every"])
-  row.box = UI.EditBox(row, 100, 24)
   -- its icon (the button shows the icon of the message that goes next): picked, or its profession's
-  row.pick = CreateFrame("Button", nil, row)
+  row.pick = CreateFrame("Button", nil, header)
   row.pick:SetSize(22, 22)
   row.pick:SetPoint("LEFT", row.on, "RIGHT", 4, 0)
   row.pick.icon = row.pick:CreateTexture(nil, "ARTWORK")
@@ -204,27 +228,40 @@ local function MessageRow(parent, index, width)
     C.ShowIconPicker(self, index, Refresh)
   end)
   -- the city it is for (TradeCrier issue #1): any, or one where its button shows
-  row.city = C.CityButton(row, index, Refresh)
+  row.city = C.CityButton(header, index, Refresh)
   row.city:SetPoint("LEFT", row.pick, "RIGHT", 4, 0)
-  row.box:SetPoint("LEFT", row.city, "RIGHT", 8, 0)
-  row.box:SetPoint("RIGHT", every, "LEFT", -8, 0)
-  row.box:SetMaxLetters(C.MAX_LENGTH)
-  row.box:SetScript("OnTextChanged", function(self, userInput)
+  -- folded: the message's start on the header line
+  row.short = UI.Text(header, "body", 12, "muted")
+  row.short:SetPoint("LEFT", row.city, "RIGHT", 8, 0)
+  row.short:SetPoint("RIGHT", every, "LEFT", -8, 0)
+  row.short:SetJustifyH("LEFT")
+  row.short:SetWordWrap(false)
+  if row.short.SetMaxLines then
+    row.short:SetMaxLines(1) -- (one line: the rest ends in "...")
+  end
+  -- open: the whole message in a box of several lines under the header
+  local field, box = C.MessageBox(row)
+  field:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 26, 0)
+  field:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, 0)
+  UI.Inset(row, field)
+  UI.Font(box, "body", 12, "bright")
+  row.field, row.box = field, box
+  box:SetScript("OnTextChanged", function(self, userInput)
     local message = C.Messages()[index]
     if userInput and message then
-      message.text = self:GetText()
+      message.text = C.OneLine(self)
       view.active = index
       Changed()
     end
   end)
-  row.box:SetScript("OnEditFocusGained", function()
+  box:SetScript("OnEditFocusGained", function()
     if view.active ~= index then
       view.active = index
       Refresh()
     end
   end)
   C.WatchLinks(function()
-    return row:IsShown() and row.box or nil
+    return row:IsShown() and field:IsShown() and box or nil
   end)
   return row
 end

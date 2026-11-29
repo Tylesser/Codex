@@ -316,8 +316,7 @@ local function SearchButton(text, tip, onClick)
 end
 
 local BLOCK_W = 236
-local BLOCK_H = BOX_PAD + 14 + 3 * ROW_STEP + BOX_PAD - 2 -- heading + three rows
-local BLOCK_H_SEARCH = BLOCK_H + BUTTON_H + 6             -- plus the search buttons at the auction house
+local BLOCK_H = BOX_PAD + 14 + 4 * ROW_STEP + BOX_PAD - 2 -- heading + three rows + the craft time
 
 local function CreateBlock(parent)
   -- inside the game's profession window (it carries the game's own text and art): ink surfaces (Dawn)
@@ -334,8 +333,10 @@ local function CreateBlock(parent)
   block.costLabel, block.cost = Line(block, top)
   block.valueLabel, block.value = Line(block, top - ROW_STEP)
   block.profitLabel, block.profit = Line(block, top - 2 * ROW_STEP)
+  block.timeLabel, block.time = Line(block, top - 3 * ROW_STEP)
   block.costLabel:SetText(L["Reagent cost"])
   block.profitLabel:SetText(L["Profit"])
+  block.timeLabel:SetText(L["Craft time"])
   block.note = UI.Text(block, "body", 12, "warn")
   block.note:SetPoint("TOPLEFT", block.valueLabel, "TOPLEFT", 0, 0)
   block.note:SetPoint("RIGHT", -BOX_PAD, 0)
@@ -357,6 +358,55 @@ local function CreateBlock(parent)
   return block
 end
 
+-- Craft time (2026-11-29, the user's request): a recipe is a spell, and its cast time (C_Spell.GetSpellInfo
+-- castTime, ms, no secret flag on Forever) is how long one craft takes. Seconds, or nil (instant, or not known).
+function P.CraftTime(entry)
+  local id = entry and entry.spellID
+  if not id then
+    return nil
+  end
+  local ms
+  if C_Spell and C_Spell.GetSpellInfo then
+    local ok, info = pcall(C_Spell.GetSpellInfo, id)
+    ms = ok and type(info) == "table" and info.castTime or nil
+  elseif GetSpellInfo then
+    local ok, _, _, _, castTime = pcall(GetSpellInfo, id)
+    ms = ok and castTime or nil
+  end
+  if type(ms) ~= "number" or (issecretvalue and issecretvalue(ms)) or ms <= 0 then
+    return nil
+  end
+  return ms / 1000
+end
+
+-- "30 s", "2.5 s", "1:30", "1:02:05".
+function P.TimeText(seconds)
+  if seconds < 60 then
+    local whole = math.floor(seconds + 0.5)
+    local shown = math.abs(seconds - whole) < 0.05 and tostring(whole) or ("%.1f"):format(seconds)
+    return shown .. " " .. L["s"]
+  end
+  local total = math.floor(seconds + 0.5)
+  local hours, minutes, secs = math.floor(total / 3600), math.floor(total / 60) % 60, total % 60
+  if hours > 0 then
+    return ("%d:%02d:%02d"):format(hours, minutes, secs)
+  end
+  return ("%d:%02d"):format(minutes, secs)
+end
+
+-- The block's craft time: one craft, and all you can make now (the game's Create All count).
+function P.CraftTimeText(entry)
+  local seconds = P.CraftTime(entry)
+  if not seconds then
+    return nil
+  end
+  local count = tonumber(entry.numAvailable) or 0
+  if count > 1 then
+    return L["%s, all %d: %s"]:format(P.TimeText(seconds), count, P.TimeText(seconds * count))
+  end
+  return P.TimeText(seconds)
+end
+
 -- Shows the selected recipe's figures (full reagent cost, without Owned free).
 function P.UpdateBlock()
   local provider = P.active
@@ -373,7 +423,12 @@ function P.UpdateBlock()
   block.cut:SetText(L["after %g%% AH cut"]:format(P.db.ahCut))
   -- at the auction house the box grows a row of search buttons
   local auction = P.AuctionOpen()
-  block:SetHeight(auction and BLOCK_H_SEARCH or BLOCK_H)
+  local timeText = P.CraftTimeText(entry)
+  block.time:SetText(timeText or "")
+  block.timeLabel:SetShown(timeText ~= nil)
+  block.time:SetShown(timeText ~= nil)
+  local height = timeText and BLOCK_H or (BLOCK_H - ROW_STEP) -- (instant: no craft time row)
+  block:SetHeight(auction and height + BUTTON_H + 6 or height)
   block.reagentsButton:SetShown(auction)
   block.searchButton:SetShown(auction)
   block.searchButton:SetEnabled(entry.itemID ~= nil)

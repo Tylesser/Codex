@@ -636,8 +636,9 @@ end
 
 -- Posting (only from a click or a key press) -------------------------------------------------------------
 
--- Sends message `index`, or with no index the one that has waited longest (C.NextMessage), once its time has come.
--- Returns true, or false and why (also said in chat).
+-- Sends message `index`, or with no index the one whose time comes first (C.NextMessage). Any time (2026-11-29, the
+-- user's request: "countdown only to track"): the countdown says when a post is due and lights the button then, but a
+-- click posts whenever the player wants. Returns true, or false and why (also said in chat).
 function C.Post(index)
   local function No(why)
     C.Say(why)
@@ -686,9 +687,6 @@ function C.Post(index)
   end
   if C.Locked() then
     return No(L["The game doesn't let addons send chat right now."])
-  end
-  if wait > 0 then
-    return No(C.NextPostText(wait, #list > 1 and index))
   end
   local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
   if type(send) ~= "function" then
@@ -748,7 +746,7 @@ local function ButtonStatus(self)
   local message = C.Messages()[index]
   local channel = C.ChannelName(C.MessageChannel(message))
   if state == "wait" and message then
-    return L["This one can go again in %s."]:format(C.Clock(C.WaitFor(message)))
+    return L["Next post due in %s. A click posts it now."]:format(C.Clock(C.WaitFor(message)))
   elseif state == "due" then
     return L["Ready to post in %s."]:format(channel)
   elseif state == "long" then
@@ -777,7 +775,7 @@ local function ShowTooltip(self)
     GameTooltip:AddLine(text, 0.85, 0.85, 0.85, true)
   end
   GameTooltip:AddLine(" ")
-  GameTooltip:AddLine(many and L["Click: post this message when it's ready"] or L["Click: post it when it's ready"],
+  GameTooltip:AddLine(many and L["Click: post this message now"] or L["Click: post it now"],
     0.6, 0.6, 0.6)
   if settings.key then
     GameTooltip:AddLine((many and L["%s: posts the one that has waited longest"] or L["%s: posts it too"]):format(
@@ -1432,6 +1430,75 @@ function C.FlowButtons(holder, buttons, width, indent, gap, height)
     end
   end
   holder:SetHeight(y + height)
+end
+
+-- The message box (2026-11-29, the user's request: see the whole message, fold it away when big) -----------------
+-- A multi-line box that scrolls inside `holder` (the host draws the holder's field and sets the box's font). Chat
+-- takes one line: a line break typed (Enter) or pasted becomes a space (C.OneLine, from the host's OnTextChanged).
+C.BOX_HEIGHT = 58
+
+function C.MessageBox(parent)
+  local holder = CreateFrame("Frame", nil, parent)
+  holder:SetHeight(C.BOX_HEIGHT)
+  local scroll = CreateFrame("ScrollFrame", nil, holder)
+  scroll:SetPoint("TOPLEFT", 6, -5)
+  scroll:SetPoint("BOTTOMRIGHT", -6, 5)
+  local box = CreateFrame("EditBox", nil, scroll)
+  box:SetMultiLine(true)
+  box:SetAutoFocus(false)
+  box:SetMaxLetters(C.MAX_LENGTH)
+  box:SetWidth(100)
+  box:SetHeight(C.BOX_HEIGHT - 10)
+  scroll:SetScrollChild(box)
+  -- the box as wide as the field (its text wraps there)
+  holder:SetScript("OnSizeChanged", function(self, width)
+    box:SetWidth(math.max(40, (tonumber(width) or self:GetWidth() or 112) - 12))
+  end)
+  box:SetScript("OnEscapePressed", box.ClearFocus)
+  box:SetScript("OnEnterPressed", box.ClearFocus)
+  -- the line with the cursor stays in sight
+  box:SetScript("OnCursorChanged", function(_, _, y, _, lineHeight)
+    local offset = scroll:GetVerticalScroll() or 0
+    local visible = scroll:GetHeight() or (C.BOX_HEIGHT - 10)
+    local top = -(tonumber(y) or 0)
+    lineHeight = tonumber(lineHeight) or 0
+    if top < offset then
+      scroll:SetVerticalScroll(top)
+    elseif top + lineHeight > offset + visible then
+      scroll:SetVerticalScroll(top + lineHeight - visible)
+    end
+  end)
+  scroll:EnableMouseWheel(true)
+  scroll:SetScript("OnMouseWheel", function(self, delta)
+    local range = self.GetVerticalScrollRange and self:GetVerticalScrollRange() or 0
+    self:SetVerticalScroll(math.max(0, math.min(range, (self:GetVerticalScroll() or 0) - delta * 14)))
+  end)
+  -- a click anywhere in the field puts the cursor in the box
+  holder:EnableMouse(true)
+  holder:SetScript("OnMouseDown", function()
+    box:SetFocus()
+  end)
+  holder.box, holder.scroll = box, scroll
+  return holder, box
+end
+
+-- The box's text on one line (line breaks made spaces, the box's text set again only when it had one).
+function C.OneLine(box)
+  local text = box:GetText() or ""
+  local breaks = "[" .. string.char(13, 10) .. "]" -- (a carriage return and a line feed)
+  if text:find(breaks) then
+    text = text:gsub(breaks .. "+", " ")
+    box:SetText(text)
+  end
+  return text
+end
+
+-- A folded message's row shows its start only (C.Messages keeps `folded` with the message).
+function C.ToggleFold(index)
+  local message = C.Messages()[index]
+  if message then
+    message.folded = not message.folded or nil
+  end
 end
 
 -- Links into a box ----------------------------------------------------------------------------------------

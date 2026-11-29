@@ -5,6 +5,8 @@ local _, ns = ...
 local T = ns.T
 
 T.Translations("deDE", {
+  ["Craft time"] = "Herstellzeit",
+  ["%s, all %d: %s"] = "%s, alle %d: %s",
   ["%s (+%d)"] = "%s (+%d)",
   ["A recipe with a cooldown (such as a transmute) shows up here after you use it with its profession window open."] = "Ein Rezept mit Abklingzeit (etwa eine Transmutation) erscheint hier, sobald du es bei offenem Berufsfenster benutzt hast.",
   ["No crafting cooldowns yet."] = "Noch keine Abklingzeiten von Rezepten.",
@@ -28,6 +30,8 @@ T.Translations("deDE", {
 })
 
 T.Translations("frFR", {
+  ["Craft time"] = "Temps de fabrication",
+  ["%s, all %d: %s"] = "%s, tous les %d : %s",
   ["%s (+%d)"] = "%s (+%d)",
   ["A recipe with a cooldown (such as a transmute) shows up here after you use it with its profession window open."] = "Une recette avec un temps de recharge (comme une transmutation) apparaît ici après l'avoir utilisée avec la fenêtre du métier ouverte.",
   ["No crafting cooldowns yet."] = "Aucun temps de recharge de recette pour l'instant.",
@@ -51,6 +55,8 @@ T.Translations("frFR", {
 })
 
 T.Translations("esES", {
+  ["Craft time"] = "Tiempo de fabricación",
+  ["%s, all %d: %s"] = "%s, los %d: %s",
   ["%s (+%d)"] = "%s (+%d)",
   ["A recipe with a cooldown (such as a transmute) shows up here after you use it with its profession window open."] = "Una receta con tiempo de reutilización (como una transmutación) aparece aquí cuando la usas con la ventana de la profesión abierta.",
   ["No crafting cooldowns yet."] = "Aún no hay tiempos de reutilización de recetas.",
@@ -74,6 +80,8 @@ T.Translations("esES", {
 })
 
 T.Translations("ruRU", {
+  ["Craft time"] = "Время изготовления",
+  ["%s, all %d: %s"] = "%s, все %d: %s",
   ["%s (+%d)"] = "%s (+%d)",
   ["A recipe with a cooldown (such as a transmute) shows up here after you use it with its profession window open."] = "Рецепт с перезарядкой (например, трансмутация) появится здесь, когда вы используете его при открытом окне профессии.",
   ["No crafting cooldowns yet."] = "Пока нет рецептов с перезарядкой.",
@@ -97,6 +105,8 @@ T.Translations("ruRU", {
 })
 
 T.Translations("ptBR", {
+  ["Craft time"] = "Tempo de criação",
+  ["%s, all %d: %s"] = "%s, todos os %d: %s",
   ["%s (+%d)"] = "%s (+%d)",
   ["A recipe with a cooldown (such as a transmute) shows up here after you use it with its profession window open."] = "Uma receita com tempo de recarga (como uma transmutação) aparece aqui depois que você a usa com a janela da profissão aberta.",
   ["No crafting cooldowns yet."] = "Ainda não há tempos de recarga de receitas.",
