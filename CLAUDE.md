@@ -729,7 +729,18 @@ actions / windows / rings, `R.Choices(kind, ring)`, search, a click = `R.SetSlic
   make the map refresh tainted; Blizzard's quest pins made or released then stay tainted for the session (pooled),
   and the game blocks them each time the map opens in a fight. Instead: focus with `C_SuperTrack` and name the
   map key (`GetBindingKey("TOGGLEWORLDMAP")`), and our pins on the map take no clicks (the map's own click opens
-  the zone under them). Data providers drawing frames of ours are fine.
+  the zone under them). Data providers drawing frames of ours are fine. **Blizzard's own buttons may open it**
+  (2026-11-29, the user's "Codex should continue to open the quest in the map when clicked from the tracker"): a
+  SecureActionButtonTemplate of ours with type "click" makes Blizzard's code run untainted. The quest tracker lays
+  one such cover, `CodexQuestTrackerOpen`, over the hovered row out of combat; its PreClick picks
+  `QuestObjectiveTracker` / `CampaignQuestObjectiveTracker:GetExistingBlock(questID).HeaderButton` (Blizzard's
+  parked tracker still lays out blocks; the header's OnClick = OnBlockHeaderClick = QuestMapFrame_OpenToQuestDetails;
+  but only for the quests that fit its height, CanFitBlock: with many quests the lower ones have none), else the
+  quest's title in the open quest log (`QuestScrollFrame.titleFramePool`, `title.questID`; its OnClick shows the
+  details and moves the map), else, log closed, a macro `/click QuestLogMicroButton` + `/click
+  CodexQuestTrackerOpenLog` (our second secure button; its PreClick runs after the log filled its list and picks
+  the title the same way). Attributes are cleared after every click. In a fight the cover is hidden (PLAYER_REGEN_DISABLED) and the row only focuses. `/run` in a macro is
+  tainted, `/click <name>` is not.
 - `Modules/VendorSearch` (`vendorsearch`, area trade, sectionOrder 32): Tylesser - Vendor Search ported in
   (standalone = `VendorSearch`; its twin). On `ns.vendorsearch` (`V`). Core.lua / Filter.lua are the standalone's
   with `ns.` -> `V.`, `VendorSearchDB` -> `V.db` (`CodexDB.vendorsearch`, copied once from `VendorSearchDB`;

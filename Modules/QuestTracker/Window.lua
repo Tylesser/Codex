@@ -4,7 +4,8 @@ local L = ns.L
 -- Quest tracker, part 2: the window. `CodexQuestTracker` (LOW strata, as Blizzard's), a header ("Quests" + the
 -- count, a fold arrow that collapses the whole list) and rows: zone headings (fold arrow, name, count; a click folds
 -- the zone), quest titles, objective lines. Rows are Buttons of ours: clicks as Blizzard's tracker (forever branch
--- QuestObjectiveTrackerMixin:OnBlockHeaderClick): left = open the quest in the quest log / map, Shift (the
+-- QuestObjectiveTrackerMixin:OnBlockHeaderClick): left = open the quest on the map (through a secure button over
+-- the row that clicks Blizzard's own buttons, see "Opening a quest on the map"), Shift (the
 -- QUESTWATCHTOGGLE modified click) = stop tracking, with chat open = link it; right = a menu (focus / stop
 -- focusing, open in the quest log, show on the map, stop tracking, share). The focused (super-tracked) quest has an
 -- accent mark.
@@ -194,6 +195,216 @@ local function RowClick(row, button)
   QT.QuestClick(data.id, button, row)
 end
 
+-- Opening a quest on the map (2026-11-29, the user's "Codex should continue to open the quest in the map when
+-- clicked from the tracker"). Only Blizzard's own code may open or move the map: a map refresh started by addon
+-- code taints Blizzard's quest pins for the session (the 204 blocked actions of 2026-11-28, CLAUDE.md). So a left
+-- click on a quest row goes through one SecureActionButtonTemplate button of ours, `CodexQuestTrackerOpen` (the
+-- "cover"), laid over the row under the mouse out of combat. Its PreClick picks the Blizzard button the secure
+-- "click" action clicks:
+--   * the header of the quest's block in Blizzard's parked tracker (QuestObjectiveTracker /
+--     CampaignQuestObjectiveTracker:GetExistingBlock(questID).HeaderButton; forever branch
+--     QuestObjectiveTrackerMixin:OnBlockHeaderClick opens the quest's details on its map, as before 1.19.3).
+--     That tracker only makes blocks for the quests that fit its height (ObjectiveTrackerModuleMixin:CanFitBlock),
+--     so with many quests the lower ones have none (2026-11-29: a click opened the plain map);
+--   * else the quest's title in the quest log (QuestScrollFrame.titleFramePool, title.questID;
+--     QuestMapLogTitleButton_OnClick -> QuestMapFrame_ShowQuestDetails: the details, the map moved to the quest);
+--   * else, with the quest log closed, a macro of two /click lines: QuestLogMicroButton (ToggleQuestLog opens it
+--     and fills the list at once) and our second secure button `CodexQuestTrackerOpenLog`, whose PreClick then
+--     picks the quest's title the same way. Macro /click runs untainted; /run would not.
+-- Right clicks, modified clicks (Shift: stop tracking, chat links) and clicks in a fight keep the row's own
+-- handling (PostClick). In a fight the cover is hidden (a protected frame can't move then) and a click only
+-- focuses the quest; attributes are cleared after every click so a stale target never fires in combat.
+local cover, step
+local OPEN_LOG = "/click QuestLogMicroButton\n/click CodexQuestTrackerOpenLog"
+local BLIZZARD_QUESTS = { "QuestObjectiveTracker", "CampaignQuestObjectiveTracker" }
+
+-- The header button of the quest's block in Blizzard's tracker, when that tracker shows the quest.
+function QT.BlizzardHeader(questID)
+  for _, name in ipairs(BLIZZARD_QUESTS) do
+    local module = _G[name]
+    if type(module) == "table" and type(module.GetExistingBlock) == "function" then
+      local ok, block = pcall(module.GetExistingBlock, module, questID)
+      local button = ok and type(block) == "table" and block.id == questID and block.HeaderButton
+      if type(button) == "table" and type(button.Click) == "function" then
+        return button
+      end
+    end
+  end
+  return nil
+end
+
+-- The quest's title button in the quest log on the map, while the log lists it.
+function QT.LogTitle(questID)
+  local scroll = _G.QuestScrollFrame
+  local pool = type(scroll) == "table" and scroll.titleFramePool
+  if type(pool) ~= "table" or type(pool.EnumerateActive) ~= "function" then
+    return nil
+  end
+  local found
+  pcall(function()
+    for title in pool:EnumerateActive() do
+      if type(title) == "table" and title.questID == questID and type(title.Click) == "function" then
+        found = title
+        return
+      end
+    end
+  end)
+  return found
+end
+
+local function ClearAction(button)
+  button:SetAttribute("type", nil)
+  button:SetAttribute("clickbutton", nil)
+  button:SetAttribute("macrotext", nil)
+end
+
+-- The second step after the quest log opened: click the quest's title in it.
+local function MakeStep()
+  step = CreateFrame("Button", "CodexQuestTrackerOpenLog", UIParent, "SecureActionButtonTemplate")
+  step:SetSize(1, 1)
+  step:SetAlpha(0)
+  step:EnableMouse(false)
+  step:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, 0)
+  step:SetAttribute("useOnKeyDown", false)
+  step:SetScript("PreClick", function(self)
+    local questID = self.questID
+    self.questID = nil
+    if InCombat() then
+      return
+    end
+    ClearAction(self)
+    local title = questID and QT.LogTitle(questID)
+    if title then
+      self:SetAttribute("type", "click")
+      self:SetAttribute("clickbutton", title)
+    end
+  end)
+  step:SetScript("PostClick", function(self)
+    if not InCombat() then
+      ClearAction(self)
+    end
+  end)
+  step:Show()
+  QT.step = step
+end
+
+local function Uncover()
+  if not cover or InCombat() then
+    return
+  end
+  cover:Hide()
+  cover:ClearAllPoints()
+  cover.row = nil
+end
+
+local function CoverPreClick(self, button)
+  self.handled = nil
+  if InCombat() then
+    return
+  end
+  ClearAction(self)
+  local data = self.row and self.row.data
+  if button ~= "LeftButton" or not data or data.kind == "zone" or (IsModifierKeyDown and IsModifierKeyDown()) then
+    return
+  end
+  self.handled = true
+  local target = QT.BlizzardHeader(data.id)
+  if not target then
+    if C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then
+      QO.Ask(C_SuperTrack.SetSuperTrackedQuestID, data.id)
+    end
+    local log = _G.QuestMapFrame
+    if log and log.IsVisible and log:IsVisible() then
+      target = QT.LogTitle(data.id)
+    elseif _G.QuestLogMicroButton then
+      if not step then
+        MakeStep()
+      end
+      step.questID = data.id
+      self:SetAttribute("type", "macro")
+      self:SetAttribute("macrotext", OPEN_LOG)
+      return
+    end
+  end
+  if target then
+    self:SetAttribute("type", "click")
+    self:SetAttribute("clickbutton", target)
+  end
+end
+
+local function CoverPostClick(self, button)
+  local handled = self.handled
+  self.handled = nil
+  if not InCombat() then
+    ClearAction(self)
+  end
+  if step then
+    step.questID = nil
+  end
+  if not handled and self.row then
+    RowClick(self.row, button)
+  end
+end
+
+local function MakeCover()
+  cover = CreateFrame("Button", "CodexQuestTrackerOpen", UIParent, "SecureActionButtonTemplate")
+  cover:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  cover:SetAttribute("useOnKeyDown", false)
+  cover.hover = cover:CreateTexture(nil, "HIGHLIGHT")
+  cover.hover:SetAllPoints()
+  cover:EnableMouseWheel(true)
+  cover:SetScript("PreClick", CoverPreClick)
+  cover:SetScript("PostClick", CoverPostClick)
+  cover:SetScript("OnEnter", function(self)
+    if self.row then
+      Tooltip(self.row)
+    end
+  end)
+  cover:SetScript("OnLeave", function()
+    GameTooltip:Hide()
+    Uncover()
+  end)
+  cover:SetScript("OnMouseWheel", function(self, delta)
+    QT.Scroll(delta)
+    if self.row and self:IsShown() then
+      Tooltip(self.row)
+    end
+  end)
+  -- PLAYER_REGEN_DISABLED comes before the lockdown: the last moment the cover may still be hidden
+  cover:RegisterEvent("PLAYER_REGEN_DISABLED")
+  cover:RegisterEvent("PLAYER_REGEN_ENABLED")
+  cover:SetScript("OnEvent", function(_, event)
+    QT.fighting = event == "PLAYER_REGEN_DISABLED"
+    if QT.fighting then
+      Uncover()
+    end
+  end)
+  cover:Hide()
+  QT.cover = cover
+end
+
+-- Lays the cover over a quest row (out of combat only).
+function QT.Cover(row)
+  local data = row.data
+  if InCombat() or QT.fighting or not frame or not data or data.kind == "zone" then
+    return
+  end
+  if not cover then
+    MakeCover()
+  end
+  UI.SetColor(cover.hover, Theme().accent, 0.08)
+  cover.row = row
+  cover:ClearAllPoints()
+  cover:SetAllPoints(row)
+  if row.GetHitRectInsets then
+    cover:SetHitRectInsets(row:GetHitRectInsets())
+  end
+  cover:SetFrameStrata(frame:GetFrameStrata())
+  -- above the rows, below the quest item buttons (frame level + 20)
+  cover:SetFrameLevel(frame:GetFrameLevel() + 10)
+  cover:Show()
+end
+
 local function MakeRow(index)
   local row = CreateFrame("Button", nil, frame)
   row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -213,8 +424,21 @@ local function MakeRow(index)
   row:SetScript("OnClick", RowClick)
   row:EnableMouseWheel(true)
   row:SetScript("OnMouseWheel", function(_, delta) QT.Scroll(delta) end)
-  row:SetScript("OnEnter", Tooltip)
-  row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  row:SetScript("OnEnter", function(self)
+    Tooltip(self)
+    QT.Cover(self)
+  end)
+  row:SetScript("OnLeave", function(self)
+    -- the cover just came up over this row: the tooltip stays
+    if not (cover and cover.row == self and cover:IsShown()) then
+      GameTooltip:Hide()
+    end
+  end)
+  row:HookScript("OnHide", function(self)
+    if cover and cover.row == self then
+      Uncover()
+    end
+  end)
   rows[index] = row
   return row
 end

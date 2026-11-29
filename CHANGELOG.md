@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.20.1
+
+- Clicking a quest in the Codex quest tracker opens it on the world map again, with its details, as the game's own tracker does. Codex now lets the game's own buttons do the opening, so the "Interface actions failed" messages fixed in 1.19.3 stay gone. In a fight a click still only focuses the quest. Quests the game's hidden tracker has no room for open too: Codex opens the quest log and then clicks the quest in it, so its details show and the map moves to it.
+
 ## 1.20.0
 
 - Proc art comes alive: on every Codex art piece the emblem moves (Overpower's swords clash, Execute's axe and the Hammer of Wrath swing, rays and seal rings turn, flames flicker, the shaman's lightning flashes, Victory Rush's arrow and the arcane missiles surge, Mongoose Bite's fangs snap, the scales of Justice tip, the claws of Counterattack flash in turn), and the sparkles, embers and motes drift along the arc, fading in and out. The sixteen styles move too: flames lick, runes light up in turn, feathers flutter, moons rock, lightning flashes, leaves sway, shards glint, stars twinkle, swords thrust, daggers rock, arrows fly along the arc, claw marks flash, skulls float, snowflakes turn and drift, the rays pulse and the sigils turn. Also in the preview and in the gallery of all arts. Needs a game restart, not just a reload, the first time (new texture files).
