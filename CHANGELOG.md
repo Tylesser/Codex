@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.21.0
+
+- Proc glow: Heating Up now lights Pyroblast at 3 stacks in fights where the game hides your whole buff list (seen in a dungeon). The stacks are then counted from Pyroblast's cast time. `/codex procglow` says when the game hides your buffs.
+- Buffs: no dispel button for **Mother's Milk**, the poison a Lower Blackrock Spire quest needs you to keep.
+- New `/codex procglow record`: records what the proc glow sees during your next fights (buff stacks, Heating Up's reading from Pyroblast's cast time, what glows) into Codex's saved file, for 10 minutes or until `/codex procglow record stop`. Type `/reload` afterwards and send `WTF\Account\<account>\<realm>\<character>\SavedVariables\Codex.lua` with your bug report. It changes nothing the glow does.
+
 ## 1.20.1
 
 - Clicking a quest in the Codex quest tracker opens it on the world map again, with its details, as the game's own tracker does. Codex now lets the game's own buttons do the opening, so the "Interface actions failed" messages fixed in 1.19.3 stay gone. In a fight a click still only focuses the quest. Quests the game's hidden tracker has no room for open too: Codex opens the quest log and then clicks the quest in it, so its details show and the map moves to it.

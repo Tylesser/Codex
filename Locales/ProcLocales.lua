@@ -197,6 +197,10 @@ T.Translations("deDE", {
   ["Warn this long before it ends"] = "So lange vor dem Ende warnen",
   ["Sound as it's about to end"] = "Klang kurz vor dem Ende",
   ["Needs \"Warn when a proc is about to end\"."] = "Braucht „Warnen, wenn ein Proc gleich endet“.",
+  ["Recording stopped (%d lines). Type /reload so the game saves it, then send the file %s."] = "Aufnahme beendet (%d Zeilen). Gib /reload ein, damit das Spiel sie speichert, und schick dann die Datei %s.",
+  ["Not recording."] = "Es läuft keine Aufnahme.",
+  ["Already recording. Type %s to stop."] = "Die Aufnahme läuft schon. Gib %s ein, um sie zu beenden.",
+  ["Recording what the proc glow sees for %d minutes. Play as usual (a few fights), then type %s or wait."] = "Zeichne %d Minuten lang auf, was das Proc-Leuchten sieht. Spiel wie gewohnt (ein paar Kämpfe), dann gib %s ein oder warte.",
 })
 
 T.Translations("frFR", {
@@ -391,6 +395,10 @@ T.Translations("frFR", {
   ["Warn this long before it ends"] = "Avertir autant de temps avant la fin",
   ["Sound as it's about to end"] = "Son juste avant la fin",
   ["Needs \"Warn when a proc is about to end\"."] = "Nécessite « Avertir quand un proc va se terminer ».",
+  ["Recording stopped (%d lines). Type /reload so the game saves it, then send the file %s."] = "Enregistrement arrêté (%d lignes). Tapez /reload pour que le jeu le sauvegarde, puis envoyez le fichier %s.",
+  ["Not recording."] = "Aucun enregistrement en cours.",
+  ["Already recording. Type %s to stop."] = "Enregistrement déjà en cours. Tapez %s pour l'arrêter.",
+  ["Recording what the proc glow sees for %d minutes. Play as usual (a few fights), then type %s or wait."] = "Enregistrement de ce que voit la lueur de proc pendant %d minutes. Jouez normalement (quelques combats), puis tapez %s ou attendez.",
 })
 
 T.Translations("esES", {
@@ -585,6 +593,10 @@ T.Translations("esES", {
   ["Warn this long before it ends"] = "Avisar con esta antelación",
   ["Sound as it's about to end"] = "Sonido justo antes de acabar",
   ["Needs \"Warn when a proc is about to end\"."] = "Necesita “Avisar cuando un proc esté a punto de acabar”.",
+  ["Recording stopped (%d lines). Type /reload so the game saves it, then send the file %s."] = "Grabación detenida (%d líneas). Escribe /reload para que el juego la guarde y luego envía el archivo %s.",
+  ["Not recording."] = "No se está grabando.",
+  ["Already recording. Type %s to stop."] = "Ya se está grabando. Escribe %s para detenerla.",
+  ["Recording what the proc glow sees for %d minutes. Play as usual (a few fights), then type %s or wait."] = "Grabando lo que ve el brillo de proc durante %d minutos. Juega como siempre (unos combates) y luego escribe %s o espera.",
 })
 
 T.Translations("ruRU", {
@@ -779,6 +791,10 @@ T.Translations("ruRU", {
   ["Warn this long before it ends"] = "Предупреждать за столько до конца",
   ["Sound as it's about to end"] = "Звук перед окончанием",
   ["Needs \"Warn when a proc is about to end\"."] = "Нужно «Предупреждать, когда прок вот-вот закончится».",
+  ["Recording stopped (%d lines). Type /reload so the game saves it, then send the file %s."] = "Запись остановлена (строк: %d). Введите /reload, чтобы игра её сохранила, затем отправьте файл %s.",
+  ["Not recording."] = "Запись не идёт.",
+  ["Already recording. Type %s to stop."] = "Запись уже идёт. Введите %s, чтобы остановить её.",
+  ["Recording what the proc glow sees for %d minutes. Play as usual (a few fights), then type %s or wait."] = "Записываю %d мин., что видит свечение прока. Играйте как обычно (несколько боёв), затем введите %s или подождите.",
 })
 
 T.Translations("ptBR", {
@@ -973,4 +989,8 @@ T.Translations("ptBR", {
   ["Warn this long before it ends"] = "Avisar com esta antecedência",
   ["Sound as it's about to end"] = "Som perto do fim",
   ["Needs \"Warn when a proc is about to end\"."] = "Requer “Avisar quando um proc estiver para acabar”.",
+  ["Recording stopped (%d lines). Type /reload so the game saves it, then send the file %s."] = "Gravação parada (%d linhas). Digite /reload para o jogo salvá-la e depois envie o arquivo %s.",
+  ["Not recording."] = "Nada está sendo gravado.",
+  ["Already recording. Type %s to stop."] = "Já está gravando. Digite %s para parar.",
+  ["Recording what the proc glow sees for %d minutes. Play as usual (a few fights), then type %s or wait."] = "Gravando o que o brilho de proc vê por %d minutos. Jogue normalmente (algumas lutas) e depois digite %s ou espere.",
 })

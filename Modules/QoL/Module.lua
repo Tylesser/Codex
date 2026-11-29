@@ -160,9 +160,14 @@ ns.RegisterModule({
   commands = {
     -- "/codex procglow": what the proc glow sees (the cooldown manager's icons, their spells, lit or not), to
     -- find out in game why an icon doesn't glow
-    procglow = function()
-      if Q.procglow and Q.procglow.Report then
-        Q.procglow.Report()
+    -- "/codex procglow record [stop]": the same, one line per change for a few fights (ProcGlow.lua P.Record)
+    procglow = function(_, rest)
+      local P = Q.procglow
+      local word, arg = strtrim(rest or ""):lower():match("^(%S*)%s*(.*)$")
+      if P and word == "record" and P.Record then
+        P.Record(arg)
+      elseif P and P.Report then
+        P.Report()
       end
     end,
   },

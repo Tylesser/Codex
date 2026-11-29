@@ -1523,19 +1523,49 @@ local function Counted(active, match, count)
 end
 P.Counted = Counted
 
+-- A buff list the game withholds (2026-11-29, a friend's /procglow report in a fight: "Heating Up from the cast
+-- time: 3", yet no buff lines at all and no glow). GetAuraDataByIndex is SecretWhenUnitAuraRestricted (forever
+-- UnitAuraDocumentation): where the game restricts auras, the whole answer is secret or missing, not just its
+-- fields, so the loop read nothing and took "nothing hidden" for "every buff readable and Heating Up not among
+-- them", and the cast time was never asked. A failed or secret answer, or fewer buffs read than
+-- GetUnitAuraInstanceIDs (plain IDs, no secret flag) says the player has, now counts as hidden.
+function P.Withheld(value)
+  if issecretvalue and issecretvalue(value) then
+    return true
+  end
+  if value == nil then
+    return false -- (not secret: checked above)
+  end
+  return canaccessvalue ~= nil and not canaccessvalue(value)
+end
+
+function P.MoreBuffs(count)
+  local list = C_UnitAuras and C_UnitAuras.GetUnitAuraInstanceIDs
+  local ids = Ask(list, "player", "HELPFUL")
+  return type(ids) == "table" and #ids > count
+end
+
 function P.ActiveAuras()
   local active = { names = {}, counts = {}, ends = {} }
+  if P.rec then
+    P.recRaw = {}
+  end
   local read = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
   if type(read) ~= "function" then
     return active
   end
   P.Lookup()
-  local hidden, known = false, {}
+  local hidden, known, read_ = false, {}, 0
   for index = 1, 40 do
     local ok, aura = pcall(read, "player", index, "HELPFUL")
-    if not ok or type(aura) ~= "table" then
+    if not ok or P.Withheld(aura) then
+      hidden = true -- the whole answer withheld (see P.Withheld)
       break
     end
+    if type(aura) ~= "table" then
+      break
+    end
+    read_ = index
     local id, name = Num(aura.spellId), Str(aura.name)
     if not name then
       hidden = true
@@ -1547,6 +1577,10 @@ function P.ActiveAuras()
     local match = (id and P.auraIDs[id]) or (name and P.auraNames[Lower(name)])
     if match and id and match.notIDs and match.notIDs[id] then
       match = nil -- a talent's own passive with the proc's name
+    end
+    if P.rec and match then
+      local count = aura.applications
+      P.recRaw[match] = (count == nil and "0") or (Readable(count) and tostring(count)) or "?"
     end
     if match and match.stacks then
       local count = aura.applications
@@ -1575,6 +1609,10 @@ function P.ActiveAuras()
       end
     end
   end
+  if not hidden and P.MoreBuffs(read_) then
+    hidden = true -- fewer buffs read than the player has
+  end
+  P.recHidden = hidden
   P.ViewerAuras(active, known)
   for _, entry in ipairs(P.AURAS) do
     if entry.castTime and P.auraIDs[entry.ids[1]] == entry and not known[entry] then
@@ -2339,6 +2377,9 @@ function P.Update()
     end)
     P.art.Update(artOrder, build, stacks, ending)
   end
+  if P.rec then
+    pcall(P.RecordTick, auras, artOrder)
+  end
 end
 
 -- The preview panel's Play (2026-11-24): one proc's art, glow and sound for a few seconds, to try them together.
@@ -2513,6 +2554,9 @@ end
 -- Start / stop ---------------------------------------------------------------------------------------------------
 
 local function OnEvent(_, event, unit, ...)
+  if P.rec then
+    P.recEvent = event
+  end
   if P.art then
     P.art.OnEvent(event, unit) -- the spells the game lights (unit = their spell ID)
   end
@@ -2598,18 +2642,29 @@ function P.Report()
   -- your buffs, as the proc list reads them (secret values show as "?")
   P.Lookup()
   local read = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+  local shown, withheld = 0, false
   for index = 1, 40 do
     local ok, aura = false, nil
     if type(read) == "function" then
       ok, aura = pcall(read, "player", index, "HELPFUL")
     end
+    if type(read) == "function" and (not ok or P.Withheld(aura)) then
+      withheld = true
+      break
+    end
     if not ok or type(aura) ~= "table" then
       break
     end
+    shown = index
     local id, name = Num(aura.spellId), Str(aura.name)
     local match = (id and P.auraIDs[id]) or (name and P.auraNames[Lower(name)])
     Say(("buff %d: spell %s, %s, stacks %s%s"):format(index, Show(aura.spellId), Show(aura.name), Show(aura.applications),
       match and (", proc " .. match.name .. (match.stacks and (" from " .. match.stacks .. " stacks") or "")) or ""))
+  end
+  local ids = C_UnitAuras and Ask(C_UnitAuras.GetUnitAuraInstanceIDs, "player", "HELPFUL")
+  if withheld or P.MoreBuffs(shown) then
+    Say(("buffs read: %d of %s (the game hides the rest here: Heating Up is counted from the cast time)"):format(
+      shown, type(ids) == "table" and tostring(#ids) or "?"))
   end
   local active = P.ActiveAuras()
   for aura in pairs(active) do
@@ -2637,6 +2692,186 @@ function P.Report()
       entry and ("listed as " .. tostring(entry.key)) or "not on the list", Show(usable), Show(game),
       watched[item] and "yes" or "no", glow and (glow.lit and "lit" or "made") or "none"))
   end
+end
+
+-- The recorder (2026-11-29, the user: a friend's Heating Up still fails in fights; "/procglow report" prints one
+-- moment only). "/procglow record" ("/codex procglow record" in Codex) writes one line each time what the proc
+-- glow sees for your class's buff procs changes, for P.REC_TIME seconds or P.REC_LINES lines, into this
+-- character's saved variables (ProcGlowCharDB / CodexCharDB .procRecord; never the profile settings, which
+-- profiles swap). The player types /reload so the game writes the file, and sends it. Read only: recording changes
+-- nothing the glow does. Secret values are written as "?", never compared or joined.
+-- A line: seconds since the start, C (in a fight) or -, the event, then per proc of your class that has stacks or
+-- a cast-time reader: buff (the buff list's count: a number, ? = hidden, - = not seen; "hidden" when any buff in
+-- the list was unreadable), on (lit), n (the count used), and for Heating Up cast (Pyroblast ms / Fireball ms,
+-- ratio, the ratio without the buff, what it says, the reader: works / off / unsure), cdm (the cooldown manager's
+-- count and whether it is hooked); last the lit keys and the art shown.
+P.REC_TIME = 600
+P.REC_LINES = 1500
+local REC_KEY = "procRecord"
+
+local function RecordHome()
+  if ns.PROC_BRAND then
+    if type(ProcGlowCharDB) ~= "table" then
+      ProcGlowCharDB = {}
+    end
+    return ProcGlowCharDB
+  end
+  return type(CodexCharDB) == "table" and CodexCharDB or nil
+end
+
+local function Join(list)
+  local out = {}
+  for _, one in ipairs(list) do
+    out[#out + 1] = tostring(one)
+  end
+  table.sort(out)
+  return #out > 0 and table.concat(out, ",") or "-"
+end
+
+-- The procs a line follows: your class's procs with stacks or a cast-time reader.
+function P.RecordEntries()
+  local class, list = PlayerClass(), {}
+  for _, entry in ipairs(P.AURAS) do
+    if (entry.stacks or entry.castTime) and (not entry.class or entry.class == class) then
+      list[#list + 1] = entry
+    end
+  end
+  return list
+end
+
+local function CastMs(id)
+  local info = C_Spell and C_Spell.GetSpellInfo and Ask(C_Spell.GetSpellInfo, id)
+  local ms = type(info) == "table" and info.castTime
+  if ms == nil then
+    return "-"
+  end
+  return Readable(ms) and tostring(ms) or "?"
+end
+
+function P.RecordLine(auras, artOrder)
+  local parts = {}
+  for _, entry in ipairs(P.recEntries or {}) do
+    local raw = P.recRaw and P.recRaw[entry] or "-"
+    local text = ("%s: buff %s%s on %s n %s"):format(entry.name, raw, P.recHidden and " hidden" or "",
+      auras[entry] and "yes" or "no", tostring(auras.counts and auras.counts[entry] or "-"))
+    if entry.castTime then
+      local ratio, base = P.CastRatio(entry), P.castBase[entry]
+      text = text .. (" cast %s/%s %s base %s says %s reader %s"):format(CastMs(entry.castTime.spell),
+        CastMs(entry.castTime.ref), ratio and ("%.3f"):format(ratio) or "-", base and ("%.3f"):format(base) or "-",
+        tostring(CastCount(entry) or "-"),
+        P.castWorks == false and "off" or P.castWorks and "works" or (P.castSeen and "seen" or "unsure"))
+    end
+    local guess = P.stackGuess[entry]
+    if guess then
+      text = text .. (" cdm %s%s"):format(tostring(guess.count), guess.hooked and " hooked" or "")
+    end
+    parts[#parts + 1] = text
+  end
+  local lit = {}
+  for key in pairs(P.litKeys or {}) do
+    lit[#lit + 1] = key
+  end
+  parts[#parts + 1] = "lit " .. Join(lit)
+  parts[#parts + 1] = "art " .. Join(artOrder or {})
+  return table.concat(parts, " | ")
+end
+
+function P.RecordStop(why)
+  local rec = P.rec
+  if not rec then
+    return
+  end
+  P.rec, P.recRaw, P.recEvent = nil, nil, nil
+  rec.lines[#rec.lines + 1] = ("%.2f stopped: %s"):format(GetTime() - rec.start, why)
+  print(ns.PREFIX .. " " .. L["Recording stopped (%d lines). Type /reload so the game saves it, then send the file %s."]
+    :format(#rec.lines, rec.file))
+end
+
+function P.RecordTick(auras, artOrder)
+  local rec = P.rec
+  if not rec then
+    return
+  end
+  local now = GetTime() - rec.start
+  if now > P.REC_TIME then
+    P.RecordStop("time")
+    return
+  end
+  local line = P.RecordLine(auras, artOrder)
+  local fight = P.InCombat and P.InCombat() and "C" or "-"
+  local state = fight .. " " .. line
+  if state == rec.last then
+    return
+  end
+  rec.last = state
+  rec.lines[#rec.lines + 1] = ("%.2f %s %s %s"):format(now, fight, tostring(P.recEvent or "-"), line)
+  P.recEvent = nil
+  if #rec.lines >= P.REC_LINES then
+    P.RecordStop("full")
+  end
+end
+
+-- "/procglow record": start (or "stop").
+function P.Record(arg)
+  arg = Lower(strtrim and strtrim(arg or "") or (arg or ""))
+  if arg == "stop" then
+    if P.rec then
+      P.RecordStop("typed")
+    else
+      print(ns.PREFIX .. " " .. L["Not recording."])
+    end
+    return
+  end
+  if P.rec then
+    print(ns.PREFIX .. " " .. L["Already recording. Type %s to stop."]:format(ns.PROC_BRAND and "/procglow record stop"
+      or "/codex procglow record stop"))
+    return
+  end
+  local home = RecordHome()
+  if not home then
+    return
+  end
+  local meta = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
+  local version = meta and Ask(meta, addonName, "Version")
+  local build = GetBuildInfo and table.concat({ GetBuildInfo() }, " ") or "?"
+  local _, class = UnitClass("player")
+  local level = Num(Ask(UnitLevel, "player"))
+  local lines = {
+    ("%s %s, game %s, %s, %s level %s, %s"):format(addonName, tostring(version), build, tostring(GetLocale and GetLocale()),
+      tostring(class), tostring(level or "?"), date and date("%Y-%m-%d %H:%M") or ""),
+    ("proc glow %s, cooldown manager %s, build-up %s"):format(Q.DB()[KEY] and "on" or "off",
+      Q.DB()[CDM_KEY] and "on" or "off", (P.art and P.art.BuildOn and P.art.BuildOn()) and "on" or "off"),
+  }
+  P.recEntries = P.RecordEntries()
+  for _, entry in ipairs(P.recEntries) do
+    local known = {}
+    for _, id in ipairs(entry.spellIDs or {}) do
+      if IsPlayerSpell and Ask(IsPlayerSpell, id) then
+        known[#known + 1] = id
+      end
+    end
+    local talent = {}
+    for id in pairs(entry.notIDs or {}) do
+      if IsPlayerSpell and Ask(IsPlayerSpell, id) then
+        talent[#talent + 1] = id
+      end
+    end
+    lines[#lines + 1] = ("%s: spells known %s, its passives known %s"):format(entry.name, Join(known), Join(talent))
+  end
+  local file = (ns.PROC_BRAND and "ProcGlow" or "Codex") .. ".lua"
+  P.rec = { start = GetTime(), lines = lines, file = "WTF\\Account\\<account>\\<realm>\\<character>\\SavedVariables\\" .. file }
+  home[REC_KEY] = { lines = lines }
+  local mine = P.rec
+  if C_Timer and C_Timer.After then
+    C_Timer.After(P.REC_TIME + 1, function()
+      if P.rec == mine then
+        P.RecordStop("time")
+      end
+    end)
+  end
+  print(ns.PREFIX .. " " .. L["Recording what the proc glow sees for %d minutes. Play as usual (a few fights), then type %s or wait."]
+    :format(math.floor(P.REC_TIME / 60), ns.PROC_BRAND and "/procglow record stop" or "/codex procglow record stop"))
+  P.Update()
 end
 
 -- A one-time tip for paladins with Unsealed Wrath (2026-11-27: a player on CurseForge saw only Hammer of Wrath's

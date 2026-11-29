@@ -150,9 +150,10 @@ local function GetDebuff(unit, index, filter)
   if not UnitAura then
     return nil
   end
-  local name, icon, count, debuffType, _, expirationTime = UnitAura(unit, index, filter)
+  local name, icon, count, debuffType, _, expirationTime, _, _, _, spellId = UnitAura(unit, index, filter)
   if name then
-    return { name = name, icon = icon, applications = count, dispelName = debuffType, expirationTime = expirationTime }
+    return { name = name, icon = icon, applications = count, dispelName = debuffType, expirationTime = expirationTime,
+      spellId = spellId }
   end
 end
 
@@ -167,6 +168,31 @@ end
 -- name, type or icon: nothing secret is ever kept, compared or shown.
 local HIDDEN_FILTER = "HARMFUL|RAID"
 
+-- Debuffs never offered for removal, by spell ID (2026-11-29, the user): Mother's Milk (16468) is a quest's poison
+-- (Lower Blackrock Spire) that must stay on. In a fight its ID is hidden like the rest, so each one seen while
+-- readable is remembered by its aura instance (plain IDs, per unit) and left out of the hidden count too; one put
+-- on in a fight is known once the fight ends.
+ns.IGNORED_DEBUFFS = { [16468] = true }
+local ignoredAuras, ignoredCount = {}, 0
+
+local function IgnoredKey(unit, id)
+  return tostring(unit) .. "/" .. tostring(id)
+end
+
+local function RememberIgnored(unit, id)
+  if id == nil then
+    return
+  end
+  if ignoredCount > 200 then
+    ignoredAuras, ignoredCount = {}, 0
+  end
+  local key = IgnoredKey(unit, id)
+  if not ignoredAuras[key] then
+    ignoredAuras[key] = true
+    ignoredCount = ignoredCount + 1
+  end
+end
+
 local function HiddenDispellable(unit, seen, debuffs)
   local api = C_UnitAuras
   if not (api and api.GetUnitAuraInstanceIDs) then
@@ -177,7 +203,7 @@ local function HiddenDispellable(unit, seen, debuffs)
     return
   end
   for _, id in ipairs(ids) do
-    if not IsSecret(id) and not seen[id] then
+    if not IsSecret(id) and not seen[id] and not ignoredAuras[IgnoredKey(unit, id)] then
       debuffs[#debuffs + 1] = { hidden = true, count = 0, expires = 0 }
     end
   end
@@ -212,7 +238,10 @@ function ns.ReadDebuffs(unit, filter)
           seen[id] = true
         end
         local debuffType = Plain(aura.dispelName)
-        if IsSecret(aura.dispelName) then
+        local spellId = Plain(aura.spellId)
+        if spellId ~= nil and ns.IGNORED_DEBUFFS[spellId] then
+          RememberIgnored(unit, id) -- (a quest's debuff: no button, now or in a fight)
+        elseif IsSecret(aura.dispelName) then
           someHidden = true -- (a readable name with a secret type: counted by the filter below)
           if id ~= nil then
             seen[id] = nil

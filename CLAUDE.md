@@ -915,7 +915,8 @@ actions / windows / rings, `R.Choices(kind, ring)`, search, a click = `R.SetSlic
   without the cooldown manager. Never learned from a count above 0 (only checked: a readable count that reads 0
   sets `P.castWorks = false`); a 0 is trusted only after a drop was seen. Counting now dedupes per item
   (`guess.item`): two updates of one item in a frame count twice. The tooltip's cast time drops with the stacks (the
-  user, 2026-11-23); `/codex procglow` prints the reading.
+  user, 2026-11-23); `/codex procglow` prints the reading. `/codex procglow record [stop]` (`/procglow record` standalone, 2026-11-29: a friend's Heating Up still failed in fights) writes one line per change of what the glow sees (your class's stacking / cast-time procs: buff count or ? / -, lit, count used, Pyroblast and Fireball ms, ratio, base, reader state, cooldown manager count; lit keys; art) into `CodexCharDB.procRecord` / `ProcGlowCharDB.procRecord` (per character, outside the profiles), 10 minutes or 1500 lines; the player `/reload`s and sends the per-character SavedVariables file. Read only.
+  **The whole buff list can be withheld** (2026-11-29, the friend's report from a dungeon fight: no buff lines, cast time said 3, no glow): `GetAuraDataByIndex` is `SecretWhenUnitAuraRestricted`, so where auras are restricted the answer itself is nil or secret, not just its fields. `P.Withheld` (a failed or secret answer) and `P.MoreBuffs` (fewer read than `GetUnitAuraInstanceIDs`, which has no secret flag) make that count as hidden; never read "nothing came back" as "every buff readable". The report prints `buffs read: N of M`.
   **The cast time lags the buff in game** (2026-11-24, Heating Up only after the fight with the build-up off):
   the ratio without the buff is the longest one seen at a known 0 (a stale short reading right after the drop can't
   lower it), `P.castWorks = false` only when two readings `P.CAST_DOUBT` (0.5 s) apart disagree with a known count
