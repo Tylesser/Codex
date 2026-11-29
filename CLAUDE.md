@@ -1093,7 +1093,15 @@ The styles too (same day, the user's "why didn't you make them animated"): `proc
 `style_<key>_m<n>.tga` (white; each part holds only what it adds over the still piece's halo, else a hazy disc showed)
 and `Modules/QoL/ProcArtStyleMotion.lua` (keys `style_<key>`; both generated files add to `A.MOTION`); their parts
 are tinted like the piece and added (`A.SetMotion(set, key, coords, color)`, `A.TintMotion`, `A.PaintGallery`).
-Motion `flicker` = alpha only (the flames' and lightning's whole-arc layers). Every piece
+Motion `flicker` = alpha only (the flames' and lightning's whole-arc layers).
+Upright on top and bottom (2026-11-29, the user's "when top or bottom selected can we rotate icons to look normal"):
+`A.Corners` turns a side piece a quarter there, so the script also writes `<key>_up.tga` (top / top2) and
+`<key>_dn.tga` (bottom / bottom2), the emblem turned back round (EX, EY) (`turned`); ProcArt.lua `A.Upright(place,
+art)` / `A.FileFor` pick them (full Codex pieces only: not steps, styles or the arc), `A.UprightPoint` moves the moving
+parts' pivots the same way and `A.SetMotion(..., turn)` draws the parts unturned (`A.UPRIGHT_COORDS`, sign 1). Keep
+`turned` and `A.UprightPoint` in step. The icon look's icons are placed through the piece's coords (`A.DustPoint`) on
+every place now, upright. The preview's bottom coords are `A.Corners`' (a plain turn put the upright emblem on its
+head). Styles are not turned: their shapes follow the arc. Every piece
 fades to 0 over 16 px towards the inner (right) edge and 6 px at the outer one (`edge_mask`), and emblems sit at x 70:
 a glow reaching the texture edge was cut there in a straight line (the user's "glow is cut and looks square",
 Hammer of Wrath, 2026-11-21).

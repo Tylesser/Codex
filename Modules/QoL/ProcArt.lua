@@ -742,7 +742,8 @@ local function MotionStep(set, elapsed)
         alpha = alpha * (e.bolt + (1 - e.bolt) * k)
         grow = grow * (1 + 0.04 * k)
       end
-      local sx, sy = A.DustPoint(set.coords, (e.x + ox) / 128, (e.y + oy) / 256)
+      local fx, fy = A.UprightPoint(set.turn, e.x + ox, e.y + oy)
+      local sx, sy = A.DustPoint(set.coords, fx / 128, fy / 256)
       local texture = part.texture
       texture:ClearAllPoints()
       texture:SetPoint("CENTER", region, "TOPLEFT", sx * w, -sy * h)
@@ -785,15 +786,18 @@ function A.TintMotion(set, color)
   end
 end
 
--- `color`: the tint of an art style (nil: a Codex piece, its own colours).
-function A.SetMotion(set, key, coords, color)
+-- `color`: the tint of an art style (nil: a Codex piece, its own colours). `turn`: the piece is the upright copy
+-- (A.Upright): the pivots move as its emblem did (A.UprightPoint) and the parts are drawn unturned.
+function A.SetMotion(set, key, coords, color, turn)
   local list = key and A.MOTION[key]
-  if not set or ((set.key or false) == (list and key or false) and SameCoords(set.coords, coords)) then
+  turn = list and turn or nil
+  if not set or ((set.key or false) == (list and key or false) and SameCoords(set.coords, coords)
+    and (set.turn or false) == (turn or false)) then
     A.TintMotion(set, color) -- (the same: the parts keep moving; a colour change only paints them)
     return
   end
-  set.key, set.coords, set.t = list and key or nil, coords, 0
-  set.sign = coords and MotionSign(coords) or 1
+  set.key, set.coords, set.t, set.turn = list and key or nil, coords, 0, turn
+  set.sign = (turn or not coords) and 1 or MotionSign(coords)
   local count = list and #list or 0
   for index = 1, math.max(count, #set.parts) do
     local part = set.parts[index]
@@ -809,7 +813,7 @@ function A.SetMotion(set, key, coords, color)
       end
       part.entry, part.on, part.nextFlash, part.flashAt = entry, true, nil, nil
       pcall(part.texture.SetTexture, part.texture, A.CODEX_DIR .. entry.file)
-      part.texture:SetTexCoord(unpack(coords))
+      part.texture:SetTexCoord(unpack(turn and A.UPRIGHT_COORDS or coords))
       part.texture:SetAlpha(0) -- (placed on the first step)
       part.texture:Show()
     elseif part then
@@ -1016,6 +1020,45 @@ local function Corners(place, where)
 end
 A.Corners = Corners
 
+-- Upright emblems on the top and bottom places (2026-11-29, the user's "when top or bottom selected can we rotate
+-- icons to look normal"): Corners turns a side piece a quarter there, which laid a Codex piece's emblem on its side.
+-- proc-codex-art.py writes every full Codex piece twice more with the emblem turned back round its middle: <key>_up
+-- for the places whose outer edge is up (top, top2), <key>_dn for the bottom ones. A.Upright(place, art) = "up" /
+-- "dn", or nil (other places and looks, the steps of a stacking proc: no emblem). A.UprightPoint moves a point of the
+-- side file as the script turns the emblem (a moving part's pivot); the moving parts are then drawn unturned
+-- (A.SetMotion's `turn`). The icon look's icons stand upright on every place (Place).
+A.EMBLEM_X, A.EMBLEM_Y = 70, 128 -- the emblem's middle in the side file (proc-codex-art.py EX, EY)
+A.UPRIGHT_COORDS = { 0, 0, 0, 1, 1, 0, 1, 1 }
+
+function A.Upright(place, art)
+  local spot = PLACES[place]
+  if not spot or spot[1] ~= "long" or type(art) ~= "table" or art.where == "top" or art.step then
+    return nil
+  end
+  local key = type(art.key) == "string" and art.key:match("^codex:([%w_]+)$")
+  if not key or not A.codexKeys[key] then
+    return nil
+  end
+  return spot.flipY and "dn" or "up"
+end
+
+-- A side file point (x 0-128, y 0-256) where the upright piece `turn` has it (nil: where it is).
+function A.UprightPoint(turn, x, y)
+  local dx, dy = x - A.EMBLEM_X, y - A.EMBLEM_Y
+  if turn == "up" then
+    return A.EMBLEM_X + dy, A.EMBLEM_Y - dx
+  elseif turn == "dn" then
+    return A.EMBLEM_X - dy, A.EMBLEM_Y - dx
+  end
+  return x, y
+end
+
+-- The file of `art` on `place` (the upright copy of a Codex piece on top and bottom).
+function A.FileFor(place, art)
+  local turn = A.Upright(place, art)
+  return turn and (art.file .. "_" .. turn) or (type(art) == "table" and art.file or nil), turn
+end
+
 local function Place(piece, art)
   local spot = PLACES[piece.place]
   local size = A.Size()
@@ -1025,32 +1068,35 @@ local function Place(piece, art)
   piece:ClearAllPoints()
   piece:SetPoint(spot[3], A.anchor, spot[4], spot[5] * A.SHORT * size, (spot.y or 0) * A.SHORT * size)
   piece:SetSize(width, height)
-  local ok = pcall(piece.texture.SetTexture, piece.texture, art.file)
+  local file, turn = A.FileFor(piece.place, art)
+  local ok = pcall(piece.texture.SetTexture, piece.texture, file)
   local coords = Corners(piece.place, art.where)
   piece.texture:SetTexCoord(unpack(coords))
   A.SetDust(piece.dust, A.DustKey(art), A.DustKey(art) and coords or nil)
   local color = art.tint and (art.color or P.Color()) or { 1, 1, 1 }
-  A.SetMotion(piece.motion, A.MotionKey(art), A.MotionKey(art) and coords or nil, art.tint and color or nil)
+  A.SetMotion(piece.motion, A.MotionKey(art), A.MotionKey(art) and coords or nil, art.tint and color or nil, turn)
   piece.texture:SetVertexColor(color[1], color[2], color[3])
   if art.tint and piece.texture.SetBlendMode then
     piece.texture:SetBlendMode("ADD")
   elseif piece.texture.SetBlendMode then
     piece.texture:SetBlendMode("BLEND")
   end
-  -- the icons along the arc (icon look), in the side file's own coordinates (128x256) scaled to the piece
-  local scale = width / 128
+  -- the icons along the arc (icon look), in the side file's own coordinates (128x256) placed through the piece's tex
+  -- coords like the particles, so they follow the arc on every place; upright on top and bottom too (they were
+  -- left out there until 2026-11-29), mirrored on the right as ever
+  local scale = math.min(width, height) / 128
   for index, icon in ipairs(piece.icons or {}) do
-    local spot = A.SPOTS[index]
-    if art.icon and spot and piece.place ~= "top" and piece.place ~= "bottom" then
-      local y, side, alpha = spot[1], spot[2], spot[3]
+    local mark = A.SPOTS[index]
+    if art.icon and mark then
+      local y, side, alpha = mark[1], mark[2], mark[3]
       local x = 230 - math.sqrt(190 * 190 - (y - 128) * (y - 128)) + side * 0.55
+      local sx, sy = A.DustPoint(coords, x / 128, y / 256)
       icon:ClearAllPoints()
       icon:SetSize(side * scale, side * scale)
-      if PLACES[piece.place].flipX then
-        icon:SetPoint("CENTER", piece, "TOPRIGHT", -x * scale, -y * scale)
+      icon:SetPoint("CENTER", piece, "TOPLEFT", sx * width, -sy * height)
+      if spot.flipX then
         icon:SetTexCoord(0.92, 0.08, 0.08, 0.92)
       else
-        icon:SetPoint("CENTER", piece, "TOPLEFT", x * scale, -y * scale)
         icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
       end
       pcall(icon.SetTexture, icon, art.icon)
@@ -1607,7 +1653,7 @@ A.PREVIEW_COORDS = {
   left = { 0, 0, 0, 1, 1, 0, 1, 1 },
   right = { 1, 0, 1, 1, 0, 0, 0, 1 },
   top = { 0, 1, 1, 1, 0, 0, 1, 0 },
-  bottom = { 1, 0, 0, 0, 1, 1, 0, 1 },
+  bottom = { 1, 1, 0, 1, 1, 0, 0, 0 }, -- (as A.Corners: until 2026-11-29 a plain turn, which set an upright emblem on its head)
 }
 local PREVIEW_PLACES = { both = { "left", "right" }, topbottom = { "top", "bottom" }, left = { "left" },
   right = { "right" }, top = { "top" }, bottom = { "bottom" } }
@@ -1714,10 +1760,11 @@ function A.PreviewPanel(parent)
       local on = art and shown[place] and true or false
       piece:SetShown(on)
       A.SetDust(panel.dust[place], on and dust or nil, A.PREVIEW_COORDS[place])
-      A.SetMotion(panel.motion[place], on and motion or nil, A.PREVIEW_COORDS[place], color or nil)
+      local file, turn = A.FileFor(place, on and art or nil)
+      A.SetMotion(panel.motion[place], on and motion or nil, A.PREVIEW_COORDS[place], color or nil, turn)
       panel.icons[place]:SetShown(on and art.icon and true or false)
       if on then
-        piece:SetTexture(art.file)
+        piece:SetTexture(file)
         if color then
           piece:SetVertexColor(color[1], color[2], color[3])
         else

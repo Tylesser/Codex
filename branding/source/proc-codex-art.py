@@ -26,6 +26,12 @@ Stacking procs (STAGED: Heating Up and the seal echoes, 3 stacks) are built up i
 is a little brighter (as thin as the others'), and two more files show the steps: <key>_s1.tga = the inner arc alone,
 <key>_s2.tga = both arcs; <key>.tga (full) adds the emblem.
 
+Upright on top and bottom (2026-11-29, the user's "when top or bottom selected can we rotate icons to look normal"):
+ProcArt.lua turns a side piece a quarter for the top and bottom places, which laid the emblem on its side. Every full
+piece is written twice more with its emblem turned back (`turned`): <key>_up.tga for the top places and <key>_dn.tga
+for the bottom ones (the same arc, the emblem as it stands on the left side). The moving parts keep their files;
+ProcArt.lua moves their pivots the same way (A.UprightPoint) and draws them unturned.
+
 Keys (ProcArt.lua, A.CODEX): overpower, revenge, execute, victory_rush, riposte, counterattack, mongoose_bite,
 hammer_of_wrath, unsealed_wrath, shadow_trance, clearcasting_mage, clearcasting_druid, clearcasting_shaman,
 missile_barrage, heating_up.
@@ -450,19 +456,36 @@ def scaled(mask, factor):
     return mask.point(lambda v: min(255, int(v * factor)))
 
 
-def render(key, emblem, core, glow, arc, kind, seed, stage=None, bake=False, still=None):
+def turned(mask, turn):
+    """The emblem upright on the top or bottom place (2026-11-29, the user's "when top or bottom selected can we rotate
+    icons to look normal"): ProcArt.lua turns a side piece a quarter for those places (A.Corners), so `turn` "up"
+    turns the emblem a quarter the other way round its middle (EX, EY) and "dn" (the bottom, whose piece is also
+    mirrored) mirrors it across that diagonal. ProcArt.lua A.UprightPoint moves the moving parts' pivots the same way;
+    keep both in step."""
+    if turn is None:
+        return mask
+    centre = (EX * S, EY * S)
+    if turn == "up":
+        return mask.rotate(90, resample=Image.BICUBIC, center=centre)
+    return mask.rotate(-90, resample=Image.BICUBIC, center=centre).transpose(Image.FLIP_TOP_BOTTOM)  # (EY = H / 2)
+
+
+def render(key, emblem, core, glow, arc, kind, seed, stage=None, bake=False, still=None, turn=None):
     """stage: None = the full piece; 1 = the inner arc alone, 2 = both arcs (stacking procs, STAGED). bake: bake the
-    particles in (the contact sheet only; the game draws them moving)."""
+    particles in (the contact sheet only; the game draws them moving). turn: the emblem upright for the top ("up")
+    or bottom ("dn") place (turned)."""
     size = (W * S, H * S)
     strong = key in STAGED
     arc_core, arc_echo = arc_masks(strong)
     arc_glow = arc_core.filter(ImageFilter.GaussianBlur(9 * S))
     mark = Image.new("L", size, 0)
     emblem(ImageDraw.Draw(mark))
+    mark = turned(mark, turn)
     mark_halo = mark.filter(ImageFilter.GaussianBlur(16 * S))  # (the whole emblem's: it stays still)
     if still is not None:  # only the emblem's still part in the piece; the moving ones are textures of their own
         mark = Image.new("L", size, 0)
         still(ImageDraw.Draw(mark))
+        mark = turned(mark, turn)
     mark_glow = mark.filter(ImageFilter.GaussianBlur(6 * S))
     inner = mark.filter(ImageFilter.MinFilter(int(3 * S) | 1))  # the inner part: lighter
     dust = particles(kind, seed)
@@ -868,6 +891,9 @@ def main():
         image = render(key, emblem, core, glow, arc, kind, 1000 + index, still=still)
         path = os.path.join(folder, key + ".tga")
         image.save(path)
+        for turn in ("up", "dn"):  # the same piece with its emblem upright on the top / bottom place
+            render(key, emblem, core, glow, arc, kind, 1000 + index, still=still, turn=turn).save(
+                os.path.join(folder, "%s_%s.tga" % (key, turn)))
         sheet = render(key, emblem, core, glow, arc, kind, 1000 + index, bake=True, still=still)
         entries = []
         for n, (draw, pivot, size, motion) in enumerate(parts, 1):

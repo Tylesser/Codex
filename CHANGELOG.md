@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.22.1
+
+- Proc art on the top and bottom places: the emblems of the Codex art now stand upright there, moving parts included, instead of lying on their side. The spell's icon look also shows its icons above and below you now, upright.
+
 ## 1.22.0
 
 - Professions: the profit block shows the recipe's **craft time**, and how long all you can make right now takes ("30 s, all 4: 2:00").
