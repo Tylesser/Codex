@@ -399,6 +399,15 @@ function R.BuildPage(page)
   view.key:SetScript("OnKeyDown", function(_, key)
     R.CaptureKey(key)
   end)
+  -- (an OnKeyDown script switches the frame's keyboard on, and a keyboard frame takes key presses before a focused
+  -- edit box: Backspace did nothing in the page's search box, BuffTracker issue #2, 2026-11-29. Off until wanted.)
+  local function KeyboardOff(frame)
+    if not view.capturing and not InCombatLockdown() then
+      frame:EnableKeyboard(false)
+    end
+  end
+  KeyboardOff(view.key)
+  view.key:HookScript("OnShow", KeyboardOff) -- (built in a fight: off the next time it shows)
   view.key:SetScript("OnMouseDown", function(_, button)
     if view.capturing and MOUSE_KEYS[button] then
       R.CaptureKey(MOUSE_KEYS[button])

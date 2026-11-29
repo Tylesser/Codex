@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.21.1
+
+- Backspace and other keys work again in a search box or chat while the Buffs, Trade Crier, Rings or skull key pages are open. Their key buttons took key presses even when they weren't waiting for a key.
+
 ## 1.21.0
 
 - Proc glow: Heating Up now lights Pyroblast at 3 stacks in fights where the game hides your whole buff list (seen in a dungeon). The stacks are then counted from Pyroblast's cast time. `/codex procglow` says when the game hides your buffs.

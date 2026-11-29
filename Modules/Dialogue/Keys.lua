@@ -10,8 +10,9 @@ local addonName, ns = ...
 -- game (SetPropagateKeyboardInput(true)), the ones it uses stop there. Both calls are only made out of combat (they
 -- are restricted in a fight): a fight starts -> propagation on and the keyboard off (PLAYER_REGEN_DISABLED still
 -- allows it), so in combat every key does what the game says. Nothing a key does here is protected (selecting
--- gossip options and quests, AcceptQuest, CompleteQuest, GetQuestReward). A focused chat box gets keys first, so
--- typing is never touched.
+-- gossip options and quests, AcceptQuest, CompleteQuest, GetQuestReward). A keyboard frame takes key presses
+-- before a focused edit box (2026-11-29, BuffTracker issue #2: Backspace did nothing in a search box), so the
+-- keyboard is on only while one of our windows shows.
 
 local D = ns.dialogue
 local K = {}
@@ -122,6 +123,13 @@ function K.Create()
   frame:SetSize(1, 1)
   frame:SetPoint("TOPLEFT")
   frame:SetScript("OnKeyDown", OnKeyDown)
+  -- (an OnKeyDown script switches the frame's keyboard on, and a keyboard frame takes key presses before a focused
+  -- edit box: Backspace did nothing in the page's search box, BuffTracker issue #2, 2026-11-29. Off until wanted.)
+  if InCombatLockdown() then
+    frame:Hide() -- (made in a fight: a hidden frame takes no keys; K.Update shows it out of combat)
+  else
+    frame:EnableKeyboard(false)
+  end
   K.frame = frame
 end
 
@@ -136,6 +144,7 @@ function K.Update()
     frame:EnableKeyboard(on)
     K.enabled = on
   end
+  frame:Show()
 end
 
 -- PLAYER_REGEN_DISABLED: the last moment these may change. Every key goes to the game during the fight.

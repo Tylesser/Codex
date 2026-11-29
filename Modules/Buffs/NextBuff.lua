@@ -201,6 +201,15 @@ function ns.SetupNextKeyButton(keyButton, refresh)
     end
     refresh()
   end)
+  -- (an OnKeyDown script switches the frame's keyboard on, and a keyboard frame takes key presses before a focused
+  -- edit box: Backspace did nothing in the page's search box, BuffTracker issue #2, 2026-11-29. Off until wanted.)
+  local function KeyboardOff(frame)
+    if not frame.capturing and not InCombatLockdown() then
+      frame:EnableKeyboard(false)
+    end
+  end
+  KeyboardOff(keyButton)
+  keyButton:HookScript("OnShow", KeyboardOff) -- (built in a fight: off the next time it shows)
   -- (hooked: the button's own look may use these)
   keyButton:HookScript("OnEnter", ns.NextKeyTooltip)
   keyButton:HookScript("OnLeave", function()

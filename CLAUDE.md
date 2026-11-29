@@ -863,6 +863,7 @@ actions / windows / rings, `R.Choices(kind, ring)`, search, a click = `R.SetSlic
   its own table. Secret strings answer `type()` with "string": test them with `canaccessvalue` / `issecretvalue`
   before any `==`, `#` or `..`; show them only through SetText (Modules/Dialogue `D.Raw`, `D.Str`, `D.HasText`).
   Keyboard frames: SetPropagateKeyboardInput / EnableKeyboard only out of combat (set at PLAYER_REGEN_DISABLED).
+  **Setting an OnKeyDown script switches a frame's keyboard on**, and a visible keyboard frame takes key presses before a focused edit box (letters still arrive, Backspace and arrows don't: Buff Tracker issue #2, 2026-11-29, the next-buff key button on the options page). Every key button calls `EnableKeyboard(false)` right after its SetScript (and again on OnShow when it was built in a fight); `codex_mock.lua` / `bt_test.lua` copy the game here and `finish()` fails when one of ours is left taking keys.
 - **Aura durations:** Blizzard anchors `Duration` with its top right on the icon's bottom edge
   (AuraContainerMixin, again on every layout), so a ring of ours round the icon runs through the digits (the
   user's "36 m" buff, 2026-11-19). Skins/Auras.lua `DurationGap`: a post hook on the text's SetPoint moves it 3 px
