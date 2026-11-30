@@ -453,6 +453,12 @@ function P.UpdateBlock()
     block.note:SetText(L["No price yet - scan at the auction house."])
     block.note:Show()
   end
+  -- under whatever the recipe shows (optional reagents, an enchant's item slot): placed again each time
+  local parent = block:GetParent()
+  if provider.PlaceBlock and parent then
+    block:ClearAllPoints()
+    provider.PlaceBlock(block, parent)
+  end
   block:Show()
 end
 

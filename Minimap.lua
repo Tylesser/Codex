@@ -30,7 +30,11 @@ local function QuickMenu()
       text = module.name .. (state == "standalone" and L[" (addon)"] or ""),
       checked = state == "on",
       func = function()
-        ns.ShowPage(module.id)
+        if module.Open and state == "on" then
+          module.Open() -- a module with a window of its own (the dungeon journal) opens it
+        else
+          ns.ShowPage(module.id)
+        end
       end,
     }
   end

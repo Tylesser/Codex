@@ -344,6 +344,7 @@ Q.SECTIONS = {
   fasterLoot = { area = "items", order = 30, title = L["Faster loot"] },
   questTooltips = { area = "tooltips", order = 20, title = L["Quest info in tooltips"] },
   gatherTooltips = { area = "tooltips", order = 30, title = L["Gathering skill in tooltips"] },
+  autoTrack = { area = "quests", order = 34, title = L["Track the quests of your zone"] },
   trackerSort = { area = "quests", order = 35, title = L["Quest tracker order"] },
   addonButtons = { area = "map", order = 15, title = L["Addon buttons on the minimap"], folded = true },
   revealMap = { area = "map", order = 20, title = L["Reveal unexplored areas"], folded = true },

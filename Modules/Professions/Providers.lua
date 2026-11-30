@@ -398,13 +398,19 @@ P.Providers.Professions = {
     return false
   end,
 
-  -- the block sits in the schematic, under the reagent list (the empty part of the recipe page)
+  -- the block sits in the schematic, under the reagent list (the empty part of the recipe page); under the optional
+  -- reagents when the recipe shows them: an enchant's "Select Item to Enchant" slot lives there (forever
+  -- Blizzard_ProfessionsRecipeSchematicForm: enchantSlot's parent is form.OptionalReagents), and the block covered
+  -- it (the user's screenshot, 2026-11-30). Placed again for every recipe (P.UpdateBlock).
   BlockParent = function()
     return SchematicForm()
   end,
   PlaceBlock = function(block, form)
     local reagents = form.Reagents
-    if reagents and reagents.GetObjectType then
+    local optional = form.OptionalReagents
+    if optional and optional.IsShown and optional:IsShown() then
+      block:SetPoint("TOPLEFT", optional, "BOTTOMLEFT", 0, -14)
+    elseif reagents and reagents.GetObjectType then
       block:SetPoint("TOPLEFT", reagents, "BOTTOMLEFT", 0, -14)
     else
       block:SetPoint("BOTTOMLEFT", form, "BOTTOMLEFT", 20, 40)

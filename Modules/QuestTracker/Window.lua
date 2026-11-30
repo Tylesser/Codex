@@ -30,6 +30,7 @@ local PAD = 10
 local HEADER = 24
 local ROW_GAP = { zone = 6, quest = 4, objective = 1, done = 1, failed = 1 }
 local ITEM = 22
+local KIND = 13
 local MORE = 16 -- the "more above / below" lines
 local PARKED = 0.001
 local MOVER_TEXT = L["Quest tracker"]
@@ -178,6 +179,9 @@ local function Tooltip(row)
   local link = QO.Ask(GetQuestLink, data.id)
   if not (QO.Str(link) and pcall(GameTooltip.SetHyperlink, GameTooltip, link)) then
     GameTooltip:SetText(QO.Str(QO.Ask(QO.API("GetTitleForQuestID"), data.id)) or "")
+  end
+  if data.kindName then
+    GameTooltip:AddLine(data.kindName, 0.8, 0.8, 0.8)
   end
   GameTooltip:AddLine(L["Click: open in the quest log. Shift-click: stop tracking. Right-click: more."], 0.7, 0.7, 0.7, true)
   GameTooltip:Show()
@@ -418,6 +422,9 @@ local function MakeRow(index)
   row.mark = row:CreateTexture(nil, "ARTWORK")
   row.mark:SetSize(2, 12)
   row.mark:SetPoint("TOPRIGHT", row, "TOPLEFT", -3, -1)
+  -- a dungeon or raid quest: the game's icon for it at the title's end
+  row.kindIcon = row:CreateTexture(nil, "ARTWORK")
+  row.kindIcon:SetSize(KIND, KIND)
   local hover = row:CreateTexture(nil, "HIGHLIGHT")
   hover:SetAllPoints()
   UI.SetColor(hover, Theme().accent, 0.08)
@@ -523,6 +530,15 @@ local function FillRow(row, data)
   row.arrow:SetShown(kind == "zone")
   row.count:SetShown(kind == "zone")
   row.mark:SetShown(kind == "quest" and data.focused == true)
+  local questKind = kind == "quest" and data.questKind or nil
+  row.kindIcon:SetShown(questKind ~= nil)
+  if questKind then
+    if not (row.kindIcon.SetAtlas and row.kindIcon:SetAtlas(QT.KIND_ATLAS[questKind]) ~= false) then
+      row.kindIcon:SetTexture(QT.KIND_FILE[questKind])
+    end
+    row.kindIcon:ClearAllPoints()
+    row.kindIcon:SetPoint("TOPRIGHT", row, "TOPRIGHT", data.item and -(ITEM + 4) or 0, 0)
+  end
   UI.SetColor(row.mark, theme.accent)
   if kind ~= "quest" then
     HitInsets(row, 0)
@@ -540,7 +556,7 @@ local function FillRow(row, data)
     -- a quest with an item: the row's own clicks stop short of the item button
     HitInsets(row, data.item and (ITEM + 4) or 0)
     row.text:SetPoint("TOPLEFT", row, "TOPLEFT", 4, 0)
-    row.text:SetPoint("RIGHT", row, "RIGHT", data.item and -(ITEM + 4) or 0, 0)
+    row.text:SetPoint("RIGHT", row, "RIGHT", (data.item and -(ITEM + 4) or 0) - (questKind and (KIND + 3) or 0), 0)
     UI.Font(row.text, "body", 12, "text")
     ns.RestyleFont(row.text, "tracker.quest")
   else

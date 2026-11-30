@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.23.0
+
+- Tylesser settings window: drag its bottom right corner to make it bigger, and each addon in its list shows its icon.
+- Trade Crier: messages can also go to General chat (for all of them or one message), and its icon and where-and-when lists close when you click anywhere else.
+- New option **Track the quests of your zone** (Quests page, off by default): entering a zone tracks its quests from your log, and leaving untracks the ones Codex tracked. Quests you track yourself stay, and one you untrack stays off until you change zone.
+- Professions: the profit block no longer covers an enchant's "Select Item to Enchant" slot (or other optional reagents): it moves under them.
+- Quest tracker: dungeon and raid quests get the game's dungeon or raid icon at the end of their title.
+
 ## 1.22.1
 
 - Proc art on the top and bottom places: the emblems of the Codex art now stand upright there, moving parts included, instead of lying on their side. The spell's icon look also shows its icons above and below you now, upright.

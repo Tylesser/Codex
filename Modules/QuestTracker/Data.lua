@@ -68,6 +68,50 @@ function QT.QuestItem(logIndex, complete)
   return { link = link, itemID = itemID, texture = Num(texture) or Str(texture), charges = Num(charges) }
 end
 
+-- Dungeon and raid quests (the user's "add dungeon or raid icon to quests", 2026-11-30): the game's quest tag
+-- (C_QuestLog.GetQuestTagInfo(questID).tagID: Constants.QuestConsts.QUEST_INFO_DUNGEON_ID 81 / QUEST_INFO_RAID_ID 62
+-- on Forever, Enum.QuestTag.Raid10 / Raid25 too), else the dungeon journal's list (Modules/Journal/QuestKinds.lua,
+-- generated: the quests it lists under a dungeon or raid, also the ones that start inside without a tag).
+-- Returns "dungeon" / "raid" or nil, and the game's name for the tag when it gave one.
+QT.KIND_ATLAS = { dungeon = "questlog-questtypeicon-dungeon", raid = "questlog-questtypeicon-raid" }
+QT.KIND_FILE = { dungeon = "Interface/Minimap/Dungeon", raid = "Interface/Minimap/Raid" }
+
+local function TagKind(tagID)
+  local consts = Constants and Constants.QuestConsts
+  local tags = Enum and Enum.QuestTag
+  if tagID == (consts and Num(consts.QUEST_INFO_DUNGEON_ID) or 81) or (tags and tagID == Num(tags.Dungeon)) then
+    return "dungeon"
+  end
+  if tagID == (consts and Num(consts.QUEST_INFO_RAID_ID) or 62)
+    or (tags and (tagID == Num(tags.Raid) or tagID == Num(tags.Raid10) or tagID == Num(tags.Raid25))) then
+    return "raid"
+  end
+  return nil
+end
+
+function QT.QuestKind(questID)
+  local info = C_QuestLog and Ask(C_QuestLog.GetQuestTagInfo, questID)
+  if type(info) == "table" then
+    local kind = TagKind(Num(info.tagID))
+    if kind then
+      return kind, Str(info.tagName)
+    end
+  end
+  local listed = ns.JOURNAL_QUEST_KIND and ns.JOURNAL_QUEST_KIND[questID]
+  return listed, nil
+end
+
+-- The kind's name to show: the game's tag name, else its own words for a dungeon or a raid.
+function QT.KindName(kind, tagName)
+  if tagName then
+    return tagName
+  end
+  if kind == "raid" then
+    return _G.RAID or "Raid"
+  end
+  return kind and (_G.CALENDAR_TYPE_DUNGEON or _G.LFG_TYPE_DUNGEON or "Dungeon") or nil
+end
+
 -- The quest's objective lines: { text, finished } (empty when the game gives none).
 function QT.Objectives(logIndex)
   local list = {}
@@ -115,6 +159,7 @@ function QT.Groups()
     local title = info.title or Str(Ask(API("GetTitleForQuestID"), entry.id)) or L["Quest %d"]:format(entry.id)
     local complete = Ask(API("IsComplete"), entry.id) == true
     local failed = Ask(API("IsFailed"), entry.id) == true
+    local kind, tagName = QT.QuestKind(entry.id)
     current.quests[#current.quests + 1] = {
       id = entry.id,
       logIndex = logIndex,
@@ -127,6 +172,8 @@ function QT.Groups()
       completion = complete and Str(Ask(GetQuestLogCompletionText, logIndex)) or nil,
       item = QT.QuestItem(logIndex, complete),
       focused = focused ~= nil and focused == entry.id,
+      kind = kind,
+      kindName = QT.KindName(kind, tagName),
     }
   end
   for _, group in ipairs(groups) do
@@ -152,7 +199,8 @@ function QT.Rows(groups, folded, collapsed)
       for _, quest in ipairs(group.quests) do
         local label = quest.level and ("[" .. quest.level .. "] " .. quest.title) or quest.title
         rows[#rows + 1] = { kind = "quest", key = "q:" .. quest.id, id = quest.id, text = label,
-          token = quest.token, item = quest.item, logIndex = quest.logIndex, focused = quest.focused }
+          token = quest.token, item = quest.item, logIndex = quest.logIndex, focused = quest.focused,
+          questKind = quest.kind, kindName = quest.kindName }
         if quest.complete then
           rows[#rows + 1] = { kind = "done", key = "d:" .. quest.id, id = quest.id,
             text = quest.completion or _G.QUEST_WATCH_QUEST_READY or "Ready for turn-in", token = "good" }

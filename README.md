@@ -187,8 +187,10 @@ Home shows a card for each feature with what it is doing right now; click a card
   the game's tracker, Codex leaves it alone.
 - **Quest keys**: Space presses Complete Quest, Continue or Accept and picks quests from an NPC's list, in the
   game's quest windows and in Codex's.
+  It also lists the other creatures with drops (rares and the like) and what the ordinary creatures drop.
+  Raids: only Forever's own (Onyxia's Lair now; Barrow Deeps and Hyjal Summit when the game adds them).
 
-- **Trade Crier** (off until you switch it on): your messages with your profession links in Trade chat (up to 8,
+- **Trade Crier** (off until you switch it on): your messages with your profession links in Trade chat or General (up to 8,
   `<Tailoring>` becomes your Tailoring link), each with its own time in seconds and its own icon (the profession it
   links until you pick one). While you are in a city each message has its own button that lights up when it is
   due; one click posts it (also before then: the countdown only keeps track), and a key posts the one due first.

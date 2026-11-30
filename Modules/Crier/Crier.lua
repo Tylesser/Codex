@@ -16,8 +16,8 @@ local L = ns.L
 -- Posting: the game sends an addon's message to a channel only inside a click or key press (Forever's API marks
 -- SendChatMessage HasRestrictions; the rule since patch 8.2.5). Nothing here ever posts from a timer: the button
 -- of a message lights when its post is due, and the player's click on it, the key or "/crier post" sends it.
--- Channels: zoneChannelID 2 = "Trade - %s", 42 = "Trade (Services) - %s" (Forever's ChatChannels table on
--- wago.tools), found among the joined channels (GetChannelList) with C_ChatInfo.GetChannelInfoFromIdentifier.
+-- Channels: zoneChannelID 2 = "Trade - %s", 42 = "Trade (Services) - %s", 1 = "General - %s" (Forever's ChatChannels
+-- table on wago.tools; General 2026-11-30, the user's request), found among the joined channels (GetChannelList) with C_ChatInfo.GetChannelInfoFromIdentifier.
 -- Profession links: C_SpellBook.GetSpellBookItemTradeSkillLink on the profession's spellbook slot (spellOffset +
 -- button ID, as Blizzard_ProfessionsBook does), so the profession window needn't be open.
 
@@ -44,6 +44,7 @@ C.CHAR_DEFAULTS = {
 C.CHANNELS = {
   { key = "trade", zone = 2, name = "Trade" },
   { key = "services", zone = 42, name = "Trade (Services)" },
+  { key = "general", zone = 1, name = "General", everywhere = true }, -- (every zone has it, not only the cities)
 }
 C.MAX_LENGTH = 255 -- the game's limit for one chat message
 C.MIN_EVERY = 30 -- the shortest time a message waits between its posts, in seconds
@@ -224,7 +225,7 @@ function C.CityChoices(message)
     extra[#extra + 1] = message.city
   end
   local here = C.Here()
-  if here and C.FindChannel() then
+  if here and C.InTradeCity() then
     extra[#extra + 1] = here
   end
   for _, name in ipairs(extra) do
@@ -465,7 +466,12 @@ end
 -- A channel's name as shown, in the client's language (def.name stays English; channels are found by zone ID).
 -- Read when shown, so a Locales file loaded after this one still counts.
 function C.ChannelName(key)
-  local name = C.ChannelDef(key).name
+  local def = C.ChannelDef(key)
+  local name = def.name
+  if def.key == "general" then
+    -- the game's own short name ("General", "Allgemein")
+    return PlainText(C_ChatInfo and Ask(C_ChatInfo.GetChannelShortcutForChannelID, def.zone)) or L["General"]
+  end
   local shown = { ["Trade"] = L["Trade"], ["Trade (Services)"] = L["Trade (Services)"] }
   return shown[name] or name
 end
@@ -496,6 +502,19 @@ function C.FindChannel(key)
       end
     end
   end
+end
+
+-- Whether you are where Trade chat is (a city): Trade or Trade (Services) is joined here.
+function C.InTradeCity()
+  return C.FindChannel("trade") ~= nil or C.FindChannel("services") ~= nil
+end
+
+-- Why a channel can't be used here ("No Trade chat here: it is in the capital cities.").
+function C.NoChannelText(key)
+  if C.ChannelDef(key).everywhere then
+    return L["No %s chat here."]:format(C.ChannelName(key))
+  end
+  return L["No %s chat here: it is in the capital cities."]:format(C.ChannelName(key))
 end
 
 function C.Locked()
@@ -608,7 +627,7 @@ function C.StatusText()
   elseif state == "paused" then
     return L["Paused on this character."]
   elseif state == "nochannel" then
-    return L["No %s chat here: it is in the capital cities."]:format(channel)
+    return C.NoChannelText(C.MessageChannel(nextMessage))
   elseif state == "lockdown" then
     return L["The game doesn't let addons send chat right now."]
   end
@@ -683,7 +702,7 @@ function C.Post(index)
   local channelKey = C.MessageChannel(message)
   local id, name = C.FindChannel(channelKey)
   if not id then
-    return No(L["No %s chat here: it is in the capital cities."]:format(C.ChannelName(channelKey)))
+    return No(C.NoChannelText(channelKey))
   end
   if C.Locked() then
     return No(L["The game doesn't let addons send chat right now."])
@@ -982,9 +1001,12 @@ end
 local ICON_CELL, ICON_COLUMNS = 30, 8
 local picker, cityPicker
 
--- A dark box with a thin accent border over the page, closed by Escape: the icon and city pickers.
-local function PickerPanel(name)
+-- A dark box with a thin accent border over the page, closed by Escape: the icon and city pickers. With
+-- `closeOutside` (the pickers, 2026-11-30, the user's request) a mouse click anywhere else closes it too; the click
+-- still reaches what is under the mouse, and one on the button that opened it is left to that button (it toggles).
+local function PickerPanel(name, closeOutside)
   local panel = CreateFrame("Frame", name, UIParent)
+  panel:Hide() -- (so the first Show fires OnShow)
   panel:SetFrameStrata("DIALOG")
   panel:SetClampedToScreen(true)
   panel:EnableMouse(true)
@@ -1007,6 +1029,22 @@ local function PickerPanel(name)
   end
   if type(UISpecialFrames) == "table" then
     table.insert(UISpecialFrames, name)
+  end
+  if closeOutside then
+    local function Over(frame)
+      return frame and frame.IsMouseOver and frame:IsMouseOver()
+    end
+    panel:SetScript("OnEvent", function(self)
+      if not Over(self) and not Over(self.anchor) then
+        self:Hide()
+      end
+    end)
+    panel:SetScript("OnShow", function(self)
+      pcall(self.RegisterEvent, self, "GLOBAL_MOUSE_DOWN")
+    end)
+    panel:SetScript("OnHide", function(self)
+      pcall(self.UnregisterEvent, self, "GLOBAL_MOUSE_DOWN")
+    end)
   end
   return panel
 end
@@ -1099,7 +1137,7 @@ function C.ShowCityPicker(anchor, index, after)
     picker:Hide()
   end
   if not cityPicker then
-    cityPicker = PickerPanel(C.BUTTON_NAME .. "CityPicker")
+    cityPicker = PickerPanel(C.BUTTON_NAME .. "CityPicker", true)
     cityPicker.rows = {}
   end
   cityPicker.index, cityPicker.anchor, cityPicker.after = index, anchor, after
@@ -1165,7 +1203,7 @@ function C.ShowIconPicker(anchor, index, after)
     cityPicker:Hide()
   end
   if not picker then
-    picker = PickerPanel(C.BUTTON_NAME .. "IconPicker")
+    picker = PickerPanel(C.BUTTON_NAME .. "IconPicker", true)
     picker.cells = {}
   end
   picker.index, picker.anchor = index, anchor
@@ -1257,7 +1295,8 @@ function C.Refresh()
   local settings = C.Settings()
   local state = C.State()
   local list = C.Messages()
-  local barShown = not (settings.onlyCities and state == "nochannel")
+  -- (General is in every zone: "only in cities" then means where Trade chat is)
+  local barShown = not (settings.onlyCities and (state == "nochannel" or not C.InTradeCity()))
   holder:SetShown(barShown)
   -- the messages that get a button; with none, button 1 stays so the bar can be found (right-click: options)
   local shown = {}

@@ -16,6 +16,10 @@ move-folders:
   Codex/Skins: Codex_Skins
 
 ignore:
+  # the dungeon journal, parked (2026-11-30, the user's "lets park dungeon journal project for now")
+  - Journal
+  - Modules/Journal
+  - Locales/Journal.lua
   - README.md
   - CLAUDE.md
   - branding

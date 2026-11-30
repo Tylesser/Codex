@@ -5,6 +5,8 @@ local _, ns = ...
 local T = ns.T
 
 T.Translations("deDE", {
+  ["General"] = "Allgemein",
+  ["No %s chat here."] = "Hier gibt es keinen Kanal %s.",
   ["Any city"] = "Jede Stadt",
   ["Trade"] = "Handel",
   ["Trade (Services)"] = "Handel (Dienstleistungen)",
@@ -93,6 +95,8 @@ T.Translations("deDE", {
 })
 
 T.Translations("frFR", {
+  ["General"] = "Général",
+  ["No %s chat here."] = "Pas de canal %s ici.",
   ["Any city"] = "Toutes les villes",
   ["Trade"] = "Commerce",
   ["Trade (Services)"] = "Commerce (Services)",
@@ -181,6 +185,8 @@ T.Translations("frFR", {
 })
 
 T.Translations("esES", {
+  ["General"] = "General",
+  ["No %s chat here."] = "Aquí no hay canal %s.",
   ["Any city"] = "Cualquier ciudad",
   ["Trade"] = "Comercio",
   ["Trade (Services)"] = "Comercio (Servicios)",
@@ -269,6 +275,8 @@ T.Translations("esES", {
 })
 
 T.Translations("ruRU", {
+  ["General"] = "Общее",
+  ["No %s chat here."] = "Здесь нет канала «%s».",
   ["Any city"] = "Любой город",
   ["Trade"] = "Торговля",
   ["Trade (Services)"] = "Торговля (услуги)",
@@ -357,6 +365,8 @@ T.Translations("ruRU", {
 })
 
 T.Translations("ptBR", {
+  ["General"] = "Geral",
+  ["No %s chat here."] = "Não há canal %s aqui.",
   ["Any city"] = "Qualquer cidade",
   ["Trade"] = "Comércio",
   ["Trade (Services)"] = "Comércio (Serviços)",
