@@ -205,6 +205,12 @@ local function SpellName(id)
 end
 R.SpellName = SpellName
 
+-- The game's rank text of a spell ("Rank 3", in the client's language), or nil.
+function R.SpellRank(id)
+  local text = C_Spell and C_Spell.GetSpellSubtext and Plain(R.Call(C_Spell.GetSpellSubtext, id))
+  return type(text) == "string" and text ~= "" and text or nil
+end
+
 local function SpellIcon(id)
   local icon = C_Spell and C_Spell.GetSpellTexture and Plain(R.Call(C_Spell.GetSpellTexture, id))
   if not icon and C_Spell and C_Spell.GetSpellInfo then
@@ -258,9 +264,13 @@ function R.Info(slice)
   end
   local kind, id = slice.kind, slice.id
   if kind == "spell" then
+    -- by name the game casts the highest rank you know (new ranks follow by themselves); a rank picked on purpose
+    -- (slice.exact, the picker's lower ranks) casts by ID: that rank
     local name = SpellName(id)
-    return { name = name or L["Spell %s"]:format(tostring(id)), icon = SpellIcon(id) or QUESTION, spell = id,
-      attrs = { type = "spell", spell = name or id } }
+    local rank = slice.exact and R.SpellRank(id)
+    return { name = (name and rank) and (name .. " (" .. rank .. ")") or name or L["Spell %s"]:format(tostring(id)),
+      icon = SpellIcon(id) or QUESTION, spell = id,
+      attrs = { type = "spell", spell = (slice.exact or not name) and id or name } }
   elseif kind == "item" then
     return { name = ItemName(id) or L["Item %s"]:format(tostring(id)), icon = ItemIcon(id) or QUESTION, item = id,
       attrs = { type = "item", item = "item:" .. tostring(id) } }
@@ -564,7 +574,7 @@ function R.SetSlice(ring, index, slice)
     if index > R.MAX_SLICES then
       return false
     end
-    list[index] = { kind = slice.kind, id = slice.id }
+    list[index] = { kind = slice.kind, id = slice.id, exact = slice.exact or nil } -- exact: that spell rank
   elseif list[index] then
     table.remove(list, index)
   end

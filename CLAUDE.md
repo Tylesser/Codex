@@ -740,7 +740,11 @@ while it is loaded Codex leaves the feature to it (the player can force Codex's 
   `GetBindingAction`, 12 slots: drop from cursor, right-click clear, drag to swap, click opens the slot picker
 (Picker.lua, `CodexRingPicker`, 2026-11-22: `R.CHOICE_KINDS` spells / items / mounts / toys / macros / markers /
 actions / windows / rings, `R.Choices(kind, ring)`, search, a click = `R.SetSlice`); rings in rings: slice kind
-`ring` (attribute `subring`, the trigger snippet opens it at the cursor; a ring can't hold itself); preview;
+`ring` (attribute `subring`, the trigger snippet opens it at the cursor; a ring can't hold itself); spells show
+the game's rank text, "Only the highest rank" (`CodexDB.rings.pickerTopRank`, nil = on, 2026-12-01) hides
+`C_SpellBook.IsSpellBookItemLowRank` ones (else smaller rank numbers); a lower rank picked = slice `exact` (cast
+by ID, name "Name (Rank n)"), other spell slices cast by name = the highest rank known; the picker closes on the
+Rings page's OnHide; preview;
   sizes; editing refused in combat). `/codex rings`, `/codex ring <name>` (out of combat). Test `codex_rings_test.lua`
   (runs the snippets in a stand-in restricted environment).
 - Whisper group leaders (Modules/QoL/GroupWhisper.lua, `lfgWhisper`, default on, message `lfgWhisperText`, Chat >

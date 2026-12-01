@@ -620,6 +620,10 @@ local WATCH = {
   { "SecondaryStatusTrackingBarContainer", L["the reputation bar"] },
   { "PlayerFrame", L["the player frame"] }, { "TargetFrame", L["the target frame"] },
   { "ChatFrame1", L["the chat"] }, { "GeneralDockManager", L["the chat tabs"] }, { "CodexChatDataPanel", L["the chat panel"] },
+  -- the game's score / objective widgets at the top centre (Blizzard_UIWidgetTopCenterFrame.xml: TOP, y -15; the
+  -- game never moves it again; the user's screenshot 2026-11-30: Alliance / Horde 0/3 under the bar). Moved only:
+  -- the fit option leaves it out, it is there (10 x 10, empty) even with no widget
+  { "UIWidgetTopCenterContainerFrame", L["the objectives at the top"], roomOnly = true },
 }
 
 function I.AtTop()
@@ -656,7 +660,7 @@ local function InStrip(edge)
   local list, seen = {}, {}
   for _, watch in ipairs(WATCH) do
     local frame = _G[watch[1]]
-    if frame and frame ~= frames.top and not seen[frame] then
+    if frame and frame ~= frames.top and not seen[frame] and not watch.roomOnly then
       seen[frame] = true
       local left, right, top, bottom = Edges(frame)
       if left and top > stripBottom + 1 and bottom < stripTop - 1 and right > 0 and left < width then
@@ -1079,6 +1083,16 @@ local function Watch()
         I.QueueFit()
       end)
     end
+  end
+  -- the top widgets' frame can first show after login (a zone with objectives): make room then
+  local widgets = _G.UIWidgetTopCenterContainerFrame
+  if type(widgets) == "table" and widgets.HookScript and not hookedAnchors[widgets] then
+    hookedAnchors[widgets] = true
+    widgets:HookScript("OnShow", function()
+      if not I.shifting then
+        I.QueueRoom()
+      end
+    end)
   end
   for _, watch in ipairs(WATCH) do
     local frame = _G[watch[1]]

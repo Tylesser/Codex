@@ -275,6 +275,10 @@ end
 function R.BuildPage(page)
   R.DB()
   view.page = page
+  -- the slot picker belongs to this page: it goes when the page or the Codex window closes (2026-12-01, it stayed)
+  page:HookScript("OnHide", function()
+    R.ClosePicker()
+  end)
   local width = ns.PAGE_WIDTH or 672
   local right = 206
   local rightWidth = width - right

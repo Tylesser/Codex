@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.24.0
+
+- Info bar: the game's objectives and scores at the top of the screen (like Alliance and Horde 0/3) move below the bar instead of under it.
+- Rings: the slot picker shows each spell's rank, and **Only the highest rank** (on by default) hides the lower ones. A lower rank you pick is cast at that rank; the highest rank keeps following new ranks you learn.
+- Rings: the slot picker closes with the Rings page and the Codex window.
+
 ## 1.23.0
 
 - Tylesser settings window: drag its bottom right corner to make it bigger, and each addon in its list shows its icon.
