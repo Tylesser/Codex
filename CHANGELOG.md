@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.26.0
+
+- Unit frames: while you cast, the end of your player frame's mana bar darkens by what the spell will cost, with a light line where your mana will be once it lands (as on Personal bars).
+
 ## 1.25.0
 
 - Tooltips: quest items name the quest they belong to, also when no objective names them: the item you use for a quest (like the Beacon Torch), one that started a quest you have, or one the quest's text mentions.

@@ -477,6 +477,8 @@ S.UnitFrameScale = ScaleOf
 -- members share "party"). Width = the bars' length (the frame grows away from its portrait), height = the bars'
 -- thickness. Laid out by Layout through SizedSpec.
 local Shape = { LIMITS = { w = { 0.6, 2 }, h = { 0.6, 2.5 } } } -- (one local: this file is at Lua's 200-local limit)
+-- the player cast bar's skin and the cast cost overlay (one local: the same limit)
+local CastBar = {}
 function Shape.Key(unit)
   if type(unit) == "string" and unit:find("^party%d") then
     return "party"
@@ -712,6 +714,47 @@ local function UpdatePower(f, glide)
     else
       BarValueText(f.powerText, TextMode("power"), UnitPower(unit, powerType), max, PowerPercentOf(unit, powerType))
     end
+  end
+end
+
+-- The player's cast in progress lights up the power it will use (the user's request, 2026-12-02), as Blizzard's own
+-- player frame does (UnitFrameManaCostPredictionBars_Update, forever branch): the cost of the spell UnitCastingInfo
+-- names, from C_Spell.GetSpellPowerCost, for the bar's power type. No maths on the power itself (it may be
+-- secret): the overlay fills from the bar's fill end backwards (reverse fill), over the bar's own range, a dark
+-- band with a light line where your power will end, as Personal bars' cost band (Modules/Resource/Bars.lua). Hidden
+-- when nothing is cast, the cost can't be read, or the spell costs none of this power. Channels drain as they go:
+-- not shown, as on Blizzard's frame.
+function CastBar.UpdateCost(f)
+  local cost = f.cost
+  if not cost then
+    return
+  end
+  local amount
+  if type(UnitCastingInfo) == "function" and select("#", UnitCastingInfo(f.unit)) > 0
+    and C_Spell and type(C_Spell.GetSpellPowerCost) == "function" then
+    local spellID = Readable((select(9, UnitCastingInfo(f.unit))))
+    local powerType = Readable((UnitPowerType(f.unit)))
+    if type(spellID) == "number" and powerType ~= nil then
+      local ok, costs = pcall(C_Spell.GetSpellPowerCost, spellID)
+      if ok and type(costs) == "table" then
+        for _, info in pairs(costs) do
+          -- (a cost that needs an aura counts only with the aura, as Personal bars' R.CastCost)
+          local needsAura = type(info) == "table" and Readable(info.requiredAuraID)
+          local applies = not needsAura or needsAura == 0 or Readable(info.hasRequiredAura) == true
+          if type(info) == "table" and Readable(info.type) == powerType and applies then
+            amount = Readable(info.cost)
+            break
+          end
+        end
+      end
+      cost:SetMinMaxValues(0, UnitPowerMax(f.unit, powerType))
+    end
+  end
+  if type(amount) == "number" and amount > 0 then
+    cost:SetValue(amount)
+    cost:Show()
+  else
+    cost:Hide()
   end
 end
 
@@ -1169,6 +1212,7 @@ end
 local function UpdateCasting(f)
   UpdateInfo(f)
   UpdateCast(f)
+  CastBar.UpdateCost(f)
 end
 
 -- A new unit behind the token: the aura container reads it again.
@@ -1189,6 +1233,7 @@ local function UpdateAll(f)
   UpdatePortrait(f)
   UpdateInfo(f)
   UpdateCast(f)
+  CastBar.UpdateCost(f)
   if f.unit == "target" then
     UpdateCombo()
   elseif f.unit == "player" then
@@ -1587,6 +1632,37 @@ local function BuildHeals(f, health, width)
     end
   end
   f.heals = heals
+end
+
+-- The cost overlay on the player's power bar (UpdateCost): as long as the whole bar, its right end on the fill's
+-- right end, filling leftwards; a frame of ours over the bar cuts off what would run past its start.
+-- the power your cast will use, lit up at the end of the player's power bar
+CastBar.COST, CastBar.COST_EDGE = { 0, 0, 0, 0.5 }, { 1, 1, 1, 0.85 }
+function CastBar.BuildCost(f, power, width)
+  local clip = CreateFrame("Frame", nil, power)
+  clip:SetAllPoints(power)
+  clip:SetFrameLevel(power:GetFrameLevel() + 1)
+  clip:SetClipsChildren(true)
+  local bar = CreateFrame("StatusBar", nil, clip)
+  bar:SetStatusBarTexture(WHITE)
+  local color = CastBar.COST
+  bar:SetStatusBarColor(color[1], color[2], color[3], color[4])
+  bar:SetReverseFill(true)
+  bar:SetMinMaxValues(0, 1)
+  bar:SetValue(0)
+  local fill = power:GetStatusBarTexture()
+  bar:SetPoint("TOPRIGHT", fill, "TOPRIGHT", 0, 0)
+  bar:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT", 0, 0)
+  bar:SetWidth(width)
+  -- the light line on the band's left end: where your power will be once the cast lands
+  local edge = bar:CreateTexture(nil, "OVERLAY")
+  edge:SetColorTexture(CastBar.COST_EDGE[1], CastBar.COST_EDGE[2], CastBar.COST_EDGE[3], CastBar.COST_EDGE[4])
+  edge:SetPoint("TOPLEFT", bar:GetStatusBarTexture(), "TOPLEFT", 0, 0)
+  edge:SetPoint("BOTTOMLEFT", bar:GetStatusBarTexture(), "BOTTOMLEFT", 0, 0)
+  edge:SetWidth(1)
+  bar.edge = edge
+  bar:Hide()
+  f.cost = bar
 end
 
 -- Where a frame goes: its saved place, else beside the frame it's attached to (target of target), else its default.
@@ -2009,6 +2085,9 @@ local function BuildFrame(spec)
   if spec.power then
     local power, powerTop = Bar(button, spec.power, nil, { top = true })
     f.power, f.powerTop = power, powerTop
+    if spec.unit == "player" then
+      CastBar.BuildCost(f, power, width)
+    end
     if spec.powerText then
       f.powerText = BarText(powerTop, spec.powerText)
     end
@@ -2208,7 +2287,6 @@ end
 -- the fill per cast type comes from UpdateBarFillTexture: a post hook paints ours (the accent, CAST_LOCKED when it
 -- can't be interrupted, the theme's bad colour when interrupted); the name goes inside the bar (post hook on SetLook,
 -- which places it); the time left is ours, from the bar's own value / maxValue (plain numbers for your own casts).
-local CastBar = {} -- (one local: this file is at Lua's 200-local limit)
 CastBar.ART = { "Border", "TextBorder", "Background", "DropShadow", "BorderShield", "Spark", "Flash", "ChargeFlash",
   "StandardGlow", "CraftGlow", "ChannelShadow", "Flakes01", "Flakes02", "Flakes03", "Shine", "EnergyGlow", "BaseGlow",
   "WispGlow", "Sparkles01", "Sparkles02", "InterruptGlow", "ChargeGlow" }

@@ -614,6 +614,11 @@ while it is loaded Codex leaves the feature to it (the player can force Codex's 
   SetAllPoints(icon); Forever's template insets them 3 px (2 for charges), which left the swipe short of the slot.
 - **Skins/UnitFrames.lua is at Lua's 200-local limit** for its main chunk (2026-11-22): new helpers go into a table
   (`CastBar`, `Shape`), never new top-level locals. `node tools/harness/check.js` reports "too many local variables".
+- Cast cost on the player frame's power bar (2026-12-02, the user's request): `CastBar.BuildCost` / `CastBar.UpdateCost`
+  (in the `CastBar` table, declared next to `Shape` for the local limit), the same look as Personal bars' cost band:
+  a reverse-fill StatusBar anchored to the power fill's right end, the bar's own range, value = the cost from
+  `C_Spell.GetSpellPowerCost(select(9, UnitCastingInfo("player")))` for the bar's power type. No maths on power.
+  Casts only (channels drain as they go, as on Blizzard's frame); refreshed from UpdateCasting and UpdateAll.
 - Player cast bar (`CastBar.Style`, run from the unit frames' Build): PlayerCastingBarFrame keeps its logic, place and
   size (bottom-managed Edit Mode system: never resized); art in `CastBar.ART` hidden (and on Show), our fill after
   `UpdateBarFillTexture` (accent / CAST_LOCKED / bad by `barType`), `Text` inside the bar after `SetLook`, time ours

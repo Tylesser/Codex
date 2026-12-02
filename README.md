@@ -247,7 +247,8 @@ Action bars, the chat on Chat, and so on). The restyled chat keeps every tab in 
 not fit, all tabs get narrower. Restyled nameplates can have their bar width and height set apart (in
 Edit Mode: the mouse wheel over the Nameplates box), and the unit frame bars shade top to bottom or left to right.
 Codex's unit frames move in Edit Mode; over a frame's box the mouse wheel sizes it, Shift + wheel sets just its
-width and Ctrl + wheel just its height.
+width and Ctrl + wheel just its height. While you cast, the end of your player frame's mana (or other power) bar
+darkens by what the spell will cost.
 
 ## Use
 
