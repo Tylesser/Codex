@@ -387,7 +387,7 @@ function ns.BuildPartyTab(tab)
     ns.LocalSpell("Shadow Protection"), ns.LocalSpell("Mark of the Wild") }, ", ")), LEFT_WIDTH)
   buffEmpty:SetPoint("TOPLEFT", buffTitle, "BOTTOMLEFT", 0, -10)
 
-  local note = ns.HelpText(panel, L["The group spell is used when you can cast it. Without its reagent, the button casts the single-target spell instead."], LEFT_WIDTH)
+  local note = ns.HelpText(panel, L["In a raid the group spell is used when you can cast it (without its reagent, the single-target spell). In a party, or alone, the buttons cast the single-target spell."], LEFT_WIDTH)
   note:SetPoint("TOPLEFT", panel, "TOPLEFT", LEFT_X, LIST_Y - #ns.GROUP_BUFFS * BUFF_ROW_HEIGHT - 4)
 
   allBlessingsCheck = ns.TightCheck(UI.Check(panel, L["Paladins: show every blessing they're missing"]))

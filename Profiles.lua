@@ -116,11 +116,17 @@ local function Keys(source)
 end
 
 -- Puts `snap`'s settings into `target`: settings it lacks go (the defaults come back), data stays.
+-- A module's own table (top level) stays the same table, emptied of what the profile lacks: modules keep their
+-- reference. Deeper, a table the profile lacks goes as a whole: emptying it in place left shells behind, e.g. a
+-- profile with fewer rings left `{ slices = { {}, {} } }` entries without an id in rings.list (2026-12-01,
+-- Rings/Secure.lua "table index is nil").
 local function Merge(target, snap, path)
   for _, key in ipairs(Keys(target)) do
     if not Skipped(path, key) then
       local here, want = target[key], snap[key]
-      if type(here) == "table" and (want == nil or type(want) == "table") then
+      if type(here) == "table" and want == nil and path ~= "" then
+        target[key] = nil
+      elseif type(here) == "table" and (want == nil or type(want) == "table") then
         Merge(here, want or {}, Join(path, key)) -- the same table stays: modules keep their reference
       else
         target[key] = Copy(want, Join(path, key), 1)

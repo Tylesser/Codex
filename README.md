@@ -106,8 +106,8 @@ Home shows a card for each feature with what it is doing right now; click a card
 - **Quality of life**: small options, each with its own switch. Faster loot: with auto-loot on, everything is
   taken at once so the loot window barely flashes (items that need a roll, a confirmation or a free bag slot
   stay in the window). If FasterLoot or Leatrix Plus's faster loot is on, Codex leaves it to them. Quest info in
-  tooltips: mobs and items your quests need show the quest and your progress, and bag items that start a quest
-  say so. Reveal unexplored areas: zone maps (and the small zone map) show the parts you haven't explored yet,
+  tooltips: mobs and items your quests need show the quest and your progress, quest items name the quest
+  they belong to, and bag items that start a quest say so. Reveal unexplored areas: zone maps (and the small zone map) show the parts you haven't explored yet,
   a little darker and bluer so you can still tell (switch the tint off to see them plain); if OpenMap, Leatrix
   Maps or Mapster already reveals the map, Codex leaves it to them. Dungeons and town services on the map:
   dungeon and raid entrances on zone and continent maps (hover one for its name, level range, size and zone,

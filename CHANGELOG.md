@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.25.0
+
+- Tooltips: quest items name the quest they belong to, also when no objective names them: the item you use for a quest (like the Beacon Torch), one that started a quest you have, or one the quest's text mentions.
+- Quest tracker: clicking a quest whose zone is folded in the quest log opens that zone and shows the quest, instead of only opening the log.
+- Party buff buttons: in a party, or alone, they cast the single-target buff (Arcane Intellect, Power Word: Fortitude, Mark of the Wild...) and keep your reagents. The group spell (Arcane Brilliance, Prayer of Fortitude, Gift of the Wild...) is only used in a raid, as Greater Blessings already were.
+- Buffs: where the game hides buffs (like in battlegrounds), a buff you cast there no longer stays as a "When missing" icon.
+- Rings: fixed a Lua error when Codex loads ("table index is nil") after switching to a profile with fewer rings. Switching profiles no longer leaves empty rings and slots behind, and ones already saved are cleaned up.
+
 ## 1.24.0
 
 - Info bar: the game's objectives and scores at the top of the screen (like Alliance and Horde 0/3) move below the bar instead of under it.

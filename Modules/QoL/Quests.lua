@@ -3,7 +3,9 @@ local L = ns.L
 
 -- Quest info in tooltips: a mob or item that one of your active quests needs gets the quest's title (in its
 -- difficulty colour) and the matching objective ("Witherbark Scalper slain: 3/10", green with a tick when done)
--- at the end of its tooltip. Bag items that start a quest get "Starts a quest" (unless the game already says so).
+-- at the end of its tooltip. Bag items that start a quest get "Starts a quest" (unless the game already says so);
+-- a quest's usable item, an item that started a quest you have, and a quest item the quest's text names get that
+-- quest's title.
 --
 -- No quest database: the match is by name. The quest log's objective texts ("<name> slain: x/y", "<name>: x/y",
 -- or "x/y <name>") are read into an index by lower-case name; QUEST_LOG_UPDATE and friends only mark it stale and
@@ -64,7 +66,39 @@ function QT.ParseObjective(text)
   return name, tonumber(have), tonumber(need)
 end
 
--- Every quest in the log: { questID, title, level, objectives = { { text, type, finished } } }.
+-- The item ID of a quest's usable item (the button beside it in the tracker), or nil.
+local function SpecialItem(logIndex)
+  if not GetQuestLogSpecialItemInfo then
+    return nil
+  end
+  local ok, link = pcall(GetQuestLogSpecialItemInfo, logIndex)
+  if ok and Readable(link) and type(link) == "string" then
+    return tonumber(link:match("item:(%d+)"))
+  end
+  return nil
+end
+
+-- A quest's description and objective summary, lower case, as one string (GetQuestLogQuestText by log index, like
+-- the game's own quest log search in QuestMapFrame.lua), or nil.
+local function QuestText(logIndex)
+  if not GetQuestLogQuestText then
+    return nil
+  end
+  local ok, description, objectives = pcall(GetQuestLogQuestText, logIndex)
+  if not ok then
+    return nil
+  end
+  local parts = {}
+  for _, text in ipairs({ objectives, description }) do
+    if Readable(text) and type(text) == "string" and text ~= "" then
+      parts[#parts + 1] = text:lower()
+    end
+  end
+  return parts[1] and table.concat(parts, " | ") or nil
+end
+
+-- Every quest in the log: { questID, title, level, logIndex, itemID (its usable item), text (lower case),
+-- objectives = { { text, type, finished } } }.
 local function ReadLog()
   local quests = {}
   local log = C_QuestLog
@@ -73,7 +107,8 @@ local function ReadLog()
       local info = log.GetInfo(i)
       if type(info) == "table" and not info.isHeader and not info.isHidden and info.questID then
         quests[#quests + 1] = { questID = info.questID, title = info.title, level = info.level or info.difficultyLevel,
-          objectives = log.GetQuestObjectives(info.questID) or {} }
+          objectives = log.GetQuestObjectives(info.questID) or {}, logIndex = i, itemID = SpecialItem(i),
+          text = QuestText(i) }
       end
     end
   elseif GetNumQuestLogEntries and GetQuestLogTitle then
@@ -85,7 +120,8 @@ local function ReadLog()
           local text, kind, finished = GetQuestLogLeaderBoard(j, i)
           objectives[#objectives + 1] = { text = text, type = kind, finished = finished }
         end
-        quests[#quests + 1] = { questID = questID, title = title, level = level, objectives = objectives }
+        quests[#quests + 1] = { questID = questID, title = title, level = level, objectives = objectives,
+          logIndex = i, itemID = SpecialItem(i), text = QuestText(i) }
       end
     end
   end
@@ -94,9 +130,16 @@ end
 
 local function Rebuild()
   stale = false
-  local byName = {}
+  local byName, byItem, byQuestID, signature = {}, {}, {}, {}
   local quests = ReadLog()
   for _, quest in ipairs(quests) do
+    if quest.questID then
+      byQuestID[quest.questID] = quest
+    end
+    if quest.itemID then
+      byItem[quest.itemID] = byItem[quest.itemID] or quest
+    end
+    signature[#signature + 1] = tostring(quest.questID) .. ":" .. tostring(quest.itemID or "")
     for n, objective in ipairs(quest.objectives) do
       local name, have, need = QT.ParseObjective(objective.text)
       if name then
@@ -108,11 +151,14 @@ local function Rebuild()
       end
     end
   end
-  index = { byName = byName, quests = quests, version = index.version + 1 }
+  index = { byName = byName, byItem = byItem, byQuestID = byQuestID, quests = quests,
+    signature = table.concat(signature, ","), version = index.version + 1 }
 end
 
 -- { byName = { [lower-case name] = { { quest, index, name, text, type, have, need, done }, ... } },
---   quests = { ... }, version = n } (version goes up on every rebuild).
+--   byItem = { [usable item ID] = quest }, byQuestID = { [questID] = quest }, quests = { ... },
+--   signature = "questID:itemID,..." (which quests and items; the same until the log changes),
+--   version = n } (version goes up on every rebuild).
 function Q.QuestIndex()
   if stale then
     Rebuild()
@@ -122,6 +168,51 @@ end
 
 function QT.MarkStale()
   stale = true
+end
+
+-- The log changes mark the index stale whether or not the tooltip option is on (Bags and Highlight read it too).
+do
+  local events = CreateFrame("Frame")
+  events:SetScript("OnEvent", function()
+    stale = true
+  end)
+  for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN" }) do
+    events:RegisterEvent(event)
+  end
+end
+
+-- The active quests an item belongs to, or nil: the quest it started (questID from the container API, once that
+-- quest is in the log), the quest whose usable item it is, and the quests whose objectives name it (the item's
+-- name from the game, matched against the log's objective texts). { quest, ... } in that order, no repeats.
+-- inText (quest items only): when none of those match, the quests whose text names the item ("Using the Beacon
+-- Torch, mark each tower": its objectives are "tower marked", 2026-12-01). Both texts come from the game.
+function Q.QuestsForItem(itemID, name, questID, inText)
+  local current = Q.QuestIndex()
+  local out, seen = {}, {}
+  local function Add(quest)
+    if quest and not seen[quest] then
+      seen[quest] = true
+      out[#out + 1] = quest
+    end
+  end
+  if Readable(questID) and type(questID) == "number" then
+    Add(current.byQuestID[questID])
+  end
+  if Readable(itemID) and type(itemID) == "number" then
+    Add(current.byItem[itemID])
+  end
+  for _, match in ipairs(QT.Lookup(name) or {}) do
+    Add(match.quest)
+  end
+  if inText and not out[1] and Readable(name) and type(name) == "string" and #name >= 4 then
+    local needle = name:lower()
+    for _, quest in ipairs(current.quests) do
+      if quest.text and quest.text:find(needle, 1, true) then
+        Add(quest)
+      end
+    end
+  end
+  return out[1] and out or nil
 end
 
 function QT.Lookup(name)
@@ -143,6 +234,13 @@ local function QuestColor(level)
   return 1, 0.82, 0
 end
 
+-- A quest's title line: "[12] The Defias Brotherhood" in its difficulty colour.
+function QT.TitleLine(quest)
+  local r, g, b = QuestColor(quest.level)
+  local title = quest.level and ("[" .. quest.level .. "] " .. (quest.title or "")) or (quest.title or "")
+  return { title, r, g, b }
+end
+
 -- The lines for a list of matches: per quest its title, then its objectives.
 function QT.Lines(matches)
   local lines, seen = {}, {}
@@ -150,9 +248,7 @@ function QT.Lines(matches)
     local quest = match.quest
     if not seen[quest] then
       seen[quest] = true
-      local r, g, b = QuestColor(quest.level)
-      local title = quest.level and ("[" .. quest.level .. "] " .. (quest.title or "")) or (quest.title or "")
-      lines[#lines + 1] = { title, r, g, b }
+      lines[#lines + 1] = QT.TitleLine(quest)
       for _, other in ipairs(matches) do
         if other.quest == quest then
           if other.done then
@@ -293,6 +389,16 @@ local function BagQuestInfo(tooltip)
   return ok and type(info) == "table" and info or nil
 end
 
+-- Enum.ItemClass.Questitem (12).
+local function QuestClass(id)
+  local instant = C_Item and C_Item.GetItemInfoInstant
+  if not instant then
+    return false
+  end
+  local ok, _, _, _, _, _, classID = pcall(instant, id)
+  return ok and classID == 12 or false
+end
+
 function QT.OnItem(tooltip, data)
   if not Q.On("questTooltips") or not Usable(tooltip) then
     return
@@ -312,8 +418,21 @@ function QT.OnItem(tooltip, data)
   if matches then
     lines = QT.Lines(matches)
   end
+  -- the quest it started, whose usable item it is or whose text names it (quest items): the title only
+  local info = BagQuestInfo(tooltip)
+  local shown = {}
+  for _, match in ipairs(matches or {}) do
+    shown[match.quest] = true
+  end
+  local questItem = (info and info.isQuestItem) or QuestClass(id)
+  for _, quest in ipairs(Q.QuestsForItem(id, questItem and name or nil, info and info.isActive and info.questID,
+    questItem) or {}) do
+    if not shown[quest] then
+      shown[quest] = true
+      lines[#lines + 1] = QT.TitleLine(quest)
+    end
+  end
   if not gameStarts then
-    local info = BagQuestInfo(tooltip)
     if info and info.questID and not info.isActive then
       lines[#lines + 1] = { L["Starts a quest"], 1, 0.82, 0 }
     end
@@ -331,13 +450,6 @@ local function Safe(fn)
 end
 
 function QT.Enable()
-  local events = CreateFrame("Frame")
-  events:SetScript("OnEvent", function()
-    stale = true
-  end)
-  for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN" }) do
-    events:RegisterEvent(event)
-  end
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, Safe(QT.OnUnit))
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, Safe(QT.OnItem))

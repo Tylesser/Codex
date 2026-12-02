@@ -463,6 +463,12 @@ function ns.Scan()
         entry.icon = buff.icon or entry.icon
       elseif complete then
         SetState(entry, state, false, 0, 0)
+      elseif state.known and not state.active then
+        -- The game hides buffs now (on Forever e.g. in a battleground) and this one was missing: it may be on by now,
+        -- so it is unknown instead of a "When missing" icon that stays (2026-12-02: rebuffed in Warsong Gulch, the
+        -- icons stayed). A buff last seen on keeps that state until its timer ends, as before.
+        state.known = false
+        state.count, state.expires = 0, 0
       end
     end
   end

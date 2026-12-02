@@ -131,19 +131,20 @@ elseif INTERFACE >= 20000 then
 end
 
 -- Buffs you can give your group. The first spell is preferred; when it can't be cast (usually a
--- missing reagent) the next one is used. Any of the spells counts as having the buff.
+-- missing reagent) the next one is used. Any of the spells counts as having the buff. `group` = the group spell,
+-- cast only in a raid (Skipped below).
 -- English spell names; reagent item IDs are only for the tooltip and the low reagent warning.
 ns.GROUP_BUFFS = {
   { key = "intellect", manaOnly = true, spells = {
-    { name = "Arcane Brilliance", reagents = REAGENTS.powder }, { name = "Arcane Intellect" } } },
+    { name = "Arcane Brilliance", reagents = REAGENTS.powder, group = true }, { name = "Arcane Intellect" } } },
   { key = "fortitude", spells = {
-    { name = "Prayer of Fortitude", reagents = REAGENTS.candles }, { name = "Power Word: Fortitude" } } },
+    { name = "Prayer of Fortitude", reagents = REAGENTS.candles, group = true }, { name = "Power Word: Fortitude" } } },
   { key = "spirit", manaOnly = true, spells = {
-    { name = "Prayer of Spirit", reagents = REAGENTS.sacred }, { name = "Divine Spirit" } } },
+    { name = "Prayer of Spirit", reagents = REAGENTS.sacred, group = true }, { name = "Divine Spirit" } } },
   { key = "shadow", spells = {
-    { name = "Prayer of Shadow Protection", reagents = REAGENTS.sacred }, { name = "Shadow Protection" } } },
+    { name = "Prayer of Shadow Protection", reagents = REAGENTS.sacred, group = true }, { name = "Shadow Protection" } } },
   { key = "wild", spells = {
-    { name = "Gift of the Wild", reagents = REAGENTS.wild }, { name = "Mark of the Wild" } } },
+    { name = "Gift of the Wild", reagents = REAGENTS.wild, group = true }, { name = "Mark of the Wild" } } },
 }
 
 -- Paladin blessings: one per member, chosen by class or per member in the options.
@@ -472,10 +473,21 @@ local function InRange(name, unit)
   return result ~= false and result ~= 0
 end
 
--- Greater Blessings only in a raid (the user's choice, 2026-11-21): in a party, or alone, the buttons cast the
--- normal blessing. A Greater Blessing still counts as having the blessing.
+-- Group spells only in a raid (the user's choice: Greater Blessings 2026-11-21, the other group buffs 2026-12-02):
+-- in a party, or alone, the buttons cast the single-target spell and keep the reagent. A group spell still counts
+-- as having the buff. Only when you know a later spell of the family (MoP's Arcane Brilliance has no single one).
 local function Skipped(family, spell)
-  return family.blessing and spell.greater and not (IsInRaid and IsInRaid()) and true or false
+  if not (spell.greater or spell.group) or (IsInRaid and IsInRaid()) then
+    return false
+  end
+  local after = false
+  for _, other in ipairs(family.spells) do
+    if after and ns.KnowsSpell(other.name) then
+      return true
+    end
+    after = after or other == spell
+  end
+  return false
 end
 ns.SkippedSpell = Skipped
 

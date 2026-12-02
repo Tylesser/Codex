@@ -535,6 +535,14 @@ while it is loaded Codex leaves the feature to it (the player can force Codex's 
   corner mark in the theme's quest colour (`ns.highlight.QuestMark(button, bag, slot)`, called from Bags'
   FillLive; Blizzard bags via UpdateItems). On Codex's own buttons a quest starter also gets our "!" (ARIALN, 18 px on a 40 px slot, top right, `mark.bang`; 2026-11-27, the user's
   wish): dimming IconQuestTexture there also hid the game's "!" (UpdateQuestItem puts TEXTURE_ITEM_QUEST_BANG on it). Blizzard's buttons keep theirs. Test `codex_highlight_test.lua` (loads with `statdelta = false`).
+- Profiles `Merge` (2026-12-01): below a module's own table, a table the profile lacks is removed whole (it used to be
+  emptied in place, leaving shells such as rings without an id: Rings/Secure.lua "table index is nil"). Rings'
+  `R.Repair` (from R.DB) drops rings without an id and slices without kind/id, and keeps nextID above every id.
+- Quest items in tooltips (QoL/Quests.lua, 2026-12-01; the user rejected splitting the bag window's Quest items by
+  quest): `ns.qol.QuestsForItem(itemID, name, questID, inText)` = the quest it started (container questID, isActive),
+  the quest's usable item (GetQuestLogSpecialItemInfo by log index), objectives naming it, and for quest items
+  (isQuestItem or class 12) the quest whose GetQuestLogQuestText(logIndex) names it (Beacon Torch: its objectives
+  are "tower marked"). The index's event frame runs from load, not only with the tooltip option on.
 - `Modules/MoveWindows`: drag strips over game windows' title bars (positions per session, optionally saved).
 - `Modules/InfoBar` (default on): full-width screen bar (top/bottom, BACKGROUND strata). "Make room" (default on, the
   user's choice 2026-11-17) shifts the Blizzard frames in its strip (minimap, buffs, ...) by SetPointBase, session only,
@@ -843,7 +851,7 @@ Rings page's OnHide; preview;
   quest's title in the open quest log (`QuestScrollFrame.titleFramePool`, `title.questID`; its OnClick shows the
   details and moves the map), else, log closed, a macro `/click QuestLogMicroButton` + `/click
   CodexQuestTrackerOpenLog` (our second secure button; its PreClick runs after the log filled its list and picks
-  the title the same way). Attributes are cleared after every click. In a fight the cover is hidden (PLAYER_REGEN_DISABLED) and the row only focuses. `/run` in a macro is
+  the title the same way). A folded zone has no titles: the PreClick first opens the quest's header (`QT.ExpandHeaderFor`, ExpandQuestHeader, as the game's own ExpandHeaderForQuest; its QUEST_LOG_UPDATE redraws the list untainted), and an open log is closed and reopened in the macro (`REOPEN_LOG`: opening fills the list at once) before the step (2026-12-01). Attributes are cleared after every click. In a fight the cover is hidden (PLAYER_REGEN_DISABLED) and the row only focuses. `/run` in a macro is
   tainted, `/click <name>` is not.
 - `Modules/VendorSearch` (`vendorsearch`, area trade, sectionOrder 32): Tylesser - Vendor Search ported in
   (standalone = `VendorSearch`; its twin). On `ns.vendorsearch` (`V`). Core.lua / Filter.lua are the standalone's

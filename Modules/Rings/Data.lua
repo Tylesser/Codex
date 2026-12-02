@@ -65,10 +65,52 @@ end
 
 -- Saved data ----------------------------------------------------------------------------------------------------
 
+-- Drops what can't be a ring or a slice: rings without an id (shells an older profile switch left in the list,
+-- 2026-12-01), slices without a kind or id. Keeps nextID above every ring's id.
+function R.Repair(db)
+  if type(db.list) ~= "table" then
+    db.list = {}
+  end
+  local kept, highest = {}, 0
+  for _, ring in ipairs(db.list) do
+    if type(ring) == "table" and type(ring.id) == "number" then
+      if type(ring.slices) ~= "table" then
+        ring.slices = {}
+      end
+      local slices = {}
+      for _, slice in ipairs(ring.slices) do
+        if type(slice) == "table" and type(slice.kind) == "string" and slice.id ~= nil then
+          slices[#slices + 1] = slice
+        end
+      end
+      if #slices ~= #ring.slices then
+        ring.slices = slices
+      end
+      if type(ring.name) ~= "string" then
+        ring.name = "Ring " .. ring.id
+      end
+      kept[#kept + 1] = ring
+      highest = math.max(highest, ring.id)
+    end
+  end
+  if #kept ~= #db.list then
+    for index = #db.list, 1, -1 do
+      db.list[index] = nil
+    end
+    for index, ring in ipairs(kept) do
+      db.list[index] = ring
+    end
+  end
+  if type(db.nextID) ~= "number" or db.nextID <= highest then
+    db.nextID = highest + 1
+  end
+end
+
 function R.DB()
   if not R.db or R.db ~= ns.db.rings then
     ns.db.rings = ns.Fill(type(ns.db.rings) == "table" and ns.db.rings or {}, DEFAULTS)
     R.db = ns.db.rings
+    R.Repair(R.db)
     if not R.db.presets then
       R.db.presets = true
       for _, preset in ipairs(R.PRESETS) do

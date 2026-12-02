@@ -215,11 +215,17 @@ end
 --   * else, with the quest log closed, a macro of two /click lines: QuestLogMicroButton (ToggleQuestLog opens it
 --     and fills the list at once) and our second secure button `CodexQuestTrackerOpenLog`, whose PreClick then
 --     picks the quest's title the same way. Macro /click runs untainted; /run would not.
+--   A folded zone in the quest log has no title buttons (2026-12-01: Maxwell's Mission under a folded Blackrock
+--   Spire opened the log and nothing more). So first the quest's header is opened with ExpandQuestHeader, as the
+--   game does itself when the mouse is over a quest on the map (QuestLogScrollFrameMixin:ExpandHeaderForQuest); the
+--   game's own QUEST_LOG_UPDATE handler redraws the list. An open log only redraws on the next frame, so then the
+--   macro closes and reopens it (QuestLogMicroButton twice: opening fills the list at once) before the second step.
 -- Right clicks, modified clicks (Shift: stop tracking, chat links) and clicks in a fight keep the row's own
 -- handling (PostClick). In a fight the cover is hidden (a protected frame can't move then) and a click only
 -- focuses the quest; attributes are cleared after every click so a stale target never fires in combat.
 local cover, step
 local OPEN_LOG = "/click QuestLogMicroButton\n/click CodexQuestTrackerOpenLog"
+local REOPEN_LOG = "/click QuestLogMicroButton\n/click QuestLogMicroButton\n/click CodexQuestTrackerOpenLog"
 local BLIZZARD_QUESTS = { "QuestObjectiveTracker", "CampaignQuestObjectiveTracker" }
 
 -- The header button of the quest's block in Blizzard's tracker, when that tracker shows the quest.
@@ -235,6 +241,21 @@ function QT.BlizzardHeader(questID)
     end
   end
   return nil
+end
+
+-- Opens the quest's zone header in the quest log when it is folded (its title button only exists under an open
+-- header). True when it opened one.
+function QT.ExpandHeaderFor(questID)
+  local getHeader, getInfo = QO.API("GetHeaderIndexForQuest"), QO.API("GetInfo")
+  if not (getHeader and getInfo and ExpandQuestHeader) then
+    return false
+  end
+  local index = QO.Ask(getHeader, questID)
+  local info = type(index) == "number" and QO.Ask(getInfo, index)
+  if type(info) == "table" and info.isHeader and info.isCollapsed == true then
+    return pcall(ExpandQuestHeader, index) and true or false
+  end
+  return false
 end
 
 -- The quest's title button in the quest log on the map, while the log lists it.
@@ -317,16 +338,19 @@ local function CoverPreClick(self, button)
     if C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then
       QO.Ask(C_SuperTrack.SetSuperTrackedQuestID, data.id)
     end
+    local expanded = QT.ExpandHeaderFor(data.id)
     local log = _G.QuestMapFrame
-    if log and log.IsVisible and log:IsVisible() then
+    local open = log and log.IsVisible and log:IsVisible() or false
+    if open and not expanded then
       target = QT.LogTitle(data.id)
-    elseif _G.QuestLogMicroButton then
+    end
+    if not target and _G.QuestLogMicroButton then
       if not step then
         MakeStep()
       end
       step.questID = data.id
       self:SetAttribute("type", "macro")
-      self:SetAttribute("macrotext", OPEN_LOG)
+      self:SetAttribute("macrotext", open and REOPEN_LOG or OPEN_LOG)
       return
     end
   end
