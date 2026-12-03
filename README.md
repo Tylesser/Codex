@@ -34,12 +34,15 @@ Home shows a card for each feature with what it is doing right now; click a card
 
 - **Buffs**: a row of the buffs you choose (when missing, when active or always), shown only where and when you
   want (places such as dungeons and raids, solo or in a group, primary or secondary talents, your group role, in or
-  out of combat;
+  out of combat, only in chosen zones;
   for the whole row or per buff; optionally a warning, with a click to remove it, when a buff is on where its rules
   say no), click-to-buff, weapon enchants, and click-to-buff and dispel buttons by your party frames (a camp buff
   that doesn't stack with a class buff counts as having it). Paladins in your group running Codex or Buff Tracker
   share their blessings, so two of you don't give the same one. One key (or `/click CodexBuffsNextBuff`) casts the
-  next missing buff. Formerly the Buff Tracker addon.
+  next missing buff. Usable items from your bags can be added too, and some come with rules of their own: Arcane
+  Censer in dungeons, Argent Dawn Commission and other gear against the Scourge in the Plaguelands and their
+  dungeons (worn elsewhere, a click puts your old trinket back), the Natural flasks in Mount Hyjal, zone foods,
+  Seal of the Dawn in Naxxramas, battleground supplies in their battleground. Formerly the Buff Tracker addon.
 - **Auction House**: scans the auction house and keeps a price history (up to a year: each day's lowest and highest
   price and how many were up), shows prices, the week's average and the trend in item tooltips, and shops from your
   own lists. Click an item on the Auction prices page, or type `/codex history <item>`, for its price chart. "Below vendor" in the panel beside the auction house lists items on sale for less than a vendor pays, with a Buy button (one click, one purchase). No other auction addon needed. "From Auctionator" copies Auctionator's saved

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.28.0
+
+- Buffs: **items from your bags** in the list of buffs to add: pick an elixir, flask, scroll or other usable item and its buff is tracked with the item attached, so a click on the icon uses it. Food, bandages and weapon oils aren't offered (weapon oils have their own weapon enchant entries).
+- **Items with rules of their own** (you can change them like any other rules):
+  - Arcane Censer and Elemental Attractor: Magical Awareness, only in dungeons.
+  - Against the Scourge (Eastern and Western Plaguelands, Stratholme, Scholomance, Naxxramas): Argent Dawn Commission and Lichbane (a click puts them on; worn anywhere else they say so, and the click puts back the trinket they replaced), Holy Mightstone, and Consecrated Sharpening Stone and Blessed Wizard Oil on your main hand (only their own enchant counts).
+  - Flasks of Natural Accuracy, Aggression, Precision and Swiftness: only in Mount Hyjal, where their bonus works.
+  - Westfall Stew in Westfall and Sweetpaw Jam in Mount Hyjal (their own Well Fed, not any other), and the Hoof-Shaped Foot Pedal in Desolace.
+  - Seal of the Dawn: only in Naxxramas.
+  - Battleground supplies (rations, bandages, draughts, battle standards): shown while you carry some, in the battleground where they work, so you remember to use them.
+- **Only in these zones:** a new part of the "Where buffs show" window. **Add where I am** adds your zone (or the dungeon you're in), **Clear** removes them all. A buff with zones shows only there.
+
 ## 1.27.0
 
 - Trade Crier: new option **Move each button on its own**: drag one message's button anywhere without moving the others. Buttons you never drag stay together in the bar; "Put the buttons back" brings them all home.

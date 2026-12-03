@@ -1,6 +1,7 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
   <Script file="Core.lua"/>
   <Script file="Conditions.lua"/>
+  <Script file="Items.lua"/>
   <Script file="Display.lua"/>
   <Script file="Party.lua"/>
   <Script file="Dispel.lua"/>

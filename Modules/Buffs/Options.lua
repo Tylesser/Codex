@@ -221,6 +221,11 @@ local function CreatePickerRow(row)
     end
     if item.weaponSlot then
       ns.AddWeapon(item.weaponSlot)
+    elseif item.itemID then
+      local _, reason = ns.AddItem(item.itemID)
+      if reason then
+        print(ns.PREFIX .. reason)
+      end
     else
       ns.AddBuff(item.name, item.icon)
     end
@@ -246,8 +251,9 @@ local function RefreshPicker()
   local filter = strtrim(searchBox:GetText() or ""):lower()
   local items, seen = {}, {}
 
-  -- label: the text shown and searched, when it differs from the name (weapon enchant entries)
-  local function Add(name, icon, tag, weaponSlot, label)
+  -- label: the text shown and searched, when it differs from the name (weapon enchant entries, items);
+  -- itemID: a bag item (Items.lua): picking it tracks the buff it gives with the item attached
+  local function Add(name, icon, tag, weaponSlot, label, itemID)
     local key = name:lower()
     if seen[key] or ns.IsTracked(name) then
       return
@@ -256,9 +262,13 @@ local function RefreshPicker()
     if filter ~= "" and not key:find(filter, 1, true) and not (label and label:lower():find(filter, 1, true)) then
       return
     end
-    items[#items + 1] = { name = name, icon = icon, tag = tag, weaponSlot = weaponSlot, label = label }
+    items[#items + 1] = { name = name, icon = icon, tag = tag, weaponSlot = weaponSlot, label = label, itemID = itemID }
   end
 
+  -- usable bag items first (Items.lua, 2026-12-03): a buff that is on you and comes from an item gets the item
+  for _, item in ipairs(ns.ItemChoices()) do
+    Add(item.buff, item.icon, L["item"], nil, item.name, item.id)
+  end
   for _, buff in ipairs(ns.buffs) do
     Add(buff.name, buff.icon, L["on you"])
   end

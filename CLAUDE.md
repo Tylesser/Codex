@@ -783,6 +783,9 @@ Rings page's OnHide; preview;
   `codex_roles`.
 - `Modules/Buffs` role condition (2026-11-26): see BuffTracker/CLAUDE.md (Conditions.lua is the same file); the
   Codex window's `ROLES_HEIGHT` is 90.
+- `Modules/Buffs/Items.lua` (2026-12-03): Buff Tracker's file byte for byte (bag items in the picker, item rules,
+  zones; see BuffTracker/CLAUDE.md); Module.lua's Enable makes `ns.itemFrame` for `ns.ITEM_EVENTS`; the window's
+  `ZONES_HEIGHT` is 110; `codex_buffs_test` checks the copy.
 - `Modules/Crier` (`crier`, "Trade Crier", area chat, default off; standalone = `TradeCrier`, 2026-11-26, the user's
   request): `Crier.lua` is TradeCrier's file byte for byte (`tc_test.lua` checks; see TradeCrier/CLAUDE.md for the
   design: a post only from the button's click, its override-binding key or a typed command, since channel chat needs

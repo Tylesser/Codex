@@ -15,6 +15,10 @@ local L = codex.L
 --   role:   your group role (2026-11-26, the user's request): tank, healer, damage, or no role set
 --           (UnitGroupRolesAssigned("player"): TANK / HEALER / DAMAGER / NONE; a role the game doesn't tell
 --           hides nothing)
+--   zones:  only in these zones (2026-12-03, with the item rules of Items.lua): `zones = { [key] = name }`,
+--           key "m<uiMapID>" outdoors (the zone's sub-zones count: the player's map and every map above it) or
+--           "i<instance map ID>" (GetInstanceInfo's instanceID; inside an instance only that counts); the name is
+--           kept for when the game can't name it. Empty or nil = anywhere.
 -- A condition set is { places = { [key] = false }, groups = { [key] = false }, talents = { [key] = false },
 -- roles = { [key] = false },
 -- combat = "in" | "out" | nil }: false =
@@ -143,6 +147,95 @@ function ns.CurrentRole()
   return type(role) == "string" and ROLE_KEYS[role] or nil
 end
 
+local function MapInfo(id)
+  if not (C_Map and type(C_Map.GetMapInfo) == "function") then
+    return nil
+  end
+  local ok, info = pcall(C_Map.GetMapInfo, id)
+  return ok and type(info) == "table" and info or nil
+end
+
+-- The instance you are in: its map ID and name, or nil outside.
+local function Instance()
+  if Ask(IsInInstance) ~= true or type(GetInstanceInfo) ~= "function" then
+    return nil
+  end
+  local ok, name, _, _, _, _, _, _, id = pcall(GetInstanceInfo)
+  if ok then
+    return Plain(id), Plain(name)
+  end
+end
+
+-- Every zone key that is true where you are: inside an instance only the instance (a dungeon's map hangs under the
+-- zone of its entrance: the Deadmines under Westfall), outside your map and the maps above it.
+function ns.CurrentZones()
+  local here = {}
+  local instanceID = Instance()
+  if type(instanceID) == "number" then
+    here["i" .. instanceID] = true
+    return here
+  end
+  local mapID = C_Map and Ask(C_Map.GetBestMapForUnit, "player")
+  for _ = 1, 12 do
+    if type(mapID) ~= "number" or mapID <= 0 then
+      break
+    end
+    here["m" .. mapID] = true
+    local info = MapInfo(mapID)
+    mapID = info and info.parentMapID
+  end
+  return here
+end
+
+-- The key and name of where you are, for "Add where I am": the instance, else the zone (the first map up from
+-- yours that is a zone), else your map. nil when the game doesn't say.
+function ns.HereZone()
+  local instanceID, instanceName = Instance()
+  if type(instanceID) == "number" then
+    return "i" .. instanceID, type(instanceName) == "string" and instanceName or nil
+  end
+  local mapID = C_Map and Ask(C_Map.GetBestMapForUnit, "player")
+  local first
+  for _ = 1, 12 do
+    if type(mapID) ~= "number" or mapID <= 0 then
+      break
+    end
+    local info = MapInfo(mapID)
+    first = first or (info and { mapID, info.name })
+    if info and Enum and Enum.UIMapType and info.mapType == Enum.UIMapType.Zone then
+      return "m" .. mapID, info.name
+    end
+    mapID = info and info.parentMapID
+  end
+  if first then
+    return "m" .. first[1], first[2]
+  end
+end
+
+-- A zone key's name: the game's for a map, else the kept one.
+function ns.ZoneName(key, kept)
+  local mapID = type(key) == "string" and tonumber(key:match("^m(%d+)$"))
+  local info = mapID and MapInfo(mapID)
+  if info and type(info.name) == "string" and info.name ~= "" then
+    return info.name
+  end
+  return type(kept) == "string" and kept or tostring(key)
+end
+
+-- The zone names of a set, each once, sorted.
+function ns.ZoneNames(zones)
+  local names, seen = {}, {}
+  for key, kept in pairs(zones or {}) do
+    local name = ns.ZoneName(key, kept)
+    if not seen[name] then
+      seen[name] = true
+      names[#names + 1] = name
+    end
+  end
+  table.sort(names)
+  return names
+end
+
 -- In a fight (also while PLAYER_REGEN_DISABLED runs, before the lockdown starts).
 function ns.InCombatNow()
   if ns.combatStarting then
@@ -177,14 +270,28 @@ function ns.ConditionsMet(conditions)
   elseif conditions.combat == "out" and ns.InCombatNow() then
     return false
   end
+  if type(conditions.zones) == "table" and next(conditions.zones) then
+    local here = ns.CurrentZones()
+    for key in pairs(conditions.zones) do
+      if here[key] then
+        return true
+      end
+    end
+    return false
+  end
   return true
 end
 
 -- "Warn me to remove it" (optional, off by default; the user's request, 2026-11-21): a buff that has rules, is on, and
 -- is somewhere its rules say no (Righteous Fury out of a dungeon, say) shows in the row as "remove", is named once in
 -- chat, and its icon's click removes it (out of combat: the secure "cancelaura" action, forever SecureTemplates.lua).
+-- An item worn for its aura (Items.lua `wear`, Argent Dawn Commission) is always named: it takes a trinket's place.
 function ns.Unwanted(entry, state)
-  if not (ns.db and ns.db.warnUnwanted and entry) then
+  if not (ns.db and entry and (ns.db.warnUnwanted or entry.wear)) then
+    return false
+  end
+  -- carried items and buffs read by spell ID (Items.lua) are never "remove": nothing to cancel by their name
+  if entry.kind == "stock" or entry.kind == "aura" then
     return false
   end
   local conditions = ns.EntryConditions(entry)
@@ -194,8 +301,13 @@ function ns.Unwanted(entry, state)
   return state and state.known and state.active and true or false
 end
 
--- What a click does on an unwanted buff's icon: remove it by name, or a weapon enchant by its slot.
+-- What a click does on an unwanted buff's icon: remove it by name, or a weapon enchant by its slot; a worn item:
+-- put back what it replaced (nil when that isn't known: take it off by hand).
 function ns.RemoveAction(entry)
+  if entry.wear then
+    local swap = ns.SwapBack and ns.SwapBack(entry)
+    return swap and { remove = true, swap = swap } or nil
+  end
   if entry.slot then
     return { remove = true, slot = entry.slot }
   end
@@ -231,6 +343,12 @@ function ns.CopyConditions(conditions)
       copy.roles[key] = value
     end
     copy.combat = conditions.combat
+    if type(conditions.zones) == "table" and next(conditions.zones) then
+      copy.zones = {}
+      for key, value in pairs(conditions.zones) do
+        copy.zones[key] = value
+      end
+    end
   end
   return copy
 end
@@ -306,6 +424,9 @@ function ns.ConditionsText(conditions, inSentence)
       parts[#parts + 1] = L["only %s"]:format(JoinList(shown, L["%s or %s"]))
     end
   end
+  if type(conditions.zones) == "table" and next(conditions.zones) then
+    parts[#parts + 1] = L["only in %s"]:format(JoinList(ns.ZoneNames(conditions.zones), L["%s or %s"]))
+  end
   if conditions.combat == "in" then
     parts[#parts + 1] = L["only in combat"]
   elseif conditions.combat == "out" then
@@ -320,8 +441,9 @@ end
 
 
 -- Sets one condition. `target` = "row" or a tracked entry; kind = "place" / "group" / "talents" / "role" /
--- "combat"; for place, group, talents and role,
--- `on` = shown there; for combat, `value` = "any" / "in" / "out".
+-- "combat" / "zone" / "zones"; for place, group, talents and role,
+-- `on` = shown there; for combat, `value` = "any" / "in" / "out"; for zone, `key` = a zone key and `value` its
+-- name (adds it) or false (takes it off); "zones" clears the list (anywhere again).
 function ns.SetCondition(target, kind, key, value)
   local conditions
   if target == "row" then
@@ -350,6 +472,14 @@ function ns.SetCondition(target, kind, key, value)
     conditions.roles[key] = hidden
   elseif kind == "combat" then
     conditions.combat = (key == "in" or key == "out") and key or nil
+  elseif kind == "zone" and type(key) == "string" then
+    conditions.zones = conditions.zones or {}
+    conditions.zones[key] = value or nil
+    if not next(conditions.zones) then
+      conditions.zones = nil
+    end
+  elseif kind == "zones" then
+    conditions.zones = nil
   end
   ns.Changed()
 end

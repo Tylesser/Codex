@@ -291,12 +291,14 @@ ns.WEAPON_NAMES = { [16] = "Main-hand weapon enchant", [17] = "Off-hand weapon e
 -- (the names above are the entries' saved keys; this is what the player reads)
 ns.WEAPON_LABELS = { [16] = L["Main-hand weapon enchant"], [17] = L["Off-hand weapon enchant"] }
 
--- An entry's name as shown: a buff's own name, or a weapon enchant entry's in the client's language.
+-- An entry's name as shown: a buff's own name, or a weapon enchant entry's in the client's language (a coating with
+-- its own enchant, Items.lua, keeps its name: Consecrated Weapon).
 function ns.EntryName(entry)
-  return entry.slot and ns.WEAPON_LABELS[entry.slot] or entry.name
+  return entry.slot and not entry.enchant and ns.WEAPON_LABELS[entry.slot] or entry.name
 end
 
--- { [16] = { active, expires, count }, [17] = ... }, or nil when the game doesn't tell.
+-- { [16] = { active, expires, count, enchant }, [17] = ... }, or nil when the game doesn't tell (enchant: the
+-- enchant ID, GetWeaponEnchantInfo's 4th / 8th value, nil where the game doesn't give it).
 local function ReadWeapons()
   if not GetWeaponEnchantInfo then
     return nil
@@ -311,15 +313,16 @@ local function ReadWeapons()
     end
   end
   local now = GetTime()
-  local function Slot(has, ms, charges)
+  local function Slot(has, ms, charges, enchant)
     local active = (has and has ~= 0) and true or false
     return {
       active = active,
       expires = (active and type(ms) == "number" and ms > 0) and now + ms / 1000 or 0,
       count = (active and type(charges) == "number") and charges or 0,
+      enchant = (active and type(enchant) == "number") and enchant or nil,
     }
   end
-  return { [16] = Slot(values[2], values[3], values[4]), [17] = Slot(values[6], values[7], values[8]) }
+  return { [16] = Slot(values[2], values[3], values[4], values[5]), [17] = Slot(values[6], values[7], values[8], values[9]) }
 end
 
 local function StateFor(entry)
@@ -353,8 +356,10 @@ function ns.ScanWeapons()
       local weapon = weapons and weapons[entry.slot]
       if weapon then
         local state = StateFor(entry)
-        changed = changed or state.active ~= weapon.active or state.count ~= weapon.count or not state.known
-        SetState(entry, state, weapon.active, weapon.count, weapon.expires)
+        -- a coating with its own enchant (Items.lua) counts only that one; an unknown enchant ID counts as it
+        local active = weapon.active and (not entry.enchant or weapon.enchant == nil or weapon.enchant == entry.enchant)
+        changed = changed or state.active ~= active or state.count ~= weapon.count or not state.known
+        SetState(entry, state, active, active and weapon.count or 0, active and weapon.expires or 0)
       end
     end
   end
@@ -452,7 +457,17 @@ function ns.Scan()
   end
 
   for _, entry in ipairs(ns.db.tracked) do
-    if not entry.slot then
+    if entry.kind and not entry.slot and ns.ItemEntryState then
+      -- an item entry (Items.lua): worn, carried, or a buff by its exact spell ID
+      local state = StateFor(entry)
+      local active, count, expires = ns.ItemEntryState(entry, buffs, complete)
+      if active ~= nil then
+        SetState(entry, state, active, count or 0, expires or 0)
+      elseif state.known and not state.active then
+        state.known = false
+        state.count, state.expires = 0, 0
+      end
+    elseif not entry.slot then
       local state = StateFor(entry)
       -- by name, else an active tracking with the entry's icon (Forever may name tracking differently)
       local buff = found[entry.name:lower()] or (entry.icon and trackingIcons[entry.icon])

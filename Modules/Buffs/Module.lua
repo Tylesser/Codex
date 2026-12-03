@@ -112,6 +112,15 @@ local function Enable()
     ns.ShareEvent(event, ...)
   end)
   ns.shareFrame = shareFrame
+  -- what a worn item replaced (Items.lua, the same file as Buff Tracker's)
+  local itemFrame = CreateFrame("Frame")
+  for _, event in ipairs(ns.ITEM_EVENTS) do
+    itemFrame:RegisterEvent(event)
+  end
+  itemFrame:SetScript("OnEvent", function(_, event, ...)
+    ns.ItemEvent(event, ...)
+  end)
+  ns.itemFrame = itemFrame
 end
 
 local function PrintList()

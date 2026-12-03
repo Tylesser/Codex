@@ -305,7 +305,12 @@ local function ShowClickTooltip(self)
     local entry = self.entry
     GameTooltip:AddLine(L["On, but its rules say not here: %s."]:format(
       entry and ns.ConditionsText(ns.EntryConditions(entry)) or "?"), 1, 0.3, 0.3, true)
-    GameTooltip:AddLine(L["Click to remove it."], 0.6, 0.6, 0.6)
+    if action.swap then
+      local back = ns.ItemName(action.swap.item) or L["item %s"]:format(action.swap.item)
+      GameTooltip:AddLine(L["Click to put %s back on."]:format(back), 0.6, 0.6, 0.6)
+    else
+      GameTooltip:AddLine(L["Click to remove it."], 0.6, 0.6, 0.6)
+    end
   elseif action and action.item then
     local name = ns.ItemName(action.item) or L["item %s"]:format(action.item)
     local text = action.slot == 17 and L["Click to use %s on your off-hand weapon (%d left)."]
@@ -386,7 +391,13 @@ local function LayoutClicks(shown, size)
       local x, y = icons[index]:GetCenter()
       -- an unwanted buff's click removes it (with or without "Click icons to cast"); else the cast, when on
       local unwanted = ns.Unwanted(entry, ns.StateOf(entry))
-      local action = x and (unwanted and ns.RemoveAction(entry) or (ns.db.clickToCast and ns.ClickAction(entry)))
+      -- (a worn item whose replaced item isn't known gets no click: never its own "put it on" click)
+      local action
+      if x and unwanted then
+        action = ns.RemoveAction(entry)
+      elseif x then
+        action = ns.db.clickToCast and ns.ClickAction(entry)
+      end
       if action then
         used = used + 1
         local click = GetClick(used)
@@ -396,19 +407,28 @@ local function LayoutClicks(shown, size)
         click:SetFrameStrata(anchor:GetFrameStrata())
         click:SetFrameLevel(icons[index]:GetFrameLevel() + 5)
         ns.ApplyShape(click, ns.IsRound())
-        if action.remove then
+        if action.swap then
+          click:SetAttribute("type", "macro")
+          click:SetAttribute("macrotext", ("/equipslot %d item:%d"):format(action.swap.slot, action.swap.item))
+          click:SetAttribute("item", nil)
+          click:SetAttribute("spell", nil)
+          click:SetAttribute("target-slot", nil)
+        elseif action.remove then
           click:SetAttribute("type", "cancelaura")
+          click:SetAttribute("macrotext", nil)
           click:SetAttribute("item", nil)
           click:SetAttribute("spell", action.spell)
           click:SetAttribute("target-slot", action.slot)
         elseif action.item then
           click:SetAttribute("type", "item")
+          click:SetAttribute("macrotext", nil)
           click:SetAttribute("spell", nil)
           click:SetAttribute("item", "item:" .. action.item)
           click:SetAttribute("target-slot", action.slot)
         else
           click:SetAttribute("type", "spell")
           click:SetAttribute("item", nil)
+          click:SetAttribute("macrotext", nil)
           click:SetAttribute("target-slot", nil)
           click:SetAttribute("spell", action.spell)
         end
@@ -524,8 +544,19 @@ function ns.UpdateDisplay()
       local key = entry.name:lower()
       if not ns.warnedUnwanted[key] then
         ns.warnedUnwanted[key] = true
-        print(ns.PREFIX .. L["%s is on, but its rules say not here (%s). Click its icon to remove it (out of combat)."]
-          :format(ns.EntryName(entry), ns.ConditionsText(ns.EntryConditions(entry), true)))
+        local rules = ns.ConditionsText(ns.EntryConditions(entry), true)
+        if entry.wear then
+          local swap = ns.SwapBack(entry)
+          if swap then
+            print(ns.PREFIX .. L["You wear %s, but its rules say not here (%s). Click its icon to put %s back on (out of combat)."]
+              :format(ns.EntryName(entry), rules, ns.ItemName(swap.item) or L["item %s"]:format(swap.item)))
+          else
+            print(ns.PREFIX .. L["You wear %s, but its rules say not here (%s)."]:format(ns.EntryName(entry), rules))
+          end
+        else
+          print(ns.PREFIX .. L["%s is on, but its rules say not here (%s). Click its icon to remove it (out of combat)."]
+            :format(ns.EntryName(entry), rules))
+        end
       end
     elseif missing then
       ns.SetFrameColor(icon, ns.BadColor())
