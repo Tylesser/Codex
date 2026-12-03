@@ -794,7 +794,8 @@ Rings page's OnHide; preview;
   `C.Messages()` (`interval` stays for other characters). Icon: `message.icon` or `C.AutoIcon` (first linked
   profession code); `C.ShowIconPicker` is a plain grid in Crier.lua so both hosts share it. Buttons (same day):
   one per message with something to post (`C.BUTTON_NAME`, then `..2` ...; message 1's button stays as a placeholder
-  when nothing is written) in the bar `..Bar` (keeps `pos`, scale; any button drags it; `column` stacks them);
+  when nothing is written) in the bar `..Bar` (keeps `pos`, scale; any button drags it; `column` stacks them;
+  `apart` = each button dragged alone, its place on its message, 2026-12-03);
   `C.Post(index)` posts that message; the key binds to the invisible `..Key` button (alpha 0, no mouse, shown so the
   binding's click reaches it), which posts `C.NextMessage()`.
   Cities (2026-11-27, TradeCrier issue #1): `message.city`, the city picker and the teleport icons; see

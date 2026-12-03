@@ -391,6 +391,7 @@ function C.BuildPage(page)
     { "onlyCities", L["Only show the button in cities"] },
     { "locked", L["Lock the buttons in place"] },
     { "column", L["Stack the buttons in a column"] },
+    { "apart", L["Move each button on its own"] },
   }) do
     local check = UI.Check(page, option[2])
     check.key, check.char = option[1], option[3]

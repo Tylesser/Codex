@@ -31,6 +31,7 @@ C.DEFAULTS = {
   onlyCities = true, -- the button only where the channel is
   locked = false, -- the buttons can't be dragged
   column = false, -- the buttons above each other (else side by side)
+  apart = false, -- each button is dragged on its own (else the bar moves as one; 2026-12-03)
   scale = 1,
   -- key = "F9", pos = { point, x, y }
 }
@@ -38,7 +39,8 @@ C.CHAR_DEFAULTS = {
   paused = false,
   -- messages = { { text, every = seconds, off = true or nil, icon = path or nil (automatic), last = time(),
   --   city = area ID or zone name or nil (any city), channel = C.CHANNELS key or nil (the one picked for all),
-  --   hours = { from, to } or nil (any time) }, ... }
+  --   hours = { from, to } or nil (any time), place = { x, y } or nil (its button's own place, settings.apart) },
+  --   ... }
   -- lastPost = time() (any message)
 }
 C.CHANNELS = {
@@ -754,9 +756,32 @@ function C.PlaceButton()
   holder:SetScale(C.Settings().scale or 1)
 end
 
+-- Each button on its own (settings.apart, 2026-12-03, the user's request): a dragged button keeps its message's
+-- place (message.place = { x, y }, its centre from the screen's centre in its own scale), so the place follows the
+-- message when another is removed. A button never dragged stays in the bar. The placeholder (no message yet) moves
+-- the bar.
+local function OnItsOwn(button)
+  return C.Settings().apart and button.state ~= "message" and C.Messages()[button.index] ~= nil
+end
+
+local function SaveButtonPlace(button)
+  local message = C.Messages()[button.index]
+  local x, y = button:GetCenter()
+  local middleX, middleY = UIParent:GetCenter()
+  if not (message and x and y and middleX and middleY) then
+    return
+  end
+  local ratio = UIParent:GetEffectiveScale() / button:GetEffectiveScale()
+  message.place = { math.floor(x - middleX * ratio + 0.5), math.floor(y - middleY * ratio + 0.5) }
+end
+
 function C.ResetPlace()
   C.Settings().pos = nil
+  for _, message in ipairs(C.Messages()) do
+    message.place = nil
+  end
   C.PlaceButton()
+  C.Refresh()
 end
 
 -- One line on a button's own state, for its tooltip.
@@ -802,7 +827,7 @@ local function ShowTooltip(self)
   end
   GameTooltip:AddLine(L["Right-click: options. Shift-right-click: pause"], 0.6, 0.6, 0.6)
   if not settings.locked then
-    GameTooltip:AddLine(L["Drag: move"], 0.6, 0.6, 0.6)
+    GameTooltip:AddLine(OnItsOwn(self) and L["Drag: move this button"] or L["Drag: move"], 0.6, 0.6, 0.6)
   end
   GameTooltip:Show()
 end
@@ -840,6 +865,8 @@ local function MakeButton(index)
   local button = CreateFrame("Button", index == 1 and C.BUTTON_NAME or (C.BUTTON_NAME .. index), holder)
   button.index = index
   button:SetSize(C.SIZE, C.SIZE)
+  button:SetClampedToScreen(true)
+  button:SetMovable(true) -- (moved alone only with settings.apart)
   button:EnableMouse(true)
   button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   button:RegisterForDrag("LeftButton")
@@ -889,14 +916,24 @@ local function MakeButton(index)
       C.Post(self.index)
     end
   end)
-  button:SetScript("OnDragStart", function()
-    if not C.Settings().locked then
-      holder:StartMoving()
+  button:SetScript("OnDragStart", function(self)
+    if C.Settings().locked then
+      return
     end
+    self.moving = OnItsOwn(self) and self or holder
+    self.moving:StartMoving()
   end)
-  button:SetScript("OnDragStop", function()
-    holder:StopMovingOrSizing()
-    SavePlace()
+  button:SetScript("OnDragStop", function(self)
+    local moving = self.moving
+    self.moving = nil
+    if moving == self then
+      self:StopMovingOrSizing()
+      SaveButtonPlace(self)
+      C.Refresh()
+    elseif moving then
+      holder:StopMovingOrSizing()
+      SavePlace()
+    end
   end)
   button:SetScript("OnEnter", ShowTooltip)
   button:SetScript("OnLeave", function()
@@ -1324,13 +1361,21 @@ function C.Refresh()
   end
   local due = {}
   local column = settings.column
-  for place, entry in ipairs(shown) do
+  local apart = settings.apart and not placeholder
+  local count = 0 -- the buttons in the bar (a button dragged on its own has left it)
+  for _, entry in ipairs(shown) do
     local button = buttons[entry.index]
     button:ClearAllPoints()
-    if column then
-      button:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -(place - 1) * (C.SIZE + COLUMN_GAP))
+    local spot = apart and type(entry.message.place) == "table" and entry.message.place
+    if spot then
+      button:SetPoint("CENTER", UIParent, "CENTER", tonumber(spot[1]) or 0, tonumber(spot[2]) or 0)
     else
-      button:SetPoint("TOPLEFT", holder, "TOPLEFT", (place - 1) * (C.SIZE + GAP), 0)
+      count = count + 1
+      if column then
+        button:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -(count - 1) * (C.SIZE + COLUMN_GAP))
+      else
+        button:SetPoint("TOPLEFT", holder, "TOPLEFT", (count - 1) * (C.SIZE + GAP), 0)
+      end
     end
     local own
     if placeholder then
@@ -1361,7 +1406,7 @@ function C.Refresh()
       due[#due + 1] = entry
     end
   end
-  local count = #shown
+  count = math.max(count, 1)
   if column then
     holder:SetSize(C.SIZE, count * (C.SIZE + COLUMN_GAP) - COLUMN_GAP)
   else

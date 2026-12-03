@@ -194,6 +194,7 @@ Home shows a card for each feature with what it is doing right now; click a card
   `<Tailoring>` becomes your Tailoring link), each with its own time in seconds and its own icon (the profession it
   links until you pick one). While you are in a city each message has its own button that lights up when it is
   due; one click posts it (also before then: the countdown only keeps track), and a key posts the one due first.
+  The buttons move together, or each on its own.
   Each message is written in a box of several lines and can be folded away. It can also watch Trade chat for
   buyers asking for something you make, and list them with a Whisper button that only fills the chat box. Also its
   own addon, Tylesser - Trade Crier.

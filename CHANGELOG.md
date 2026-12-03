@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.27.0
+
+- Trade Crier: new option **Move each button on its own**: drag one message's button anywhere without moving the others. Buttons you never drag stay together in the bar; "Put the buttons back" brings them all home.
+
 ## 1.26.0
 
 - Unit frames: while you cast, the end of your player frame's mana bar darkens by what the spell will cost, with a light line where your mana will be once it lands (as on Personal bars).
