@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.29.0
+
+- Buffs: ready check report (what you're missing or what runs out soon), your group's flasks and food (`/codex buffs group`), a restock panel at vendors, and export / import of your tracked list (shared with Buff Tracker).
+- Trade Crier: quiet while you are queued for a group, in a group inside an instance or away (three options, on by default; a click still posts), and posts and whispers counted per message (on its row and its button's tooltip, right-click resets).
+- **Smaller raid frames in big groups** (Unit frames > Raid, off by default): the game's raid frames shrink to the size you pick (70-95 %) while your group is bigger than 10-30 players, or in battlegrounds. Out of combat only; the top-left corner stays put, and Edit Mode shows them at their own size.
+- **Repair warning** (Trade > Merchants, on): entering a dungeon or raid with gear under 30 % durability (20-50 %) names the worst item in chat and flashes the info bar's durability slot, once per entry.
+- **Tidy the quest log** (Quests > Quest log, on): Abandon grey quests and Share quests buttons at the bottom of the quest list; both list the quests and ask first, never in a fight.
+- **Drop sources in tooltips** (Tooltips > Extra lines, on; needs Tylesser - Data): item tooltips show the three likeliest creatures, chests or fishing spots that drop the item, with the chance players saw.
+- Tylesser settings window: each addon's row in the list shows only its icon (hover it for the name); sub-pages keep their names.
+
 ## 1.28.0
 
 - Buffs: **items from your bags** in the list of buffs to add: pick an elixir, flask, scroll or other usable item and its buff is tracked with the item attached, so a click on the icon uses it. Food, bandages and weapon oils aren't offered (weapon oils have their own weapon enchant entries).

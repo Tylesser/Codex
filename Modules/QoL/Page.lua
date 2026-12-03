@@ -352,6 +352,10 @@ Q.SECTIONS = {
   mapExtras = { area = "map", order = 40, title = L["Dungeons and town services on the map"], folded = true },
   skullMark = { area = "units", order = 70, title = L["Skull mark"] },
   lfgWhisper = { area = "chat", order = 50, title = L["Whisper group leaders"] },
+  raidScale = { area = "units", order = 31, title = L["Smaller raid frames in big groups"] },
+  repairWarn = { area = "trade", order = 34, title = L["Repair warning"] },
+  questTidy = { area = "quests", order = 42, title = L["Tidy the quest log"] },
+  dropTooltips = { area = "tooltips", order = 35, title = L["Drop sources in tooltips"] },
 }
 
 local function ModuleOff()

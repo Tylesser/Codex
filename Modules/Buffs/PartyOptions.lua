@@ -424,6 +424,13 @@ function ns.BuildPartyTab(tab)
   local reagentHelp = ns.HelpText(panel, L["A chat message each time a reagent of your group buffs goes down to this many or fewer. The button tooltips show the count in orange."], LEFT_WIDTH)
   reagentHelp:SetPoint("TOPLEFT", reagentLabel, "BOTTOMLEFT", 0, -6)
 
+  -- who in the group has a flask or elixir and a food buff (Group.lua, Panels.lua)
+  local groupButton = UI.Button(panel, 180, 22, L["Group consumables"])
+  groupButton:SetPoint("TOPLEFT", reagentHelp, "BOTTOMLEFT", 0, -14)
+  groupButton:SetScript("OnClick", function()
+    ns.ToggleGroupPanel()
+  end)
+
   blessingTitle = ns.SectionHeading(panel, L["Blessings by class"], RIGHT_WIDTH)
   blessingTitle:SetPoint("TOPLEFT", panel, "TOPLEFT", RIGHT_X, HEADING_Y)
 

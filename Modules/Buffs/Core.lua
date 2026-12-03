@@ -19,6 +19,8 @@ ns.defaults = {
   clickToCast = true,
   warnUnwanted = false, -- warn when a buff is on where its rules say no (Conditions.lua ns.Unwanted)
   iconShape = "square",
+  readyCheck = true, -- name what is missing at a ready check (Group.lua)
+  restock = true, -- the restock panel beside the merchant window (Restock.lua)
 }
 
 -- Icon shapes, in the order the options button cycles through them.

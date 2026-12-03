@@ -1545,6 +1545,48 @@ function I.Frames()
   return frames
 end
 
+-- Flashes every shown slot that shows the data text `id` for `seconds` (the repair warning at a dungeon door,
+-- Modules/QoL/RepairWarn.lua): a band in the theme's "bad" colour over the slot, pulsing, on a frame of its own
+-- (the slot's scripts stay as they are). Returns how many slots flash.
+local function FlashSlot(slot, seconds)
+  local flash = slot.codexFlash
+  if not flash then
+    flash = CreateFrame("Frame", nil, slot)
+    flash:SetAllPoints(slot)
+    flash.band = flash:CreateTexture(nil, "OVERLAY")
+    flash.band:SetAllPoints(flash)
+    UI.SetColor(flash.band, Theme().bad or { 0.9, 0.3, 0.3 }, 0.45)
+    flash:SetScript("OnUpdate", function(self, elapsed)
+      self.left = (self.left or 0) - (elapsed or 0)
+      if self.left <= 0 then
+        self:Hide()
+        return
+      end
+      self.clock = (self.clock or 0) + (elapsed or 0)
+      self:SetAlpha(0.35 + 0.65 * (0.5 + 0.5 * math.cos(self.clock * math.pi * 2)))
+    end)
+    slot.codexFlash = flash
+  end
+  flash.left, flash.clock = seconds or 8, 0
+  flash:SetAlpha(1)
+  flash:Show()
+end
+
+function I.FlashText(id, seconds)
+  if not I.running then
+    return 0
+  end
+  local count = 0
+  for _, info in ipairs(I.SLOTS) do
+    local slot, frame = I.slots[info.key], frames[info.bar]
+    if slot and frame and frame:IsShown() and slot.shownState and I.DB().slots[info.key] == id then
+      FlashSlot(slot, seconds)
+      count = count + 1
+    end
+  end
+  return count
+end
+
 function I.Enable()
   I.DB()
   I.running = true

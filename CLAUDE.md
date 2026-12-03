@@ -783,6 +783,22 @@ Rings page's OnHide; preview;
   `codex_roles`.
 - `Modules/Buffs` role condition (2026-11-26): see BuffTracker/CLAUDE.md (Conditions.lua is the same file); the
   Codex window's `ROLES_HEIGHT` is 90.
+- 2026-12-03 QoL toggles (the user's "do all"; test `codex_qol_more_test.lua`; the QoL toggle count is 23):
+  - **RaidScale.lua** (`raidScale`, off, Unit frames > Raid): scales CompactRaidFrameContainer with
+    `SetScaleBase` / `SetPointBase` only (Edit Mode's SetScale/SetPoint overrides run its anchor bookkeeping).
+    Offsets x base/target keep the top-left corner. Post hooks on the frame's SetScale (Blizzard's scale becomes
+    the base) and ApplySystemAnchor (saved place re-read). Game size while Edit Mode is open (EventRegistry).
+    Out of combat only. Nothing hooked while off. Untested in game.
+  - **RepairWarn.lua** (`repairWarn`, `repairWarnAt`, Trade > Merchants): party/raid entry keyed by
+    GetInstanceInfo's instance ID; `ns.infobar.FlashText(id, s)` (Bar.lua) flashes slots showing a data text.
+  - **QuestTidy.lua** (`questTidy`, Quests > Quest log): strip `CodexQuestTidy` as a child of QuestScrollFrame;
+    grey = C_PlayerInfo.GetContentDifficultyQuestForPlayer Trivial; abandon as QuestMapQuestOptions_AbandonQuest
+    + ABANDON_QUEST OnAccept, one per 0.3 s; share = QuestLogPushQuest(log index), one per 1.5 s; our own confirm
+    window (`CodexQuestTidyConfirm`), never a StaticPopup (taint). Whether timers (not clicks) may abandon or
+    share several is untested in game.
+  - **Drops.lua** (`dropTooltips`, `dropTooltipsMin`, Tooltips > Extra lines): TylesserData.Drops, cached per
+    item per session; the item post call only while on and with Tylesser - Data installed; loaded on the first
+    tooltip out of combat.
 - `Modules/Buffs/Items.lua` (2026-12-03): Buff Tracker's file byte for byte (bag items in the picker, item rules,
   zones; see BuffTracker/CLAUDE.md); Module.lua's Enable makes `ns.itemFrame` for `ns.ITEM_EVENTS`; the window's
   `ZONES_HEIGHT` is 110; `codex_buffs_test` checks the copy.
@@ -835,7 +851,7 @@ Rings page's OnHide; preview;
     standalone, only its `Look` table differs); Core.lua is the standalone's Core with `ns` -> `V`.
     `Locales/VendorSearch.lua` (the retired "Unknown recipes" texts were removed from Ports.lua).
   - `Modules/Buffs/Share.lua` / `NextBuff.lua`: byte-identical with Buff Tracker's (each detects Codex; notes in
-    `BuffTracker/CLAUDE.md`); the next-buff key is an override binding like the Crier's post key. Page height 488,
+    `BuffTracker/CLAUDE.md`); the next-buff key is an override binding like the Crier's post key. Page height 544 (488 before 2026-12-03),
     party section 820. `Locales/Blessings.lua`.
   - Proc glow ending warning: `P.Endings` (end-time rules), `P.HookRefresh` (hooks the cooldown manager item's
     `OnUnitAuraUpdatedEvent`), a `duration` field on each buff list entry; detail in the comment above

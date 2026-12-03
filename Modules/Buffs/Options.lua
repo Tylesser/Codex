@@ -13,11 +13,12 @@ local TRACKED_ROW_HEIGHT = 50 -- two lines: name and "when" on top, item and ale
 local LEFT_WIDTH = 300
 local RIGHT_X = 330
 local RIGHT_WIDTH = 300
-local LIST_TOP = -148
-local SHIFT = 28 -- the row of the next buff key (NextBuff.lua) above the lists
+local EXTRA = 56 -- two rows: ready check / restock checks, export / import buttons (Group.lua, Restock.lua, ListShare.lua)
+local LIST_TOP = -148 - EXTRA
+local SHIFT = 28 + EXTRA -- the row of the next buff key (NextBuff.lua) and the two above the lists
 
 local panel, lockCheck, clickCheck, shapeButton, sizeText, searchBox, searchHint, status, presetButton
-local trackedList, pickerList, trackedEmpty, pickerEmpty, keyButton
+local trackedList, pickerList, trackedEmpty, pickerEmpty, keyButton, readyCheck, restockCheck
 local spellbook = {}
 
 -- Shared helpers for the three tabs ---------------------------------------------------------------
@@ -304,6 +305,8 @@ local function RefreshMain()
   presetButton:SetShown(preset ~= nil)
   presetButton:SetEnabled(preset ~= nil and #preset > 0)
   keyButton:SetText(ns.NextKeyText(keyButton))
+  readyCheck:SetChecked(ns.db.readyCheck)
+  restockCheck:SetChecked(ns.db.restock)
   RefreshTracked()
   RefreshPicker()
 end
@@ -389,6 +392,46 @@ local function BuildTrackedTab(tab)
   keyLabel:SetPoint("RIGHT", keyButton, "LEFT", -8, 0)
   keyLabel:SetJustifyH("LEFT")
   keyLabel:SetText(L["Key: next missing buff"]) -- (bound to the room before the button: longer in some languages)
+
+  -- ready checks and the restock panel at merchants (Group.lua, Restock.lua)
+  readyCheck = ns.TightCheck(UI.Check(tab, L["Report at ready checks"]))
+  readyCheck:SetPoint("TOPLEFT", 0, -88)
+  readyCheck:SetScript("OnClick", function(self)
+    ns.db.readyCheck = self:GetChecked() and true or false
+  end)
+  readyCheck:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L["Report at ready checks"])
+    GameTooltip:AddLine(L["When a ready check starts, chat names the tracked buffs you're missing here and the ones that end within 5 minutes."], 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  readyCheck:SetScript("OnLeave", Hide)
+  restockCheck = ns.TightCheck(UI.Check(tab, L["Restock panel at vendors"]))
+  restockCheck:SetPoint("TOPLEFT", RIGHT_X, -88)
+  restockCheck:SetScript("OnClick", function(self)
+    ns.db.restock = self:GetChecked() and true or false
+    ns.RestockEvent(ns.merchantOpen and "MERCHANT_SHOW" or "MERCHANT_CLOSED") -- (a vendor open now: shown or hidden at once)
+  end)
+  restockCheck:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L["Restock panel at vendors"])
+    GameTooltip:AddLine(L["Beside a vendor that sells your reagents or the items your tracked buffs use: how many you have, and a button that buys up to your target."], 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  restockCheck:SetScript("OnLeave", Hide)
+  -- the tracked list as text, for another character (ListShare.lua)
+  local exportButton = UI.Button(tab, 140, 22, L["Export list"])
+  exportButton:SetPoint("TOPLEFT", 0, -116)
+  exportButton:SetScript("OnClick", function()
+    ns.OpenListShare("export")
+  end)
+  local importButton = UI.Button(tab, LEFT_WIDTH - 146, 22, L["Import list"])
+  importButton:SetPoint("TOPLEFT", 146, -116)
+  importButton:SetScript("OnClick", function()
+    ns.OpenListShare("import")
+  end)
+  local shareHelp = ns.HelpText(tab, L["Share your tracked list with another character or player as a line of text."], RIGHT_WIDTH)
+  shareHelp:SetPoint("LEFT", tab, "TOPLEFT", RIGHT_X, -127)
 
   local trackedTitle = ns.SectionHeading(tab, L["Tracked buffs"], LEFT_WIDTH)
   trackedTitle:SetPoint("TOPLEFT", 0, -74 - SHIFT)

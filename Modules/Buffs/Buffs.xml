@@ -7,6 +7,10 @@
   <Script file="Dispel.lua"/>
   <Script file="Share.lua"/>
   <Script file="NextBuff.lua"/>
+  <Script file="Group.lua"/>
+  <Script file="Restock.lua"/>
+  <Script file="ListShare.lua"/>
+  <Script file="Panels.lua"/>
   <Script file="Options.lua"/>
   <Script file="ConditionsOptions.lua"/>
   <Script file="PartyOptions.lua"/>

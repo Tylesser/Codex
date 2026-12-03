@@ -93,6 +93,17 @@ T.Translations("deDE", {
   ["Whisper##button"] = "Flüstern",
   ["Trade Crier can watch Trade chat for players asking for something you make: a link to an item your recipes make, your profession, an item's name or one of your keywords, with a request word. You get a chat line, a sound if you like, and a list with a Whisper button. Nothing is ever sent for you."] = "Trade Crier kann den Handelschat nach Spielern durchsuchen, die etwas suchen, das du herstellst: einen Link zu einem Gegenstand aus deinen Rezepten, deinen Beruf, den Namen eines Gegenstands oder eines deiner Stichwörter, zusammen mit einem Suchwort. Du bekommst eine Chatzeile, auf Wunsch einen Ton und eine Liste mit einem Flüstern-Knopf. Es wird nie etwas für dich gesendet.",
   ["Show the requests"] = "Anfragen zeigen",
+  ["Quiet while queued for a group"] = "Still, solange du in der Warteschlange für eine Gruppe bist",
+  ["Quiet in a group inside an instance"] = "Still in einer Gruppe in einer Instanz",
+  ["Quiet while away (AFK)"] = "Still, solange du abwesend (AFK) bist",
+  ["Quiet: you are queued or listed in the group finder."] = "Still: Du bist in einer Warteschlange oder in der Gruppensuche eingetragen.",
+  ["Quiet: you are in a group inside an instance."] = "Still: Du bist in einer Gruppe in einer Instanz.",
+  ["Quiet: you are away (AFK)."] = "Still: Du bist abwesend (AFK).",
+  ["No glow, sound or chat line until then; a click still posts."] = "Bis dahin kein Leuchten, kein Ton und keine Chatzeile; ein Klick postet trotzdem.",
+  ["Quiet##crier"] = "Still",
+  ["Posts: %d · whispers: %d"] = "Posts: %d · Flüstern: %d",
+  ["Its posts, and the players who whispered you within 5 minutes after one of them."] = "Ihre Posts und die Spieler, die dir innerhalb von 5 Minuten nach einem davon geflüstert haben.",
+  ["Right-click: reset the counts"] = "Rechtsklick: Zähler zurücksetzen",
 })
 
 T.Translations("frFR", {
@@ -184,6 +195,17 @@ T.Translations("frFR", {
   ["Whisper##button"] = "Chuchoter",
   ["Trade Crier can watch Trade chat for players asking for something you make: a link to an item your recipes make, your profession, an item's name or one of your keywords, with a request word. You get a chat line, a sound if you like, and a list with a Whisper button. Nothing is ever sent for you."] = "Trade Crier peut surveiller le canal Commerce et repérer les joueurs qui cherchent quelque chose que vous fabriquez : un lien vers un objet de vos recettes, votre métier, le nom d'un objet ou un de vos mots-clés, avec un mot de demande. Vous recevez une ligne dans la discussion, un son si vous le souhaitez, et une liste avec un bouton Chuchoter. Rien n'est jamais envoyé à votre place.",
   ["Show the requests"] = "Voir les demandes",
+  ["Quiet while queued for a group"] = "Silencieux en file d'attente pour un groupe",
+  ["Quiet in a group inside an instance"] = "Silencieux en groupe dans une instance",
+  ["Quiet while away (AFK)"] = "Silencieux quand vous êtes absent (AFK)",
+  ["Quiet: you are queued or listed in the group finder."] = "Silencieux : vous êtes en file d'attente ou inscrit dans la recherche de groupe.",
+  ["Quiet: you are in a group inside an instance."] = "Silencieux : vous êtes en groupe dans une instance.",
+  ["Quiet: you are away (AFK)."] = "Silencieux : vous êtes absent (AFK).",
+  ["No glow, sound or chat line until then; a click still posts."] = "D'ici là, ni lueur, ni son, ni ligne de discussion ; un clic publie quand même.",
+  ["Quiet##crier"] = "Silence",
+  ["Posts: %d · whispers: %d"] = "Publications : %d · chuchotements : %d",
+  ["Its posts, and the players who whispered you within 5 minutes after one of them."] = "Ses publications, et les joueurs qui vous ont chuchoté dans les 5 minutes après l'une d'elles.",
+  ["Right-click: reset the counts"] = "Clic droit : remettre les compteurs à zéro",
 })
 
 T.Translations("esES", {
@@ -275,6 +297,17 @@ T.Translations("esES", {
   ["Whisper##button"] = "Susurrar",
   ["Trade Crier can watch Trade chat for players asking for something you make: a link to an item your recipes make, your profession, an item's name or one of your keywords, with a request word. You get a chat line, a sound if you like, and a list with a Whisper button. Nothing is ever sent for you."] = "Trade Crier puede vigilar el chat de Comercio en busca de jugadores que piden algo que fabricas: un enlace a un objeto de tus recetas, tu profesión, el nombre de un objeto o una de tus palabras clave, junto con una palabra de petición. Recibes una línea en el chat, un sonido si quieres y una lista con un botón Susurrar. Nunca se envía nada por ti.",
   ["Show the requests"] = "Ver las peticiones",
+  ["Quiet while queued for a group"] = "Silencio en cola para un grupo",
+  ["Quiet in a group inside an instance"] = "Silencio en grupo dentro de una instancia",
+  ["Quiet while away (AFK)"] = "Silencio mientras estás ausente (AFK)",
+  ["Quiet: you are queued or listed in the group finder."] = "Silencio: estás en cola o apuntado en el buscador de grupos.",
+  ["Quiet: you are in a group inside an instance."] = "Silencio: estás en un grupo dentro de una instancia.",
+  ["Quiet: you are away (AFK)."] = "Silencio: estás ausente (AFK).",
+  ["No glow, sound or chat line until then; a click still posts."] = "Hasta entonces, sin brillo, sonido ni línea de chat; un clic publica igualmente.",
+  ["Quiet##crier"] = "Silencio",
+  ["Posts: %d · whispers: %d"] = "Publicaciones: %d · susurros: %d",
+  ["Its posts, and the players who whispered you within 5 minutes after one of them."] = "Sus publicaciones y los jugadores que te susurraron en los 5 minutos siguientes a una de ellas.",
+  ["Right-click: reset the counts"] = "Clic derecho: poner los contadores a cero",
 })
 
 T.Translations("ruRU", {
@@ -366,6 +399,17 @@ T.Translations("ruRU", {
   ["Whisper##button"] = "Шепнуть",
   ["Trade Crier can watch Trade chat for players asking for something you make: a link to an item your recipes make, your profession, an item's name or one of your keywords, with a request word. You get a chat line, a sound if you like, and a list with a Whisper button. Nothing is ever sent for you."] = "Trade Crier может следить за каналом «Торговля» и находить игроков, которым нужно то, что вы создаёте: ссылка на предмет из ваших рецептов, ваша профессия, название предмета или одно из ваших ключевых слов вместе со словом запроса. Вы получите строку в чате, звук по желанию и список с кнопкой «Шепнуть». Ничего не отправляется за вас.",
   ["Show the requests"] = "Показать запросы",
+  ["Quiet while queued for a group"] = "Тихо, пока вы в очереди в группу",
+  ["Quiet in a group inside an instance"] = "Тихо в группе в подземелье или рейде",
+  ["Quiet while away (AFK)"] = "Тихо, пока вы отошли (AFK)",
+  ["Quiet: you are queued or listed in the group finder."] = "Тихо: вы в очереди или в списке поиска группы.",
+  ["Quiet: you are in a group inside an instance."] = "Тихо: вы в группе в подземелье или рейде.",
+  ["Quiet: you are away (AFK)."] = "Тихо: вы отошли (AFK).",
+  ["No glow, sound or chat line until then; a click still posts."] = "До тех пор без подсветки, звука и строки в чате; щелчок всё равно отправляет.",
+  ["Quiet##crier"] = "Тихо",
+  ["Posts: %d · whispers: %d"] = "Отправок: %d · шёпотов: %d",
+  ["Its posts, and the players who whispered you within 5 minutes after one of them."] = "Его отправки и игроки, которые шепнули вам в течение 5 минут после одной из них.",
+  ["Right-click: reset the counts"] = "Правый щелчок: сбросить счётчики",
 })
 
 T.Translations("ptBR", {
@@ -457,4 +501,15 @@ T.Translations("ptBR", {
   ["Whisper##button"] = "Sussurrar",
   ["Trade Crier can watch Trade chat for players asking for something you make: a link to an item your recipes make, your profession, an item's name or one of your keywords, with a request word. You get a chat line, a sound if you like, and a list with a Whisper button. Nothing is ever sent for you."] = "O Trade Crier pode vigiar o chat de Comércio em busca de jogadores pedindo algo que você fabrica: um link para um item das suas receitas, sua profissão, o nome de um item ou uma das suas palavras-chave, junto com uma palavra de pedido. Você recebe uma linha no chat, um som se quiser e uma lista com um botão Sussurrar. Nada é enviado por você.",
   ["Show the requests"] = "Ver os pedidos",
+  ["Quiet while queued for a group"] = "Silêncio na fila para um grupo",
+  ["Quiet in a group inside an instance"] = "Silêncio em grupo dentro de uma instância",
+  ["Quiet while away (AFK)"] = "Silêncio enquanto ausente (AFK)",
+  ["Quiet: you are queued or listed in the group finder."] = "Silêncio: você está na fila ou listado no localizador de grupos.",
+  ["Quiet: you are in a group inside an instance."] = "Silêncio: você está em um grupo dentro de uma instância.",
+  ["Quiet: you are away (AFK)."] = "Silêncio: você está ausente (AFK).",
+  ["No glow, sound or chat line until then; a click still posts."] = "Até lá, sem brilho, som nem linha no chat; um clique posta mesmo assim.",
+  ["Quiet##crier"] = "Silêncio",
+  ["Posts: %d · whispers: %d"] = "Postagens: %d · sussurros: %d",
+  ["Its posts, and the players who whispered you within 5 minutes after one of them."] = "As postagens dela e os jogadores que sussurraram para você até 5 minutos depois de uma delas.",
+  ["Right-click: reset the counts"] = "Clique direito: zerar as contagens",
 })

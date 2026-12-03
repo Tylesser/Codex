@@ -926,6 +926,7 @@ local function GroupUnits()
   end
   return PARTY_UNITS, false
 end
+ns.GroupUnits = GroupUnits -- (the group's consumables, Group.lua)
 
 local function ShowTooltip(self)
   if self.res then

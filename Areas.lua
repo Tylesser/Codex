@@ -77,7 +77,7 @@ ns.AREA_TABS = {
   },
   units = {
     { "Player and target", { "part-unitframes" }, L["Player and target"] }, { "Party", { "part-partyframes" }, L["Party"] },
-    { "Raid", { "part-raidframes" }, L["Raid"] }, { "Nameplates", { "part-nameplates" }, L["Nameplates"] },
+    { "Raid", { "part-raidframes", "qol-raidScale" }, L["Raid"] }, { "Nameplates", { "part-nameplates" }, L["Nameplates"] },
     { "Personal bars", { "resource" }, L["Personal bars"] }, { "Skull mark", { "qol-skullMark" }, L["Skull mark"] },
   },
   auras = {
@@ -92,7 +92,7 @@ ns.AREA_TABS = {
   quests = {
     { "Quest windows", { "dialogue", "questkeys" }, L["Quest windows"] },
     { "Tracker", { "questtracker", "part-tracker", "qol-trackerSort" }, L["Tracker"] },
-    { "Quest log", { "part-questlog" }, L["Quest log"] },
+    { "Quest log", { "part-questlog", "qol-questTidy" }, L["Quest log"] },
   },
   map = {
     { "Minimap", { "part-minimap", "qol-addonButtons" }, L["Minimap"] },
@@ -105,12 +105,12 @@ ns.AREA_TABS = {
   },
   tooltips = {
     { "Look", { "part-tooltips" }, L["Look"] },
-    { "Extra lines", { "qol-questTooltips", "qol-gatherTooltips", "tooltipextras" }, L["Extra lines"] },
+    { "Extra lines", { "qol-questTooltips", "qol-gatherTooltips", "qol-dropTooltips", "tooltipextras" }, L["Extra lines"] },
   },
   trade = {
     { "Auction house", { "auction", "auction-lists", "auction-prices" }, L["Auction house"] },
     { "Professions", { "professions" }, L["Professions"] },
-    { "Commerce Authority", { "commerce" } }, { "Merchants", { "vendor", "vendorsearch" }, L["Merchants"] },
+    { "Commerce Authority", { "commerce" } }, { "Merchants", { "vendor", "vendorsearch", "qol-repairWarn" }, L["Merchants"] },
     { "Trainers", { "qol-trainerAll" }, L["Trainers"] },
   },
   general = {

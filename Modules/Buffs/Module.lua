@@ -121,6 +121,15 @@ local function Enable()
     ns.ItemEvent(event, ...)
   end)
   ns.itemFrame = itemFrame
+  -- ready checks and the restock panel at merchants (Group.lua, Restock.lua: the same files as Buff Tracker's)
+  local groupFrame = CreateFrame("Frame")
+  for _, event in ipairs(ns.GROUP_EVENTS) do
+    pcall(groupFrame.RegisterEvent, groupFrame, event)
+  end
+  groupFrame:SetScript("OnEvent", function(_, event)
+    ns.GroupEvent(event)
+  end)
+  ns.groupFrame = groupFrame
 end
 
 local function PrintList()
@@ -194,6 +203,14 @@ function ns.Slash(msg)
     end
   elseif command == "party" then
     ns.OpenPartyOptions()
+  elseif command == "group" then
+    ns.ToggleGroupPanel()
+  elseif command == "ready" then
+    ns.ReadyCheck(true)
+  elseif command == "export" then
+    ns.OpenListShare("export")
+  elseif command == "import" then
+    ns.OpenListShare("import")
   elseif command == "dispel" or command == "dispels" then
     ns.OpenDispelOptions()
   elseif command == "debug" then
@@ -215,6 +232,9 @@ function ns.Slash(msg)
     print("  /codex buffs basics: " .. L["track the basic buffs of your class"])
     print("  " .. L["%s <buff> = <item>: the item a click on that icon uses"]:format("/codex buffs item"))
     print("  /codex buffs lock, /codex buffs unlock, /codex buffs reset (" .. L["put the icons back in place"] .. ")")
+    print("  /codex buffs group: " .. L["your group's flasks, elixirs and food"])
+    print("  /codex buffs ready: " .. L["what a ready check would name now"])
+    print("  /codex buffs export, /codex buffs import: " .. L["share your tracked list as text"])
     print("  /codex buffs debug: " .. L["show what the party buttons see"])
     print("  /codex buffs feedback: " .. L["report a bug or suggest an idea"])
   end
@@ -242,7 +262,7 @@ codex.RegisterModule({
   id = "buffs",
   name = L["Buffs"],
   -- its section in the Codex window (Areas.lua)
-  area = "auras", sectionOrder = 10, sectionTitle = L["Buff tracker"], pageHeight = function() return ns.db and 488 or nil end, -- the off text is short
+  area = "auras", sectionOrder = 10, sectionTitle = L["Buff tracker"], pageHeight = function() return ns.db and 544 or nil end, -- the off text is short
   icon = "Interface\\Icons\\Spell_Holy_WordFortitude",
   desc = L["A row of the buffs you choose, and click-to-buff and dispel buttons by your party frames."],
   standalone = "BuffTracker",

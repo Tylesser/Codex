@@ -42,7 +42,9 @@ Home shows a card for each feature with what it is doing right now; click a card
   next missing buff. Usable items from your bags can be added too, and some come with rules of their own: Arcane
   Censer in dungeons, Argent Dawn Commission and other gear against the Scourge in the Plaguelands and their
   dungeons (worn elsewhere, a click puts your old trinket back), the Natural flasks in Mount Hyjal, zone foods,
-  Seal of the Dawn in Naxxramas, battleground supplies in their battleground. Formerly the Buff Tracker addon.
+  Seal of the Dawn in Naxxramas, battleground supplies in their battleground. At a ready check it names what you're
+  missing; `/codex buffs group` lists your group's flasks and food; a panel at vendors restocks reagents and
+  supplies; your tracked list exports and imports as a line of text (shared with Buff Tracker). Formerly the Buff Tracker addon.
 - **Auction House**: scans the auction house and keeps a price history (up to a year: each day's lowest and highest
   price and how many were up), shows prices, the week's average and the trend in item tooltips, and shops from your
   own lists. Click an item on the Auction prices page, or type `/codex history <item>`, for its price chart. "Below vendor" in the panel beside the auction house lists items on sale for less than a vendor pays, with a Buy button (one click, one purchase). No other auction addon needed. "From Auctionator" copies Auctionator's saved
@@ -167,6 +169,14 @@ Home shows a card for each feature with what it is doing right now; click a card
   (by default the tank, in a party or raid); the game doesn't let addons mark by themselves, so press the key as
   you pull. Whisper group leaders (Chat > Whisper group leaders): write a message once, and each group in the
   Looking For Group window gets a Whisper button that sends it to the group's leader in one click. `/codex qol`.
+- **Smaller raid frames in big groups** (off until you switch it on): shrinks the game's raid frames in battlegrounds
+  and big raids, and puts them back when the group is small again (Unit frames > Raid).
+- **Repair warning**: tells you at the dungeon or raid door when a piece of gear is almost broken, and flashes the
+  info bar's durability.
+- **Tidy the quest log**: abandon every grey quest, or share all your quests with your group, in one click (it
+  lists them and asks first).
+- **Drop sources**: item tooltips say which creatures, chests or fishing waters drop the item, from what players
+  recorded with Tylesser - Collector (needs Tylesser - Data).
 - **Highlights** (off until you switch it on): a pulsing ring and the name on the herb, ore, chest or fishing pool
   you are next to (green, orange, gold, blue), a "!" on quest objects and quest mobs, and glowing quest items in
   your bags. Sets the game's interact-target options while on and gives yours back when off. If NodeSight is
@@ -199,8 +209,9 @@ Home shows a card for each feature with what it is doing right now; click a card
   due; one click posts it (also before then: the countdown only keeps track), and a key posts the one due first.
   The buttons move together, or each on its own.
   Each message is written in a box of several lines and can be folded away. It can also watch Trade chat for
-  buyers asking for something you make, and list them with a Whisper button that only fills the chat box. Also its
-  own addon, Tylesser - Trade Crier.
+  buyers asking for something you make, and list them with a Whisper button that only fills the chat box. It stays
+  quiet while you are queued, in a group in an instance or away, and counts posts and whispers per message. Also
+  its own addon, Tylesser - Trade Crier.
 
 - **Rings** (off until you switch it on): hold a key and a ring of spells, items, macros, mounts or raid markers opens
   around your mouse; point at one and let go to use it, or click it. Works in combat. Ready-made rings for mounts,

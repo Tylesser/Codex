@@ -32,6 +32,10 @@ C.DEFAULTS = {
   locked = false, -- the buttons can't be dragged
   column = false, -- the buttons above each other (else side by side)
   apart = false, -- each button is dragged on its own (else the bar moves as one; 2026-12-03)
+  -- quiet when busy (2026-12-03): no glow, sound or chat line while ... (a click still posts)
+  quietQueued = true, -- queued or listed in the group finder (or a battleground queue)
+  quietGroup = true, -- in a group inside an instance
+  quietAfk = true, -- away (AFK)
   scale = 1,
   -- key = "F9", pos = { point, x, y }
 }
@@ -39,7 +43,9 @@ C.CHAR_DEFAULTS = {
   paused = false,
   -- messages = { { text, every = seconds, off = true or nil, icon = path or nil (automatic), last = time(),
   --   city = area ID or zone name or nil (any city), channel = C.CHANNELS key or nil (the one picked for all),
-  --   hours = { from, to } or nil (any time), place = { x, y } or nil (its button's own place, settings.apart) },
+  --   hours = { from, to } or nil (any time), place = { x, y } or nil (its button's own place, settings.apart),
+  --   posts = n, whispers = n (C.Stats: its posts, and the players who whispered within C.WHISPER_WINDOW after
+  --   one; nil = 0) },
   --   ... }
   -- lastPost = time() (any message)
 }
@@ -141,6 +147,7 @@ function C.RemoveMessage(index)
   if #list == 1 then
     list[1].text = ""
     list[1].last = nil
+    list[1].posts, list[1].whispers = nil, nil
   else
     table.remove(list, index)
   end
@@ -606,6 +613,189 @@ function C.State()
   return "due"
 end
 
+-- Quiet when busy (2026-12-03, the user's request) ---------------------------------------------------------
+-- While you are queued for a group, in a group inside an instance or away, a due post doesn't glow, play its sound
+-- or say its chat line (each its own check, on by default); the button stays and a click still posts. What was
+-- held comes once you are free again (Notify marks a round only when it ran). Sources as Forever's own queue eye
+-- (Blizzard_QueueStatusFrame, loaded on Forever with Camelot's overrides): GetLFGMode per category,
+-- C_LFGList.HasActiveEntryInfo (your listing in the Vanilla-style group finder), C_LFGList.GetApplications +
+-- GetApplicationInfo ("applied"), GetBattlefieldStatus ("queued" / "confirm"); IsInInstance + IsInGroup;
+-- UnitIsAFK("player") (SecretInChatMessagingLockdown). An answer we may not read counts as "not busy".
+
+local function Readable(value)
+  return value ~= nil and (not canaccessvalue or canaccessvalue(value))
+end
+
+local function Yes(value)
+  return Readable(value) and value == true
+end
+
+-- the LFG modes that mean waiting for a group (not "lfgparty": already in it, nor "noteleport")
+C.QUEUE_MODES = { queued = true, rolecheck = true, proposal = true, suspended = true, listed = true,
+  abandonedInDungeon = true }
+
+function C.Queued()
+  if type(GetLFGMode) == "function" then
+    local categories = tonumber(Readable(NUM_LE_LFG_CATEGORYS) and NUM_LE_LFG_CATEGORYS) or 6
+    for category = 1, math.min(categories, 20) do
+      local mode = PlainText(Ask(GetLFGMode, category))
+      if mode and C.QUEUE_MODES[mode] then
+        return true
+      end
+    end
+  end
+  local list = type(C_LFGList) == "table" and C_LFGList
+  if list then
+    if Yes(Ask(list.HasActiveEntryInfo)) then
+      return true
+    end
+    local apps = Ask(list.GetApplications)
+    if Readable(apps) and type(apps) == "table" then
+      for _, id in ipairs(apps) do
+        local _, status = Ask(list.GetApplicationInfo, id)
+        if PlainText(status) == "applied" then
+          return true
+        end
+      end
+    end
+  end
+  if type(GetMaxBattlefieldID) == "function" and type(GetBattlefieldStatus) == "function" then
+    local count = Ask(GetMaxBattlefieldID)
+    for index = 1, math.min(Readable(count) and tonumber(count) or 0, 10) do
+      local status = PlainText(Ask(GetBattlefieldStatus, index))
+      if status == "queued" or status == "confirm" then
+        return true
+      end
+    end
+  end
+  return false
+end
+
+function C.InGroupInstance()
+  return Yes(Ask(IsInInstance)) and Yes(Ask(IsInGroup))
+end
+
+function C.Away()
+  return Yes(Ask(UnitIsAFK, "player"))
+end
+
+-- The options of both hosts' pages (labels read when shown).
+function C.QuietChecks()
+  return {
+    { key = "quietQueued", label = L["Quiet while queued for a group"] },
+    { key = "quietGroup", label = L["Quiet in a group inside an instance"] },
+    { key = "quietAfk", label = L["Quiet while away (AFK)"] },
+  }
+end
+
+-- Why the reminders are held now (a line for the tooltip), or nil.
+function C.Quiet()
+  local settings = C.Settings()
+  if settings.quietQueued and C.Queued() then
+    return L["Quiet: you are queued or listed in the group finder."]
+  elseif settings.quietGroup and C.InGroupInstance() then
+    return L["Quiet: you are in a group inside an instance."]
+  elseif settings.quietAfk and C.Away() then
+    return L["Quiet: you are away (AFK)."]
+  end
+end
+
+-- Stats per message (2026-12-03, the user's request) ---------------------------------------------------------
+-- message.posts counts its posts (C.Post); message.whispers the players who whispered you within C.WHISPER_WINDOW
+-- seconds after one of its posts, each once per post. A whisper counts for the message posted last before it (two
+-- messages posted close together never both count it). CHAT_MSG_WHISPER's text and sender may be secret in chat
+-- messaging lockdown (Forever's ChatInfoDocumentation): such a whisper is skipped, never compared.
+C.WHISPER_WINDOW = 300
+local heard = setmetatable({}, { __mode = "k" }) -- message -> { at = its last post, [sender] = true }
+
+function C.OnWhisper(sender)
+  sender = PlainText(sender)
+  if not sender then
+    return false
+  end
+  local now, best = Now(), nil
+  for _, message in ipairs(C.Messages()) do
+    local last = message.last
+    if type(last) == "number" and now - last >= 0 and now - last <= C.WHISPER_WINDOW
+      and (not best or last > best.last) then
+      best = message
+    end
+  end
+  if not best then
+    return false
+  end
+  local seen = heard[best]
+  if not seen or seen.at ~= best.last then
+    seen = { at = best.last }
+    heard[best] = seen
+  end
+  if seen[sender] then
+    return false
+  end
+  seen[sender] = true
+  best.whispers = (tonumber(best.whispers) or 0) + 1
+  C.Refresh()
+  return true
+end
+
+-- "Posts: 12 · whispers: 3"
+function C.StatsText(message)
+  return L["Posts: %d · whispers: %d"]:format(math.floor(tonumber(message and message.posts) or 0),
+    math.floor(tonumber(message and message.whispers) or 0))
+end
+
+function C.ResetStats(index)
+  local message = C.Messages()[index]
+  if message then
+    message.posts, message.whispers = nil, nil
+    heard[message] = nil
+    C.Refresh()
+  end
+end
+
+-- The stats of an options row (both hosts' pages): its text, a tooltip, right-click resets. `after` repaints the
+-- page; C.PaintStats sets the text.
+function C.StatsButton(parent, index, after)
+  local button = CreateFrame("Button", nil, parent)
+  button:SetSize(130, 20)
+  button.index = index
+  button:RegisterForClicks("RightButtonUp")
+  button.text = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  button.text:SetPoint("RIGHT")
+  button.text:SetPoint("LEFT")
+  button.text:SetJustifyH("RIGHT")
+  button.text:SetWordWrap(false)
+  button:SetScript("OnClick", function(self, mouse)
+    if mouse == "RightButton" then
+      C.ResetStats(self.index)
+      if after then
+        after()
+      end
+    end
+  end)
+  button:SetScript("OnEnter", function(self)
+    if not GameTooltip then
+      return
+    end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(C.StatsText(C.Messages()[self.index]))
+    GameTooltip:AddLine(L["Its posts, and the players who whispered you within 5 minutes after one of them."],
+      1, 1, 1, true)
+    GameTooltip:AddLine(L["Right-click: reset the counts"], 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+  end)
+  button:SetScript("OnLeave", function()
+    if GameTooltip then
+      GameTooltip:Hide()
+    end
+  end)
+  return button
+end
+
+function C.PaintStats(button, message)
+  button.text:SetText(C.StatsText(message))
+end
+
 function C.Clock(seconds)
   seconds = math.max(0, math.floor(seconds + 0.5))
   return ("%d:%02d"):format(math.floor(seconds / 60), seconds % 60)
@@ -718,6 +908,7 @@ function C.Post(index)
     return No(L["The game didn't send it: %s"]:format(tostring(err)))
   end
   message.last = Now()
+  message.posts = (tonumber(message.posts) or 0) + 1
   char.lastPost = message.last
   if #unknown > 0 then
     C.Say(L["Posted, but %s matched none of your professions."]:format(table.concat(unknown, ", ")))
@@ -809,6 +1000,11 @@ local function ShowTooltip(self)
   local brand = C.BRAND or "Trade Crier"
   GameTooltip:AddLine(many and L["%s: message %d"]:format(brand, self.index) or brand)
   GameTooltip:AddLine(ButtonStatus(self), 1, 1, 1, true)
+  local quiet = C.Quiet()
+  if quiet then
+    GameTooltip:AddLine(quiet, 1, 0.82, 0, true)
+    GameTooltip:AddLine(L["No glow, sound or chat line until then; a click still posts."], 1, 1, 1, true)
+  end
   local message = C.Messages()[self.index]
   for _, line in ipairs(C.ConditionLines(message)) do
     GameTooltip:AddLine(line, 1, 1, 1, true)
@@ -817,6 +1013,7 @@ local function ShowTooltip(self)
   if text ~= "" then
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(text, 0.85, 0.85, 0.85, true)
+    GameTooltip:AddLine(C.StatsText(message), 0.6, 0.6, 0.6)
   end
   GameTooltip:AddLine(" ")
   GameTooltip:AddLine(many and L["Click: post this message now"] or L["Click: post it now"],
@@ -1360,6 +1557,7 @@ function C.Refresh()
     end
   end
   local due = {}
+  local quiet = C.Quiet() -- (busy: the due buttons don't glow or call)
   local column = settings.column
   local apart = settings.apart and not placeholder
   local count = 0 -- the buttons in the bar (a button dragged on its own has left it)
@@ -1390,11 +1588,11 @@ function C.Refresh()
     button.state = own
     button.icon:SetTexture(C.MessageIcon(entry.message))
     button.icon:SetDesaturated(own == "paused" or own == "message" or own == "long")
-    button.glow:SetShown(own == "due")
+    button.glow:SetShown(own == "due" and not quiet)
     if own == "wait" then
       button.label:SetText(C.Clock(C.WaitFor(entry.message)))
     elseif own == "due" then
-      button.label:SetText(L["Post"])
+      button.label:SetText(quiet and L["Quiet##crier"] or L["Post"])
     elseif own == "paused" then
       button.label:SetText(L["Paused"])
     elseif own == "long" then
@@ -1412,7 +1610,7 @@ function C.Refresh()
   else
     holder:SetSize(count * (C.SIZE + GAP) - GAP, C.SIZE)
   end
-  if barShown and #due > 0 then
+  if barShown and #due > 0 and not quiet then
     Notify(due)
   end
   if C.OnRefresh then
@@ -1618,6 +1816,10 @@ end
 
 local EVENTS = { "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "CHANNEL_UI_UPDATE", "CHAT_MSG_CHANNEL_NOTICE",
   "SKILL_LINES_CHANGED", "PLAYER_REGEN_ENABLED" }
+-- quiet when busy: redrawn at once (names from Forever's API docs: LFGInfo, LFGListInfo, PvpInfo, PartyInfo, Unit)
+local QUIET_EVENTS = { LFG_UPDATE = true, LFG_QUEUE_STATUS_UPDATE = true, LFG_ROLE_CHECK_UPDATE = true,
+  LFG_PROPOSAL_SHOW = true, LFG_LIST_ACTIVE_ENTRY_UPDATE = true, LFG_LIST_APPLICATION_STATUS_UPDATED = true,
+  UPDATE_BATTLEFIELD_STATUS = true, GROUP_ROSTER_UPDATE = true, PLAYER_FLAGS_CHANGED = true }
 
 -- Once, at login (standalone) or when the Codex module starts.
 function C.Start()
@@ -1632,11 +1834,22 @@ function C.Start()
   for _, event in ipairs(EVENTS) do
     C.events:RegisterEvent(event)
   end
-  C.events:SetScript("OnEvent", function(_, event)
+  for event in pairs(QUIET_EVENTS) do
+    pcall(C.events.RegisterEvent, C.events, event)
+  end
+  pcall(C.events.RegisterEvent, C.events, "CHAT_MSG_WHISPER") -- (the stats)
+  C.events:SetScript("OnEvent", function(_, event, ...)
     if event == "PLAYER_REGEN_ENABLED" then
       if C.keyPending then
         C.ApplyKey()
       end
+      return
+    elseif event == "CHAT_MSG_WHISPER" then
+      local _, sender = ...
+      C.OnWhisper(sender)
+      return
+    elseif QUIET_EVENTS[event] then
+      C.Refresh()
       return
     end
     -- channels are joined a moment after the zone changes
