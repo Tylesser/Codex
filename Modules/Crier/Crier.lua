@@ -1280,6 +1280,11 @@ local function PickerPanel(name, closeOutside)
       pcall(self.UnregisterEvent, self, "GLOBAL_MOUSE_DOWN")
     end)
   end
+  -- Alt + drag a corner: bigger or smaller (2026-12-04; the host's optional C.Scalable(frame, id) = Tylesser.lua's
+  -- T.Scalable with its saved table). After the OnShow / OnHide scripts above: SetScript would drop its hooks.
+  if C.Scalable then
+    C.Scalable(panel, "crier" .. name:sub(#C.BUTTON_NAME + 1)) -- crierCityPicker, crierIconPicker, crierRequests
+  end
   return panel
 end
 C.PickerPanel = PickerPanel -- also the buyers' list (CrierWatch.lua)

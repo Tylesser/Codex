@@ -25,6 +25,11 @@ function C.Say(text)
   ns.Say(text)
 end
 
+-- Alt + drag a corner of Crier.lua's picker panels (city, icon, the buyers' list): Codex's panel sizes (Core.lua).
+function C.Scalable(frame, id)
+  return ns.Scalable(frame, id)
+end
+
 function C.Accent()
   return ns.InkTheme().accent
 end

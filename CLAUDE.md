@@ -799,6 +799,13 @@ Rings page's OnHide; preview;
   - **Drops.lua** (`dropTooltips`, `dropTooltipsMin`, Tooltips > Extra lines): TylesserData.Drops, cached per
     item per session; the item post call only while on and with Tylesser - Data installed; loaded on the first
     tooltip out of combat.
+- Panel scale (2026-12-04, Ansonia's request in #claude-dev): `ns.Scalable(frame, id, opts)` (Core.lua) = Tylesser.lua's
+  `T.Scalable` with `CodexDB.panelScale` (Profiles' SKIP_TOP). Call it where the panel is made, after its own
+  OnShow/OnHide SetScript. CodexWindow uses get/set = its Window size (`ns.SetWindowScale`, 0.7-1.4; no
+  `panelScale.window`). Panels that move from a child need an OnDragStop on the frame (`B.Scalable`, Dialogue
+  `SavePlace`). Proc picker and gallery are wired in QoL/Page.lua (shared files stay byte for byte); Crier's pickers
+  through the host's `C.Scalable`. Left out: quest tracker (secure item buttons on UIParent, own size settings),
+  CodexAuctionPanel (two-point anchor), HUD / Edit Mode parts, secure frames, menus. Test `codex_scale_test.lua`.
 - `Modules/Buffs/Items.lua` (2026-12-03): Buff Tracker's file byte for byte (bag items in the picker, item rules,
   zones; see BuffTracker/CLAUDE.md); Module.lua's Enable makes `ns.itemFrame` for `ns.ITEM_EVENTS`; the window's
   `ZONES_HEIGHT` is 110; `codex_buffs_test` checks the copy.

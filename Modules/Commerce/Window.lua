@@ -810,6 +810,8 @@ local function Create()
   window.session:SetPoint("RIGHT", -PAD, 0)
   window.session:SetWordWrap(false)
   C.SelectWindowTab(C.DB().windowTab, true)
+  -- Alt + drag a corner (Core.lua): free or docked beside the auction house, its scale stays
+  ns.Scalable(window, "commerce")
 end
 
 -- Shows a tab of the window ("writs", "crates" or "characters"; anything else = writs), saved for next time.

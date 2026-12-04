@@ -621,7 +621,7 @@ function C.ShowRequests()
       end)
       window.rows[index] = row
     end
-    window:SetScript("OnShow", C.RefreshRequests)
+    window:HookScript("OnShow", C.RefreshRequests) -- (a hook: PickerPanel's Alt + drag scaling hooks OnShow too)
   end
   window:Show()
   C.RefreshRequests()

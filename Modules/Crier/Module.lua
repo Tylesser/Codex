@@ -4,6 +4,7 @@ local L = ns.L
 -- Trade Crier: registration. The feature itself is Crier.lua (shared with the standalone TradeCrier).
 
 local C = ns.crier
+function C.Scalable(frame, id) return ns.Scalable and ns.Scalable(frame, id) or frame end -- Alt + drag (Core.lua)
 
 ns.RegisterModule({
   id = "crier",

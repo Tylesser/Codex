@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.30.0
+
+- Hold **Alt** and drag a corner of any Codex window (the Codex window, bags, bank, guild bank, price history, quest windows, Commerce Authority, buff windows, ring picker, copy chat and more) to make it bigger or smaller; the opposite corner stays where it is. The Codex window's drag is its Window size setting. Alt + right-click a corner gives it its normal size back; each window keeps its size.
+
 ## 1.29.0
 
 - Buffs: ready check report (what you're missing or what runs out soon), your group's flasks and food (`/codex buffs group`), a restock panel at vendors, and export / import of your tracked list (shared with Buff Tracker).

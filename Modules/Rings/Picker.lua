@@ -362,6 +362,7 @@ local function Build()
   tip:SetPoint("BOTTOMRIGHT", -16, 20)
   tip:SetText(L["Dragging onto a slot works too."])
   window:Hide()
+  ns.Scalable(window, "ringPicker") -- Alt + drag a corner (Core.lua)
 end
 
 -- Opens the picker for slot `index` of `ring`, beside `anchor` (the slot).

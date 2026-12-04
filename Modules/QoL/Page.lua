@@ -15,6 +15,30 @@ Q.view = view
 
 local LABEL_WIDTH = 120
 
+-- Alt + drag a corner (Core.lua ns.Scalable) of the proc glow's picker and the art gallery. ProcGlow.lua and ProcArt.lua
+-- are Proc Glow's files byte for byte, so they are wired from here: both openers return their window, made on the
+-- first call (a window already wired is left as it is).
+do
+  local P = Q.procglow
+  if P and type(P.OpenPicker) == "function" then
+    local open = P.OpenPicker
+    P.OpenPicker = function(...)
+      local frame = open(...)
+      ns.Scalable(frame, "procPicker")
+      return frame
+    end
+  end
+  local A = P and P.art
+  if A and type(A.Gallery) == "function" then
+    local gallery = A.Gallery
+    A.Gallery = function(...)
+      local frame = gallery(...)
+      ns.Scalable(frame, "procGallery")
+      return frame
+    end
+  end
+end
+
 local function Wrap(text)
   text:SetJustifyH("LEFT")
   text:SetPoint("RIGHT", 0, 0)

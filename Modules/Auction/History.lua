@@ -495,6 +495,7 @@ local function Build()
       Draw()
     end
   end)
+  ns.Scalable(window, "history") -- Alt + drag a corner (Core.lua)
 end
 
 -- Opens the window for an item (ID, link, item string, ItemKey table or database key). false when it isn't one.

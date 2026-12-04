@@ -232,6 +232,8 @@ Home shows a card for each feature with what it is doing right now; click a card
   upright beside it, or as arcs beside it; always, only in combat, or each bar only while it isn't full. With
   "Health bars in class colours" the health bar takes your class colour. While you cast, the end of the power bar
   darkens by what the spell will cost.
+- **Bigger or smaller windows**: every Codex window scales: hold Alt and drag one of its corners (the opposite
+  corner stays where it is); Alt + right-click a corner for the normal size.
 - **What's new**: after an update, a window lists what changed since your version, once per version.
   `/codex whatsnew` opens it again.
 

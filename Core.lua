@@ -63,6 +63,20 @@ function ns.Say(text)
   print(ns.PREFIX .. text)
 end
 
+-- Alt + drag a corner of a Codex panel to make it bigger or smaller (Tylesser.lua T.Scalable, 2026-12-04). Each panel
+-- has a stable id; its scale is kept in CodexDB.panelScale[id] (account-wide, never in a profile: Profiles' SKIP_TOP).
+-- Call it where the panel is made, after its own OnShow / OnHide scripts are set (SetScript drops HookScript hooks).
+-- opts as T.Scalable's (get / set for a panel with a size setting of its own, min / max).
+function ns.Scalable(frame, id, opts)
+  if not (frame and ns.T and ns.T.Scalable and ns.db) then
+    return frame
+  end
+  if type(ns.db.panelScale) ~= "table" then
+    ns.db.panelScale = {}
+  end
+  return ns.T.Scalable(frame, id, ns.db.panelScale, opts)
+end
+
 -- Characters ---------------------------------------------------------------------------------------------------
 -- Forever has surnames: UnitName("player") gave "Tylesser" in one session and "Tylesser Valerius" in another, so
 -- the same character got two records (the user's money tooltip, 2026-11-21). A character is its realm and its own

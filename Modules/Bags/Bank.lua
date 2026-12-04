@@ -310,6 +310,7 @@ function B.CreateBankWindow()
       bank.syncing = false
     end
   end)
+  B.Scalable(frame, "bank") -- Alt + drag a corner
   B.bankFrame = frame
   return frame
 end

@@ -943,6 +943,8 @@ local function CreateWindow()
     end
   end)
   ns.setupWindow = window
+  -- Alt + drag a corner (Core.lua); the secure reload button is anchored to the Done button, so it follows
+  ns.Scalable(window, "setup")
   return window
 end
 

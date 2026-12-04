@@ -603,6 +603,13 @@ local function NewScroll(frame)
   frame.content = D.NewContent(body)
 end
 
+local function SavePlace(frame)
+  local point, _, relativePoint, x, y = frame:GetPoint()
+  if point then
+    D.DB().pos = { point, relativePoint, x, y }
+  end
+end
+
 local function CreateA()
   local frame = Own(CreateFrame("Frame", "CodexDialogueFrame", UIParent))
   UI.Panel(frame, { strip = false })
@@ -618,11 +625,10 @@ local function CreateA()
   end)
   frame.header:SetScript("OnDragStop", function()
     frame:StopMovingOrSizing()
-    local point, _, relativePoint, x, y = frame:GetPoint()
-    if point then
-      D.DB().pos = { point, relativePoint, x, y }
-    end
+    SavePlace(frame)
   end)
+  -- (the window's own OnDragStop runs after Alt + drag on a corner scaled it: its place is kept as after a move)
+  frame:SetScript("OnDragStop", SavePlace)
   frame.portrait = D.Portrait(frame.header, 44)
   frame.portrait:SetPoint("LEFT", 14, 0)
   frame.name = Text(frame.header, "body", 17)
@@ -769,13 +775,20 @@ local function CreateB()
 end
 
 local CREATE = { a = CreateA, b = CreateB, c = CreateC }
+-- Alt + drag a corner (Core.lua ns.Scalable): each style's window keeps its own size; the subtitle bar's side panel too
+local SCALE_IDS = { a = "dialogue", b = "dialogueBar", c = "dialogueBook" }
 
 function D.Frame(style)
   if not frames[style] then
-    frames[style] = CREATE[style]()
-    frames[style]:SetScript("OnUpdate", function(self, elapsed)
+    local frame = CREATE[style]()
+    frames[style] = frame
+    frame:SetScript("OnUpdate", function(self, elapsed)
       D.OnUpdate(self, elapsed)
     end)
+    ns.Scalable(frame, SCALE_IDS[style])
+    if frame.side then
+      ns.Scalable(frame.side, "dialogueSide")
+    end
   end
   return frames[style]
 end

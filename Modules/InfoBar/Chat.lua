@@ -239,6 +239,7 @@ local function CreateCopy()
   -- (a multi-line edit box grows with its text; the scroll area's own OnSizeChanged updates its thumb)
   copy.box = box
   table.insert(UISpecialFrames, "CodexChatCopy")
+  ns.Scalable(copy, "chatCopy") -- Alt + drag a corner (Core.lua)
 end
 
 function I.ShowCopy()

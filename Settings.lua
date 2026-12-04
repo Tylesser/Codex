@@ -1112,6 +1112,31 @@ ns.AddSection("look", { id = "effects", title = L["Effects"], order = 40, build 
 
 -- General: the Codex window itself ---------------------------------------------------------------------------------
 
+-- The Codex window's size, one setting for both ways to change it: the stepper below and Alt + drag on a corner of the
+-- window (Window.lua, ns.Scalable with get / set). keepFrame: the window already has its new scale (the drag).
+local WINDOW_MIN, WINDOW_MAX = 0.7, 1.4
+ns.WINDOW_SCALE_MIN, ns.WINDOW_SCALE_MAX = WINDOW_MIN, WINDOW_MAX
+local sizeStepper
+
+local function ShowWindowSize()
+  local size = sizeStepper
+  if not size then
+    return
+  end
+  local scale = ns.db.scale or 1
+  size.value:SetText(("%d%%"):format(math.floor(scale * 100 + 0.5)))
+  size.less:SetEnabled(scale > WINDOW_MIN + 0.001)
+  size.more:SetEnabled(scale < WINDOW_MAX - 0.001)
+end
+
+function ns.SetWindowScale(scale, keepFrame)
+  ns.db.scale = math.max(WINDOW_MIN, math.min(WINDOW_MAX, tonumber(scale) or 1))
+  if ns.window and not keepFrame then
+    ns.window:SetScale(ns.db.scale)
+  end
+  ShowWindowSize()
+end
+
 local function BuildCodexWindow(body, width, section)
   local stack = Stack(body)
   local minimap = WrapCheck(body, L["Minimap button (right-click it for a quick menu)"], width)
@@ -1128,18 +1153,10 @@ local function BuildCodexWindow(body, width, section)
 
   local size = UI.Stepper(body, 52)
   LabelRow(body, stack, L["Window size"], width, size, 104, 4)
-  local function SetScale(scale)
-    ns.db.scale = math.max(0.7, math.min(1.4, scale))
-    if ns.window then
-      ns.window:SetScale(ns.db.scale)
-    end
-    size.value:SetText(("%d%%"):format(math.floor(ns.db.scale * 100 + 0.5)))
-    size.less:SetEnabled(ns.db.scale > 0.7 + 0.001)
-    size.more:SetEnabled(ns.db.scale < 1.4 - 0.001)
-  end
-  size.less:SetScript("OnClick", function() SetScale(ns.db.scale - 0.05) end)
-  size.more:SetScript("OnClick", function() SetScale(ns.db.scale + 0.05) end)
-  size.value:SetText(("%d%%"):format(math.floor((ns.db.scale or 1) * 100 + 0.5)))
+  sizeStepper = size
+  size.less:SetScript("OnClick", function() ns.SetWindowScale((ns.db.scale or 1) - 0.05) end)
+  size.more:SetScript("OnClick", function() ns.SetWindowScale((ns.db.scale or 1) + 0.05) end)
+  ShowWindowSize()
   body.sizeStepper = size
   stack.AddText(Wrapping(body, 12, "muted", width, L["From 70% to 140%. Drag the title bar to move the window."]), 0)
 

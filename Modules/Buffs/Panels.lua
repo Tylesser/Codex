@@ -179,6 +179,7 @@ local function CreateGroupPanel()
     end
   end)
   group:SetScript("OnShow", ns.RefreshGroupPanel)
+  codex.Scalable(group, "groupConsumables") -- Alt + drag a corner (Core.lua)
 end
 
 -- /codex buffs group and the Party buff buttons section's button.
@@ -308,6 +309,7 @@ local function CreateRestock()
       ns.RefreshRestock()
     end
   end)
+  codex.Scalable(restock, "restock") -- Alt + drag a corner (Core.lua); placed beside the vendor window at each visit
 end
 
 -- MERCHANT_SHOW (Restock.lua): beside the merchant window when it sells something your tracking uses.
@@ -401,6 +403,7 @@ local function CreateShare()
   share.merge:SetScript("OnClick", function()
     Import("merge")
   end)
+  codex.Scalable(share, "listShare") -- Alt + drag a corner (Core.lua)
 end
 
 -- mode "export" (the string, selected for Ctrl+C) or "import" (an empty box and the two import buttons).

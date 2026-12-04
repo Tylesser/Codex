@@ -351,6 +351,21 @@ function ns.CreateWindow()
   window:SetScript("OnShow", ns.RefreshNav)
   window:SetScript("OnHide", ns.UpdateReloadOverlay)
   ns.window = window
+  -- Alt + drag a corner: the same setting as General > Codex window > Window size (70-140 %), never a second scale
+  ns.Scalable(window, "window", {
+    min = ns.WINDOW_SCALE_MIN or 0.7,
+    max = ns.WINDOW_SCALE_MAX or 1.4,
+    get = function()
+      return ns.db.scale or 1
+    end,
+    set = function(scale)
+      if ns.SetWindowScale then
+        ns.SetWindowScale(scale or 1, true) -- (the drag already scaled the window; nil = normal size)
+      else
+        ns.db.scale = scale or 1
+      end
+    end,
+  })
   return window
 end
 

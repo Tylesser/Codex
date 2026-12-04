@@ -189,6 +189,7 @@ local function Build()
   window.summary:SetPoint("BOTTOMRIGHT", -16, 14)
   window.summary:SetJustifyH("LEFT")
   window:Hide()
+  codex.Scalable(window, "buffConditions") -- Alt + drag a corner (Core.lua)
 end
 
 function ns.RefreshConditions()

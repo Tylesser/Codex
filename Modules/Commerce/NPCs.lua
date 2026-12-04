@@ -303,6 +303,7 @@ local function Create()
   frame:SetScript("OnMouseWheel", function(_, delta)
     Scroll(delta)
   end)
+  ns.Scalable(frame, "commerceNPCs") -- Alt + drag a corner (Core.lua); before frame.level becomes a text (the test mock keeps frame levels in that field)
 
   local search = UI.EditBox(frame, INNER, 22)
   search:SetPoint("TOPLEFT", PAD, -48)

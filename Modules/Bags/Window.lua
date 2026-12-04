@@ -1002,6 +1002,13 @@ local function TitleBar()
   return B.TitleBar(frame)
 end
 
+-- Alt + drag a corner (Core.lua ns.Scalable). After a scale the helper runs the window's OnDragStop, so the window
+-- has one that saves its place (here the title bar does the moving).
+function B.Scalable(win, id)
+  win:SetScript("OnDragStop", SavePosition)
+  return ns.Scalable(win, id)
+end
+
 -- A search box at the top left of a window's header row, up to rightOf; onChange(text) gets the trimmed,
 -- lower-case text.
 function B.SearchBox(win, rightOf, onChange)
@@ -1223,6 +1230,7 @@ function B.CreateWindow()
     B.OnWindowHidden()
   end)
   B.frame = frame
+  B.Scalable(frame, "bags")
   B.EnsureButtons()
   C_Timer.After(3, B.PrepareForCombat) -- placed before the first fight
   return frame

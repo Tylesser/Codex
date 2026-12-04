@@ -176,6 +176,7 @@ local function Build()
     end
   end)
   window:Hide()
+  ns.Scalable(window, "whatsNew") -- Alt + drag a corner (Core.lua)
 end
 
 -- Opens the window. sections nil = this version's (or the newest in a development copy).

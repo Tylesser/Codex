@@ -417,6 +417,7 @@ function G.CreateWindow()
       syncing = false
     end
   end)
+  B.Scalable(frame, "guildBank") -- Alt + drag a corner
   G.frame = frame
   return frame
 end
