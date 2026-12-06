@@ -51,6 +51,8 @@ Home shows a card for each feature with what it is doing right now; click a card
   shopping lists into Codex while Auctionator is installed. "Upgrades" in the panel lists gear on sale that beats
   what you wear by Stat Delta's score (prices of the last two days), biggest gain first.
 - **Bags**: one bag window for all your bags, grouped into categories (small ones side by side; or in bag order) with a search box,
+  your own categories (drag an item onto a category's name to keep it there; right-click a name to make, rename,
+  move or delete your own),
   identical items stacked into one button with the total (shown one by one at the bank, trade, mailbox,
   vendors and auction house); keys shown or hidden with one click (the key button above the bags);
   a bank window and a guild bank window in the same look (bank sort, a Deposit reagents button, guild bank
@@ -173,8 +175,8 @@ Home shows a card for each feature with what it is doing right now; click a card
   and big raids, and puts them back when the group is small again (Unit frames > Raid).
 - **Repair warning**: tells you at the dungeon or raid door when a piece of gear is almost broken, and flashes the
   info bar's durability.
-- **Tidy the quest log**: abandon every grey quest, or share all your quests with your group, in one click (it
-  lists them and asks first).
+- **Tidy the quest log**: abandon every grey quest, or share all your quests with your group, from the gear menu
+  beside the quest list's search box (it lists them and asks first).
 - **Drop sources**: item tooltips say which creatures, chests or fishing waters drop the item, from what players
   recorded with Tylesser - Collector (needs Tylesser - Data).
 - **Highlights** (off until you switch it on): a pulsing ring and the name on the herb, ore, chest or fishing pool

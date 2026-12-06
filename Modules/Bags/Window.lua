@@ -34,6 +34,7 @@ local live = { buttons = {}, holders = {} }
 local made = 0 -- item buttons made, over every set (their names)
 local saved = { buttons = {} }
 local headings = { list = {} }
+B.headingPool = headings -- (tests: its .drops are the category name buttons, Categories.lua)
 
 B.live = live
 
@@ -502,6 +503,9 @@ function B.PlaceBlocks(packed, pool, content, place)
       heading:SetWidth(math.max(CELL, block.cols * CELL - SPACING))
       heading:SetText(block.section.name)
       heading:Show()
+      if B.PlaceHeadingDrop then
+        B.PlaceHeadingDrop(pool, content, used, heading, block.section) -- (drop items on it; Categories.lua)
+      end
       top = top + HEADING
     end
     for index, entry in ipairs(block.section.entries) do
@@ -512,6 +516,9 @@ function B.PlaceBlocks(packed, pool, content, place)
   end
   for index = used + 1, #pool.list do
     pool.list[index]:Hide()
+  end
+  if B.HideHeadingDrops then
+    B.HideHeadingDrops(pool, used + 1)
   end
 end
 
@@ -1215,6 +1222,7 @@ function B.CreateWindow()
   saved.frame:SetAllPoints()
   saved.frame:Hide()
   Footer()
+  B.MakeNewCategorySpot(frame) -- (Categories.lua: shown while an item is on the cursor)
 
   frame:Hide()
   frame:SetScript("OnShow", function()

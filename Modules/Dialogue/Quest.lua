@@ -349,7 +349,8 @@ function D.NeedRows(content, page)
     D.SetText(row.name, item.name)
     UI.Font(row.count, "body", D.FontSize(-1), done and palette.good or ((have or 0) > 0 and palette.bright or palette.muted))
     if have then
-      row.count:SetText(("%d/%d"):format(math.min(have, need), need))
+      -- what you carry, also above what the quest asks (2026-12-06, the user's screenshot: 10/10 while carrying more)
+      row.count:SetText(("%d/%d"):format(have, need))
     else
       row.count:SetText("")
     end

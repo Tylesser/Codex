@@ -72,7 +72,7 @@ C.WRITS = {
   [264015] = { 5634, 1, "Free Action Potion" },
   [264016] = { 3390, 1, "Elixir of Lesser Agility" },
   [264017] = { 3388, 1, "Lesser Troll's Blood Elixir" },
-  [264018] = { 3389, 1, "Elixir of Defense" },
+  [264018] = { 8951, 1, "Elixir of Defense" },
   [264019] = { 5996, 1, "Draught of Water Breathing" },
   [264020] = { 5540, 1, "Pearl-Handled Dagger" },
   [264021] = { 11128, 1, "Golden Rod" },
@@ -170,7 +170,7 @@ C.WRITS = {
   [264113] = { 10008, 1, "White Bandit Mask" },
   [264114] = { 10042, 1, "Cindercloth Robe" },
   [264115] = { 7061, 1, "Earthen Silk Belt" },
-  [264116] = { false, 1, "Potion of Demonslaying" },
+  [264116] = { 9224, 1, "Potion of Demonslaying" },
   [264117] = { 12190, 1, "Dreamless Sleep Potion" },
   [264118] = { 13457, 1, "Greater Fire Protection Potion" },
   [264119] = { 9233, 1, "Draught of Detect Demon" },
@@ -250,8 +250,8 @@ end
 
 -- Who takes each writ ("the customer"): [writ item ID] = { NPC name, uiMapID, x, y (0-100) }. Each writ goes to
 -- its own NPC somewhere in the world, not to the trade hub; some NPCs take several writs (the writ quest's turn-in
--- NPC and that NPC's spot). 133 of the 150 writs; rows marked "(added by hand)" are kept when the table is rebuilt.
--- The other 17 (Artisan writs) are learned at the first turn-in (Learn.lua).
+-- NPC and that NPC's spot). 142 of the 150 writs; rows marked "(added by hand)" are kept when the table is rebuilt.
+-- The other 8 (Artisan writs) are learned at the first turn-in (Learn.lua).
 C.WRIT_CUSTOMERS = {
   [264011] = { "Sos'mol", 1416, 38.4, 61.1 }, -- Elixir of Ogre's Strength: Alterac Mountains
   [264012] = { "Muggol Breezebeard", 1417, 48.7, 55.8 }, -- Elixir of Wisdom: Arathi Highlands
@@ -363,27 +363,36 @@ C.WRIT_CUSTOMERS = {
   [264118] = { "Gorzeeki Wildeyes", 1428, 12.4, 31.6 }, -- Greater Fire Protection Potion: Burning Steppes
   [264119] = { "Hastings", 1430, 47.0, 75.3 }, -- Draught of Detect Demon: Deadwind Pass
   [264120] = { "Adon", 1423, 50.9, 11.5 }, -- Gift of Arthas: Eastern Plaguelands
+  [264121] = { "Earthcaller Franzahl", 1452, 54.0, 90.4 }, -- Flask of Chromatic Resistance: Winterspring
   [264122] = { "Jarund Stoutstrider", 1451, 82.0, 18.1 }, -- Limited Invulnerability Potion: Silithus
   [264123] = { "Kirala Fairgrass", 1422, 59.6, 53.1 }, -- Major Rejuvenation Potion: Western Plaguelands
   [264124] = { "Bor'dorc", 1452, 64.8, 33.2 }, -- Distilled Firewater: Winterspring
+  [264125] = { "Rayan Dawnrisen", 1447, 30.0, 40.2 }, -- Radiant Circlet: Azshara
   [264126] = { "Kum'isha the Collector", 1419, 52.0, 35.6 }, -- Radiant Belt: Blasted Lands
   [264127] = { "Ugkragg", 1428, 38.4, 35.4 }, -- Orcish War Leggings: Burning Steppes (added by hand; the spot from his other writ)
   [264128] = { "Calliard", 1430, 48.4, 68.7 }, -- Mithril Spurs: Deadwind Pass
+  [264129] = { "Injured Soldier", 1423, 63.0, 43.2 }, -- Imperial Plate Chest: Eastern Plaguelands
+  [264131] = { "Cenarion Hold Berserker", 1451, 56.5, 36.3 }, -- Huge Thorium Battleaxe: Silithus
   [264133] = { "Xizzer Fizzbolt", 1452, 60.8, 38.6 }, -- Ebon Shiv: Winterspring
   [264134] = { "Rayan Dawnrisen", 1447, 30.0, 40.2 }, -- Masterwork Target Dummy: Azshara
   [264135] = { "Kum'isha the Collector", 1419, 52.0, 35.6 }, -- Green Lens: Blasted Lands
   [264136] = { "Ugkragg", 1428, 38.4, 35.4 }, -- Lifelike Mechanical Toad: Burning Steppes
   [264137] = { "Hastings", 1430, 47.0, 75.3 }, -- Gnomish Alarm-O-Bot: Deadwind Pass
+  [264138] = { "Caretaker Alen", 1423, 69.9, 53.7 }, -- Goblin Jumper Cables XL: Eastern Plaguelands
+  [264139] = { "Kaylaena Springwhisper", 2482, 60.1, 61.2 }, -- Field Repair Bot 74A: Mount Hyjal
   [264140] = { "Khur Hornstriker", 1451, 48.7, 37.0 }, -- Truesilver Transformer: Silithus
   [264141] = { "Suspicious Adventurer", 1422, 65.7, 76.1 }, -- Sniper Scope: Western Plaguelands
+  [264144] = { "Kum'isha the Collector", 1419, 52.0, 35.6 }, -- Gordok Ogre Suit: Blasted Lands
   [264146] = { "Hastings", 1430, 47.0, 75.3 }, -- Runic Leather Headband: Deadwind Pass
   [264147] = { "Quartermaster Miranda Breechlock", 1423, 71.8, 50.2 }, -- Wicked Leather Bracers: Eastern Plaguelands
   [264148] = { "Earthcaller Franzahl", 1452, 54.0, 90.4 }, -- Chimeric Vest: Winterspring
   [264150] = { "Fallen Adventurer", 1422, 38.2, 72.4 }, -- Runic Leather Bracers: Western Plaguelands
   [264151] = { "Blixxrak", 1452, 61.7, 37.8 }, -- Frostsaber Boots: Winterspring
+  [264152] = { "Joy Ar'nareth", 1447, 30.0, 40.1 }, -- Wizardweave Turban: Azshara
   [264153] = { "Kum'isha the Collector", 1419, 52.0, 35.6 }, -- Runecloth Bag: Blasted Lands
   [264154] = { "Gorzeeki Wildeyes", 1428, 12.4, 31.6 }, -- Runecloth Boots: Burning Steppes
   [264155] = { "Hastings", 1430, 47.0, 75.3 }, -- Tuxedo Jacket: Deadwind Pass
+  [264156] = { "Egan", 1423, 11.4, 26.6 }, -- Felcloth Boots: Eastern Plaguelands
   [264158] = { "Hermit Ortell", 1451, 67.2, 69.8 }, -- Shadoweave Mask: Silithus
   [264160] = { "Zelizax", 1452, 57.6, 88.1 }, -- Soul Pouch: Winterspring
 }
@@ -441,13 +450,13 @@ end
 
 -- Waylaid Crates ("Waylaid Crate: Journeyman Ore") are filled with one item from their list and turned in
 -- at the hub for Merchant's Favor and silver (half a silver per Favor). Crates of raw goods pay the level's
--- base, crates of made goods (green) twice that. Apprentice, Journeyman and Expert are from the guides;
--- Artisan is a guess that follows the same steps.
+-- base, crates of made goods (green) twice that. Apprentice to Artisan are from the guides (Artisan since
+-- 2026-12-06: 20, 40 for made goods); Elite is still a guess.
 C.CRATE_LEVELS = {
   Apprentice = { favor = 5 },
   Journeyman = { favor = 10 },
   Expert = { favor = 15 },
-  Artisan = { favor = 20, guess = true },
+  Artisan = { favor = 20 },
   Elite = { favor = 25, guess = true }, -- Sealed Elite Crates exist (no Waylaid Elite crate yet): a guess too
 }
 -- Made goods: these crates pay double. Used when the item's quality isn't known yet.
@@ -472,6 +481,10 @@ C.CRATE_ITEMS = {
 -- a crate of one kind: Forever's spell 1247168 "Read the label to identify the shipment") and Waylaid Herbs (a package
 -- with a shipping bill: the bill's text lives on the game's servers, not in its files, so it is shown from players'
 -- data, Tylesser - Data, once someone has read one).
+-- Forged Delivery Receipt (2026-12-06, the user's request): sold at the hub from Friendly for 15 Merchant's Favor;
+-- put on an empty Waylaid Crate, that crate turns in for 50 reputation (+10% with Diplomat). `name` is only the
+-- fallback while the client hasn't loaded the item (its own name comes from the game by ID).
+C.FORGED_RECEIPT = { item = 262902, favor = 15, rep = 50, standing = 5, name = "Forged Delivery Receipt" }
 C.UNREAD_CRATES = { [248549] = "label", [275642] = "bill" }
 C.SEALED_CRATE_ITEMS = {
   [248765] = "Apprentice", [248766] = "Journeyman", [248767] = "Expert", [248768] = "Artisan", [248769] = "Elite",

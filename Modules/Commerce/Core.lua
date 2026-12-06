@@ -324,6 +324,18 @@ function C.WritCount(writID, writ)
   return writ[2]
 end
 
+-- An empty crate with a Forged Delivery Receipt: its reputation (+10% with Diplomat) and whether you can buy the
+-- receipt yet (Friendly; unknown standing counts as not yet). Nil at Exalted: no reputation left to earn.
+function C.ReceiptReputation()
+  local receipt = C.FORGED_RECEIPT
+  local faction = C.Faction()
+  local standing = faction and faction.standingID
+  if type(standing) == "number" and standing >= 8 then
+    return nil
+  end
+  return C.TierRep(receipt), type(standing) == "number" and standing >= receipt.standing
+end
+
 -- A writ level's reputation, +10% with Diplomat.
 function C.TierRep(tier)
   if C.HasDiplomat() then

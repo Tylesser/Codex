@@ -12,7 +12,7 @@ B.pageView = view
 
 local OPTIONS = {
   { key = "replace", text = L["Open Codex bags instead of the game's"], note = L["Your bag keys and bag buttons open the Codex window."] },
-  { key = "categories", text = L["Group items into categories"], note = L["Off: every slot in bag order."] },
+  { key = "categories", text = L["Group items into categories"], note = L["Off: every slot in bag order. Drag an item onto a category's name to keep it there; right-click a name for your own categories."] },
   { key = "pack", text = L["Pack categories side by side"], note = L["Small categories share a row. Off: one category per row."] },
   { key = "combine", text = L["Combine identical items"], note = L["One button with the total; one by one at the bank, trade, mail, vendors and auction house."] },
   { key = "showKeys", text = L["Show keys"], note = L["The keyring and other keys. The key button above the bags switches it too."] },

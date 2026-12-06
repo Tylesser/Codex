@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.31.0
+
+- Tylesser settings window: the addon list is narrower: each addon is a small square icon tile, three to a row; an addon with sub-pages (Buff Tracker's Party buffs and Dispels, ...) has a +/- in its tile's corner that shows or hides them.
+- Tidy the quest log: Abandon grey quests and Share quests moved from the bottom of the quest list, where they hid the last quests, into the menu of the gear beside the quest list's search box.
+- Bags: your own categories. Drag an item onto a category's name and it always goes there; while you hold an item, the bag window's footer becomes a New category spot. Right-click a category's name to make, rename, move or delete your own categories (deleting one sends its items back).
+- Quest windows: when you hand in items, the count shows everything you carry, also above what the quest asks (23/10 instead of 10/10).
+- Commerce writs: the Elixir of Defense writ now asks for the right item (the game renamed the old one Elixir of Lesser Defense, so prices and buy lists showed the wrong potion), the Potion of Demonslaying writ knows its item, and 9 more Artisan writs know who takes them (142 of 150).
+- Commerce crates: Artisan crates (20 Merchant's Favor, 40 for made goods) are no longer marked as a guess.
+- Commerce crates: an empty Waylaid Crate's tooltip says it can also be turned in with a Forged Delivery Receipt (15 Merchant's Favor, from Friendly) for 50 reputation (55 with Diplomat); not shown at Exalted.
+
 ## 1.30.0
 
 - Hold **Alt** and drag a corner of any Codex window (the Codex window, bags, bank, guild bank, price history, quest windows, Commerce Authority, buff windows, ring picker, copy chat and more) to make it bigger or smaller; the opposite corner stays where it is. The Codex window's drag is its Window size setting. Alt + right-click a corner gives it its normal size back; each window keeps its size.

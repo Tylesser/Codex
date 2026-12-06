@@ -25,6 +25,8 @@ local DEFAULTS = {
   itemSpacing = 6,     -- px between items, 0-12 (board: 6)
   sectionSpacing = 10, -- px between rows of categories, 0-30 (board: 10)
   hidden = {},        -- [key] = true: left out of tooltips, money totals and the character menu
+  customCategories = {}, -- the player's own categories, in their order: { { id = "c1", name = "Farming" }, ... }
+  itemCategories = {},   -- [itemID] = category id (a custom one or a built-in one): where that item always goes
   characters = {},
 }
 
@@ -428,8 +430,145 @@ function B.ItemName(link)
 end
 B.pending = {} -- item IDs whose names are on their way (GET_ITEM_INFO_RECEIVED)
 
+-- Custom categories (2026-12-06, the user's request: "allow some items to put custom categories"). The player drags
+-- an item onto a category's name in the bag or bank window (Window.lua): that item ID then always goes to that
+-- category, a custom one or a built-in one (B.db.itemCategories). Custom categories (B.db.customCategories) come
+-- right after New items, in the player's order; they are made, renamed, moved and deleted from a category name's
+-- right-click menu or the "New category" drop spot. Deleting one sends its items back to where they belong.
+-- Account-wide like the rest of CodexDB.bags. "new" and "free" never take items.
+
+-- The categories in window order: New items, the custom ones, then the built-in ones.
+function B.Categories()
+  local list = { B.CATEGORIES[1] }
+  for _, custom in ipairs(B.DB().customCategories) do
+    list[#list + 1] = { id = custom.id, name = custom.name, custom = true }
+  end
+  for index = 2, #B.CATEGORIES do
+    list[#list + 1] = B.CATEGORIES[index]
+  end
+  return list
+end
+
+-- The category with this id ({ id, name, custom }), or nil.
+function B.FindCategory(id)
+  for _, category in ipairs(B.Categories()) do
+    if category.id == id then
+      return category
+    end
+  end
+  return nil
+end
+
+-- Whether items can be put into this category by hand.
+function B.CanTakeItems(id)
+  return id ~= nil and id ~= "new" and id ~= "free" and B.FindCategory(id) ~= nil
+end
+
+-- The category an item was put in by hand (still existing), or nil.
+function B.ChosenCategory(itemID)
+  local chosen = itemID and B.DB().itemCategories[itemID]
+  if chosen and B.CanTakeItems(chosen) then
+    return chosen
+  end
+  return nil
+end
+
+-- Where the item would go by itself (nothing chosen by hand).
+local NaturalCategory
+
+-- Puts an item ID in a category (nil = back where it belongs). Choosing the category it would be in anyway
+-- clears the choice. Returns true when something changed.
+function B.SetItemCategory(itemID, categoryID, entry)
+  local db = B.DB()
+  if not itemID then
+    return false
+  end
+  if categoryID ~= nil and not B.CanTakeItems(categoryID) then
+    return false
+  end
+  if categoryID ~= nil and entry and NaturalCategory(entry) == categoryID then
+    categoryID = nil
+  end
+  if db.itemCategories[itemID] == categoryID then
+    return false
+  end
+  db.itemCategories[itemID] = categoryID
+  return true
+end
+
+-- A new custom category at the end of the custom ones; returns its id (nil for an empty name).
+function B.AddCategory(name)
+  name = type(name) == "string" and name:match("^%s*(.-)%s*$") or ""
+  if name == "" then
+    return nil
+  end
+  local db = B.DB()
+  local number = 1
+  while B.FindCategory("c" .. number) do
+    number = number + 1
+  end
+  local id = "c" .. number
+  table.insert(db.customCategories, { id = id, name = name })
+  return id
+end
+
+local function CustomIndex(id)
+  for index, custom in ipairs(B.DB().customCategories) do
+    if custom.id == id then
+      return index
+    end
+  end
+  return nil
+end
+
+function B.RenameCategory(id, name)
+  local index = CustomIndex(id)
+  name = type(name) == "string" and name:match("^%s*(.-)%s*$") or ""
+  if not index or name == "" then
+    return false
+  end
+  B.DB().customCategories[index].name = name
+  return true
+end
+
+-- Moves a custom category one place up (-1) or down (1) among the custom ones.
+function B.MoveCategory(id, step)
+  local list = B.DB().customCategories
+  local index = CustomIndex(id)
+  local other = index and index + step
+  if not index or other < 1 or other > #list then
+    return false
+  end
+  list[index], list[other] = list[other], list[index]
+  return true
+end
+
+-- Deletes a custom category; its items go back to where they belong.
+function B.DeleteCategory(id)
+  local db = B.DB()
+  local index = CustomIndex(id)
+  if not index then
+    return false
+  end
+  table.remove(db.customCategories, index)
+  for itemID, chosen in pairs(db.itemCategories) do
+    if chosen == id then
+      db.itemCategories[itemID] = nil
+    end
+  end
+  return true
+end
+
 -- entry: { link, quality, isNew, isQuest, bagID }
 function B.Category(entry)
+  local chosen = B.ChosenCategory(B.ItemID(entry.link))
+  if chosen then
+    return chosen
+  end
+  return NaturalCategory(entry)
+end
+
+NaturalCategory = function(entry)
   if entry.isNew then
     return "new"
   end
@@ -462,7 +601,7 @@ local function SortEntries(a, b)
   return (a.order or 0) < (b.order or 0)
 end
 
--- Item entries into category sections, in B.CATEGORIES order: { { id, name, entries = {...} }, ... }.
+-- Item entries into category sections, in B.Categories() order: { { id, name, entries = {...} }, ... }.
 -- Each entry gets .category and .sortName; empty categories are left out.
 function B.Group(entries)
   local byID = {}
@@ -475,11 +614,11 @@ function B.Group(entries)
     table.insert(byID[entry.category], entry)
   end
   local sections = {}
-  for _, category in ipairs(B.CATEGORIES) do
+  for _, category in ipairs(B.Categories()) do
     local list = byID[category.id]
     if list then
       table.sort(list, SortEntries)
-      sections[#sections + 1] = { id = category.id, name = category.name, entries = list }
+      sections[#sections + 1] = { id = category.id, name = category.name, entries = list, custom = category.custom }
     end
   end
   return sections

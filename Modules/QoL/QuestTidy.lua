@@ -1,14 +1,18 @@
 local addonName, ns = ...
 local L = ns.L
 
--- Tidy the quest log (2026-12-03): two small buttons of ours at the bottom of the game's quest list, "Abandon grey
--- quests" and "Share quests". Both ask first (a small Codex window listing the quests) and work out of combat only.
+-- Tidy the quest log (2026-12-03): "Abandon grey quests" and "Share quests". Both ask first (a small Codex window
+-- listing the quests) and work out of combat only.
+--
+-- Where (2026-12-06, the user's screenshot "cant see all quests"): first a strip of two buttons over the quest list's
+-- last 26 px, but the list can't scroll past it, so it hid the last quests. Now two entries in the menu of the quest
+-- list's gear beside its search box (Mainline QuestMapFrame.lua QuestMapFrame_SetupSettingsDropdown, tag
+-- "MENU_QUEST_MAP_FRAME_SETTINGS"; Codex's quest log skin dresses that gear), added with Menu.ModifyMenu: the menu
+-- system's own way for addons (Blizzard_Menu Menu.lua runs it in securecallfunction after Blizzard's generator, so
+-- Blizzard's entries keep no taint). The menu is built at each opening, so the counts are fresh. Nothing of
+-- Blizzard's is moved, hooked or written to; the list itself is left alone. The world map is never opened or changed.
 --
 -- From the forever branch (Blizzard_UIPanels_Game, read 2026-12-03):
--- - The quest list is `QuestScrollFrame` (QuestMapFrame.QuestsFrame.ScrollFrame, Mainline QuestMapFrame.xml; Camelot
---   only hides the side tabs, QuestMapFrameOverrides). Our strip is a child of it (hidden with it when a quest's
---   details show), anchored to its bottom, over the list's last 26 px; nothing of Blizzard's is moved, hooked or
---   written to. The world map is never opened or changed from here.
 -- - Grey = what the quest list colours grey: GetDifficultyColor(C_PlayerInfo.GetContentDifficultyQuestForPlayer(id))
 --   (QuestMapLogTitleButton_OnLeave), Enum.RelativeContentDifficulty.Trivial; without that API,
 --   GetQuestDifficultyColor(difficultyLevel) is QuestDifficultyColors.trivial. QuestInfo has no isTrivial on Forever.
@@ -184,7 +188,6 @@ end
 -- Works through `ids` one at a time, `step` seconds apart; stops in a fight.
 local function Run(kind, ids, step, one, done)
   QT.running = kind
-  QT.Refresh() -- (the buttons wait while it runs)
   local count, index = 0, 0
   local function Next()
     index = index + 1
@@ -193,7 +196,6 @@ local function Run(kind, ids, step, one, done)
         QT.running = nil
       end
       done(count, index <= #ids)
-      QT.Refresh()
       return
     end
     if one(ids[index]) then
@@ -341,119 +343,57 @@ function QT.ConfirmShare()
   QT.Confirm(L["Share %d quests with your group?"]:format(#quests), quests, L["Share"], QT.ShareAll)
 end
 
--- The strip on the quest list ------------------------------------------------------------------------------------
+-- The gear menu's entries ------------------------------------------------------------------------------------
 
-local strip
+QT.MENU_TAG = "MENU_QUEST_MAP_FRAME_SETTINGS"
 
-local function Tip(button, title, line)
-  button:SetScript("OnEnter", function(self)
-    if not GameTooltip then
-      return
-    end
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText(title)
-    local text = line()
-    if text then
-      GameTooltip:AddLine(text, 1, 1, 1, true)
-    end
-    GameTooltip:Show()
-  end)
-  button:SetScript("OnLeave", function()
-    if GameTooltip then
-      GameTooltip:Hide()
-    end
-  end)
+local function Tooltip(entry, title, text)
+  if entry and entry.SetTitleAndTextTooltip then
+    entry:SetTitleAndTextTooltip(title, text)
+  end
 end
 
-function QT.Refresh()
-  if not strip then
-    return
-  end
-  local on = Q.On(KEY)
-  strip:SetShown(on)
-  if not on or not strip:IsVisible() then
+-- Adds the two entries to the gear's menu (Menu.ModifyMenu's callback: owner, root description).
+function QT.FillMenu(_, root)
+  if not Q.On(KEY) or type(root) ~= "table" or type(root.CreateButton) ~= "function" then
     return
   end
   local idle = not InCombat() and not QT.running
-  strip.abandon:SetEnabled(idle and #QT.GreyQuests() > 0)
-  strip.share:SetEnabled(idle and #QT.ShareableQuests() > 0)
+  local grey, shareable = QT.GreyQuests(), QT.ShareableQuests()
+  if root.CreateDivider then
+    root:CreateDivider()
+  end
+  if root.CreateTitle then
+    root:CreateTitle("Codex")
+  end
+  local abandon = root:CreateButton(L["Abandon grey quests"] .. " (" .. #grey .. ")", QT.ConfirmAbandon)
+  if abandon and abandon.SetEnabled then
+    abandon:SetEnabled(idle and #grey > 0)
+  end
+  Tooltip(abandon, L["Abandon grey quests"],
+    L["Grey quests you can abandon: %d. Quests ready to hand in are kept. Asks first."]:format(#grey))
+  local share = root:CreateButton(L["Share quests"] .. " (" .. #shareable .. ")", QT.ConfirmShare)
+  if share and share.SetEnabled then
+    share:SetEnabled(idle and #shareable > 0)
+  end
+  Tooltip(share, L["Share quests"], InGroup() and L["Quests your group can be given: %d. Asks first."]:format(#shareable)
+    or L["Join a group to share quests."])
 end
 
-local function Build()
-  local scroll = _G.QuestScrollFrame
-  if strip or type(scroll) ~= "table" or not scroll.CreateTexture then
-    return strip
-  end
-  strip = CreateFrame("Frame", "CodexQuestTidy", scroll)
-  strip:SetHeight(26)
-  strip:SetPoint("BOTTOMLEFT", scroll, "BOTTOMLEFT", 2, 2)
-  strip:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", -2, 2)
-  strip:SetFrameLevel((scroll.GetFrameLevel and scroll:GetFrameLevel() or 1) + 20)
-  strip:EnableMouse(true) -- (the list under it takes no clicks through the strip)
-  local back = strip:CreateTexture(nil, "BACKGROUND")
-  back:SetAllPoints(strip)
-  local theme = Theme()
-  UI.SetColor(back, theme.panel and theme.panel.from or { 0.06, 0.06, 0.07 }, 0.94)
-  strip.abandon = UI.Button(strip, 140, 22, L["Abandon grey quests"])
-  strip.abandon:SetPoint("LEFT", strip, "LEFT", 2, 0)
-  strip.abandon:SetPoint("RIGHT", strip, "CENTER", -3, 0)
-  strip.abandon:SetScript("OnClick", QT.ConfirmAbandon)
-  Tip(strip.abandon, L["Abandon grey quests"], function()
-    return L["Grey quests you can abandon: %d. Quests ready to hand in are kept. Asks first."]:format(#QT.GreyQuests())
-  end)
-  strip.share = UI.Button(strip, 140, 22, L["Share quests"])
-  strip.share:SetPoint("LEFT", strip, "CENTER", 3, 0)
-  strip.share:SetPoint("RIGHT", strip, "RIGHT", -2, 0)
-  strip.share:SetScript("OnClick", QT.ConfirmShare)
-  Tip(strip.share, L["Share quests"], function()
-    if not InGroup() then
-      return L["Join a group to share quests."]
-    end
-    return L["Quests your group can be given: %d. Asks first."]:format(#QT.ShareableQuests())
-  end)
-  strip:SetScript("OnShow", QT.Refresh)
-  -- counts change with the log, the group and fights: only listened to while the strip shows
-  local events = { "QUEST_LOG_UPDATE", "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }
-  strip:HookScript("OnShow", function(self)
-    for _, event in ipairs(events) do
-      self:RegisterEvent(event)
-    end
-  end)
-  strip:SetScript("OnHide", function(self)
-    self:UnregisterAllEvents()
-  end)
-  strip:SetScript("OnEvent", QT.Refresh)
-  if strip:IsVisible() then
-    for _, event in ipairs(events) do
-      strip:RegisterEvent(event)
-    end
-  end
-  QT.strip = strip
-  QT.Refresh()
-  return strip
-end
-QT.Build = Build
-
-local watching
+local added
 local function Enable()
-  Build()
-  if strip or watching then
+  if added or type(Menu) ~= "table" or type(Menu.ModifyMenu) ~= "function" then
     return
   end
-  watching = CreateFrame("Frame")
-  watching:RegisterEvent("ADDON_LOADED")
-  watching:RegisterEvent("PLAYER_ENTERING_WORLD")
-  watching:SetScript("OnEvent", function(self)
-    if Build() then
-      self:UnregisterAllEvents()
-    end
-  end)
+  added = true -- (once: the callback looks at the option each time the menu opens)
+  Menu.ModifyMenu(QT.MENU_TAG, QT.FillMenu)
 end
+QT.Enable = Enable
 
 Q.AddToggle({
   key = KEY,
   name = L["Tidy the quest log"],
-  desc = L["Two buttons at the bottom of the game's quest list: Abandon grey quests (every grey quest you can abandon, not the ones ready to hand in) and Share quests (every quest your group can be given). Both list the quests and ask first; never in a fight."],
+  desc = L["Two entries in the menu of the gear beside the quest list's search box: Abandon grey quests (every grey quest you can abandon, not the ones ready to hand in) and Share quests (every quest your group can be given). Both list the quests and ask first; never in a fight."],
   default = true,
   order = 36,
   Enable = function()
@@ -465,6 +405,5 @@ Q.AddToggle({
     if on then
       Enable()
     end
-    QT.Refresh()
   end,
 })

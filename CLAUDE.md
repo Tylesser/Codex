@@ -626,6 +626,15 @@ while it is loaded Codex leaves the feature to it (the player can force Codex's 
 - Never use a game global as a fallback colour (`HOSTILE or {...}`: HOSTILE is the string "Hostile"); the nameplate
   test's mock SetColorTexture is strict now.
 - Unit frame bar gradient (`CodexDB.skins.barGradient` "horizontal" / nil): `Paint` reads it; `TylesserCodex.RepaintBars`.
+- Bags custom categories (2026-12-06, the user's request): Data.lua `B.Categories()` (New items, the player's
+  `db.customCategories` in order, then the built-in ones), `db.itemCategories[itemID]` = any category id (wins over
+  everything in `B.Category`; choosing an item's own category clears it), `B.AddCategory` / `RenameCategory` /
+  `MoveCategory` / `DeleteCategory`. Categories.lua: a button over every category name (`B.PlaceHeadingDrop` from
+  `B.PlaceBlocks`, so bag, bank and guild bank windows; `pool.drops`): OnReceiveDrag / click with an item on the
+  cursor = `B.DropOnCategory` (ClearCursor puts the item back), right-click = Codex menu; the footer's New category
+  spot while `GetCursorInfo` is an item (CURSOR_CHANGED / CURSOR_UPDATE); names in `CodexBagsCategoryName` (ours,
+  never a StaticPopup). Never touches the item buttons. Tests `codex_bags_test.lua` section 5 and after the
+  character menu; bench `codex_bagcategories` (wowless has no cursor: the drop itself is only in the tests).
 - Bags in combat (2026-11-22, the user's "bags is not opening in combat"): a fight only refills placed buttons, so
   `B.PrepareForCombat` lays out the closed window at PLAYER_REGEN_DISABLED (still out of lockdown) and 3 s after the
   window is made. Test at the end of `codex_bags_test`.
@@ -791,7 +800,10 @@ Rings page's OnHide; preview;
     Out of combat only. Nothing hooked while off. Untested in game.
   - **RepairWarn.lua** (`repairWarn`, `repairWarnAt`, Trade > Merchants): party/raid entry keyed by
     GetInstanceInfo's instance ID; `ns.infobar.FlashText(id, s)` (Bar.lua) flashes slots showing a data text.
-  - **QuestTidy.lua** (`questTidy`, Quests > Quest log): strip `CodexQuestTidy` as a child of QuestScrollFrame;
+  - **QuestTidy.lua** (`questTidy`, Quests > Quest log): two entries in the quest list's gear menu
+    (`Menu.ModifyMenu("MENU_QUEST_MAP_FRAME_SETTINGS", QT.FillMenu)`, registered once, the option read at each
+    opening; 2026-12-06: the first version's strip over the list's bottom hid the last quests, as the list can't
+    scroll past anything laid over it, so never cover Blizzard's scroll lists);
     grey = C_PlayerInfo.GetContentDifficultyQuestForPlayer Trivial; abandon as QuestMapQuestOptions_AbandonQuest
     + ABANDON_QUEST OnAccept, one per 0.3 s; share = QuestLogPushQuest(log index), one per 1.5 s; our own confirm
     window (`CodexQuestTidyConfirm`), never a StaticPopup (taint). Whether timers (not clicks) may abandon or
