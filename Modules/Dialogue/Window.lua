@@ -787,7 +787,7 @@ function D.Frame(style)
     end)
     ns.Scalable(frame, SCALE_IDS[style])
     if frame.side then
-      ns.Scalable(frame.side, "dialogueSide")
+      ns.Scalable(frame.side, "dialogueSide", { gamepad = "side" })
     end
   end
   return frames[style]

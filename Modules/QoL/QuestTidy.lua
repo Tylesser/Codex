@@ -281,7 +281,7 @@ local function BuildConfirm()
     self.action, self.ids = nil, nil
   end)
   confirm:Hide()
-  ns.Scalable(confirm, "questTidy") -- Alt + drag a corner (Core.lua)
+  ns.Scalable(confirm, "questTidy", { gamepad = "popup" }) -- Alt + drag a corner (Core.lua)
 end
 
 -- Asks before `action(ids)`: a title, the quests' titles (the first QT.LIST_MAX) and the action's button.

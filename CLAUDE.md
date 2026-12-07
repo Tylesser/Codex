@@ -818,6 +818,15 @@ Rings page's OnHide; preview;
   `SavePlace`). Proc picker and gallery are wired in QoL/Page.lua (shared files stay byte for byte); Crier's pickers
   through the host's `C.Scalable`. Left out: quest tracker (secure item buttons on UIParent, own size settings),
   CodexAuctionPanel (two-point anchor), HUD / Edit Mode parts, secure frames, menus. Test `codex_scale_test.lua`.
+- Gamepad mode (2026-12-07, the user's screenshot in gamepad mode: "We should be usable for all addons with gamepad
+  selected"): every `ns.Scalable` panel joins Blizzard's gamepad frame manager through Tylesser.lua's `T.Gamepad`
+  (workspace CLAUDE.md). Popups: CodexMenu (Widgets.lua), bag category name, quest tidy confirm, addon button list,
+  vendor Buy; side: restock, the quest window's side panel. Bags/Blizzard.lua and Dialogue/Blizzard.lua `Park` /
+  `Unpark` call `T.GamepadParked`, so the parked bag / bank / NPC windows leave the manager's list and the cursor
+  goes to ours. The info bar makes room for `GamepadPersistentInputLegend` (TOPLEFT 5, -5) only while
+  `InputUtil.IsGamepadUIEnabled()` (WATCH entry `when`). Custom virtual lists (UI.List rows past the visible ones)
+  can't be scrolled to with the D-pad: Blizzard's navigation scrolls only ScrollFrames / ScrollBoxes, and its jump
+  override functions run unprotected in its secure code. Not tested in game. Test `codex_gamepad_test.lua`.
 - `Modules/Buffs/Items.lua` (2026-12-03): Buff Tracker's file byte for byte (bag items in the picker, item rules,
   zones; see BuffTracker/CLAUDE.md); Module.lua's Enable makes `ns.itemFrame` for `ns.ITEM_EVENTS`; the window's
   `ZONES_HEIGHT` is 110; `codex_buffs_test` checks the copy.

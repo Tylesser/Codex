@@ -624,6 +624,14 @@ local WATCH = {
   -- game never moves it again; the user's screenshot 2026-11-30: Alliance / Horde 0/3 under the bar). Moved only:
   -- the fit option leaves it out, it is there (10 x 10, empty) even with no widget
   { "UIWidgetTopCenterContainerFrame", L["the objectives at the top"], roomOnly = true },
+  -- gamepad mode's button help at the top left (Blizzard_Gamepad GamepadPersistentInputLegend.xml: TOPLEFT 5, -5;
+  -- the user's screenshot 2026-12-07: its first line under the bar). A plain frame of the HUD; moved only, and only
+  -- while gamepad mode is on
+  { "GamepadPersistentInputLegend", L["the gamepad button help"], roomOnly = true, when = function()
+    local util = _G.InputUtil
+    local ok, on = pcall(function() return util and util.IsGamepadUIEnabled and util.IsGamepadUIEnabled() end)
+    return ok and on == true
+  end },
 }
 
 function I.AtTop()
@@ -883,7 +891,8 @@ local function FramesInStrip(edge)
   local list, inStrip = {}, {}
   for _, watch in ipairs(WATCH) do
     local frame = _G[watch[1]]
-    if frame and frame ~= frames.top and frame ~= frames.panel and not inStrip[frame] then
+    if frame and frame ~= frames.top and frame ~= frames.panel and not inStrip[frame]
+      and (not watch.when or watch.when()) then
       local _, _, top, bottom = Edges(frame)
       local inside = top and ((edge == "bottom" and bottom < HEIGHT + 1) or (edge ~= "bottom" and top > height - HEIGHT - 1))
       if inside then

@@ -309,7 +309,7 @@ local function CreateRestock()
       ns.RefreshRestock()
     end
   end)
-  codex.Scalable(restock, "restock") -- Alt + drag a corner (Core.lua); placed beside the vendor window at each visit
+  codex.Scalable(restock, "restock", { gamepad = "side" }) -- Alt + drag a corner (Core.lua); placed beside the vendor window at each visit
 end
 
 -- MERCHANT_SHOW (Restock.lua): beside the merchant window when it sells something your tracking uses.

@@ -40,6 +40,7 @@ local function Park(frame)
   frame:ClearAllPoints()
   frame:SetPoint("TOPRIGHT", UIParent, "TOPLEFT", -4000, 0)
   frame:SetAlpha(0)
+  ns.T.GamepadParked(frame, true) -- gamepad mode: the cursor goes to our window, not this one (Tylesser.lua)
 end
 
 local function Unpark(frame)
@@ -56,6 +57,7 @@ local function Unpark(frame)
   for _, point in ipairs(saved.points) do
     frame:SetPoint(unpack(point))
   end
+  ns.T.GamepadParked(frame, false)
 end
 
 function D.IsParked(frame)

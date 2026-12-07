@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.32.0
+
+- Gamepad mode: Codex's windows and menus work with a controller. The cursor moves into a window when it opens (bags, bank, guild bank, quest windows, the Codex window, pickers, menus and the rest), B closes it, and menus and small dialogs hand the cursor back to the window they came from. Panels that open by themselves beside another window (Restock beside the vendor, the quest window's side panel) join without taking the controller from the game. The game's own bag, bank and NPC windows that Codex stands in for no longer catch the cursor off screen. A window opened in a fight joins when the fight ends (the game allows it only then).
+- Info bar: in gamepad mode the bar makes room for the gamepad's button help at the top left (its first line was under the bar).
+
 ## 1.31.0
 
 - Tylesser settings window: the addon list is narrower: each addon is a small square icon tile, three to a row; an addon with sub-pages (Buff Tracker's Party buffs and Dispels, ...) has a +/- in its tile's corner that shows or hides them.

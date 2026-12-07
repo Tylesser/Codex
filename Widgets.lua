@@ -1330,6 +1330,7 @@ function UI.ShowMenu(anchor, items)
       pcall(self.UnregisterEvent, self, "GLOBAL_MOUSE_DOWN")
       self.anchor = nil
     end)
+    T.Gamepad(menu, "popup") -- gamepad mode: the cursor moves to the menu, B closes it (Tylesser.lua)
   end
   menu.anchor = anchor
   -- The opener's tooltip would sit on top of the menu's first rows.

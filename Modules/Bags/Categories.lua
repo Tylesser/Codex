@@ -93,7 +93,7 @@ local function BuildAsk()
   end)
   table.insert(UISpecialFrames, "CodexBagsCategoryName")
   ask:Hide()
-  ns.Scalable(ask, "bagCategoryName") -- Alt + drag a corner (Core.lua)
+  ns.Scalable(ask, "bagCategoryName", { gamepad = "popup" }) -- Alt + drag a corner (Core.lua)
 end
 
 -- Asks for a category name; done(name) on Save or Enter.

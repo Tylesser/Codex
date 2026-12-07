@@ -237,7 +237,7 @@ local function CreateList()
   list.rows = {}
   table.insert(UISpecialFrames, "CodexAddonButtonList") -- Esc closes it
   list:Hide()
-  ns.Scalable(list, "addonButtons") -- Alt + drag a corner (Core.lua); placed by the moon again at each opening
+  ns.Scalable(list, "addonButtons", { gamepad = "popup" }) -- Alt + drag a corner (Core.lua); placed by the moon again at each opening
   return list
 end
 

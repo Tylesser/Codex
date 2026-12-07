@@ -204,7 +204,7 @@ local function Create()
   frame:SetScript("OnHide", function()
     current = nil
   end)
-  ns.Scalable(frame, "vendorBuy") -- Alt + drag a corner (Core.lua); placed over the vendor window at each opening
+  ns.Scalable(frame, "vendorBuy", { gamepad = "popup" }) -- Alt + drag a corner (Core.lua); placed over the vendor window at each opening
 end
 
 -- Opens the window for the vendor item `index` (Alt-click on its button). Items that can't be bought in
