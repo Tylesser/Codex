@@ -25,6 +25,7 @@
   <Script file="Trainer.lua"/>
   <Script file="Skull.lua"/>
   <Script file="GroupWhisper.lua"/>
+  <Script file="GroupFilter.lua"/>
   <Script file="RaidScale.lua"/>
   <Script file="RepairWarn.lua"/>
   <Script file="QuestTidy.lua"/>

@@ -778,6 +778,16 @@ Rings page's OnHide; preview;
   never used while `issecretvalue`); no button for solo players, delisted groups or your own listing. Sent only from
   the click (`SendChatMessage` HasRestrictions) with `C_ChatInfo.SendChatMessage or SendChatMessage`, as Crier does;
   the same leader again after 120 s. Tests at the end of `codex_qol_extras_test`. Button placement not yet seen in game.
+- Filter the group list (Modules/QoL/GroupFilter.lua, `lfgFilter`, default on, picks in `lfgFilterRoles` /
+  `lfgFilterClasses`, Chat > Filter the group list; 2026-12-07, the user's request): a bar in LFGBrowseFrame's empty
+  strip (y -79, between the dropdowns at -43 and the list line at -100). `hooksecurefunc(LFGBrowseFrame,
+  "UpdateResultList", ...)` keeps the results the filter allows (`Q.GroupFilterKeeps`) in `frame.results` and calls
+  `frame:UpdateResults()` again: only while something is picked and not in `C_ChatInfo.InChatMessagingLockdown()`
+  (player info is secret then; a secret detail keeps its row). Solo players by `lfgRoles` / `classFilename`
+  (GetSearchResultPlayerInfo), groups by `GetSearchResultMemberCounts` `<ROLE>_REMAINING`; classes never hide groups;
+  your own listing stays. The window's buttons are not protected (C_PartyInfo.InviteUnit, ChatFrameUtil.SendTell).
+  The bench can't draw this window (wowless fails in Blizzard_LFGVanilla_Listing's LFGVoiceChat); tests at the end
+  of `codex_qol_extras_test`. Not yet seen in game.
 - Skull mark (Modules/QoL/Skull.lua, `skullMark`, default off, Unit frames > Skull mark, `/codex skull`, `Q.skull`;
   2026-11-26, the user's "mark the mob player attacks with skull if role assigned to skull"): **SetRaidTarget is
   protected since 12.0** (forever RaidMarkersDocumentation HasRestrictions; wiki "#protected"), and

@@ -393,6 +393,16 @@ T.Translations("deDE", {
   ["Item tooltips name the three likeliest creatures, chests or fishing waters that drop the item, with the chance, from what players recorded with Tylesser - Collector. Needs Tylesser - Data."] = "Gegenstands-Tooltips nennen die drei wahrscheinlichsten Kreaturen, Truhen oder Angelgewässer, die den Gegenstand fallen lassen, mit der Chance, aus dem, was Spieler mit Tylesser - Collector aufgezeichnet haben. Braucht Tylesser - Data.",
   ["Looted at least"] = "Mind. geplündert",
   ["Tylesser - Data is not installed: install it to see where items drop."] = "Tylesser - Data ist nicht installiert: Installiere es, um zu sehen, wo Gegenstände fallen.",
+  ["Filter the group list"] = "Gruppenliste filtern",
+  ["Role and class buttons in the Looking For Group window: show only players who signed up for the roles you pick (and groups that still need them), or players of the classes you pick."] = "Rollen- und Klassenknöpfe im Fenster der Gruppensuche: nur Spieler zeigen, die sich für die gewählten Rollen angemeldet haben (und Gruppen, die sie noch brauchen), oder Spieler der gewählten Klassen.",
+  ["Show:"] = "Zeigen:",
+  ["All classes"] = "Alle Klassen",
+  ["%d classes"] = "%d Klassen",
+  ["Classes"] = "Klassen",
+  ["%d hidden"] = "%d ausgeblendet",
+  ["Paused: the game hides player details now"] = "Pausiert: Das Spiel verbirgt gerade Spielerdetails",
+  ["Show players who signed up for this role, and groups that still need it. Pick several, or none for every role."] = "Spieler zeigen, die sich für diese Rolle angemeldet haben, und Gruppen, die sie noch brauchen. Wähle mehrere oder keine für alle Rollen.",
+  ["Show only players of the classes you pick. Groups stay in the list."] = "Nur Spieler der gewählten Klassen zeigen. Gruppen bleiben in der Liste.",
 })
 
 T.Translations("frFR", {
@@ -784,6 +794,16 @@ T.Translations("frFR", {
   ["Item tooltips name the three likeliest creatures, chests or fishing waters that drop the item, with the chance, from what players recorded with Tylesser - Collector. Needs Tylesser - Data."] = "Les infobulles d'objet nomment les trois créatures, coffres ou eaux de pêche les plus probables qui donnent l'objet, avec la chance, d'après ce que les joueurs ont enregistré avec Tylesser - Collector. Nécessite Tylesser - Data.",
   ["Looted at least"] = "Fouilles min.",
   ["Tylesser - Data is not installed: install it to see where items drop."] = "Tylesser - Data n'est pas installé : installez-le pour voir où tombent les objets.",
+  ["Filter the group list"] = "Filtrer la liste des groupes",
+  ["Role and class buttons in the Looking For Group window: show only players who signed up for the roles you pick (and groups that still need them), or players of the classes you pick."] = "Des boutons de rôle et de classe dans la fenêtre Recherche de groupe : n'afficher que les joueurs inscrits pour les rôles choisis (et les groupes qui en ont encore besoin), ou les joueurs des classes choisies.",
+  ["Show:"] = "Afficher :",
+  ["All classes"] = "Toutes les classes",
+  ["%d classes"] = "%d classes",
+  ["Classes"] = "Classes",
+  ["%d hidden"] = "%d masqués",
+  ["Paused: the game hides player details now"] = "En pause : le jeu cache les détails des joueurs en ce moment",
+  ["Show players who signed up for this role, and groups that still need it. Pick several, or none for every role."] = "Afficher les joueurs inscrits pour ce rôle et les groupes qui en ont encore besoin. Choisissez-en plusieurs, ou aucun pour tous les rôles.",
+  ["Show only players of the classes you pick. Groups stay in the list."] = "N'afficher que les joueurs des classes choisies. Les groupes restent dans la liste.",
 })
 
 T.Translations("esES", {
@@ -1175,6 +1195,16 @@ T.Translations("esES", {
   ["Item tooltips name the three likeliest creatures, chests or fishing waters that drop the item, with the chance, from what players recorded with Tylesser - Collector. Needs Tylesser - Data."] = "Las descripciones de objetos nombran las tres criaturas, cofres o aguas de pesca más probables que sueltan el objeto, con la probabilidad, según lo que los jugadores registraron con Tylesser - Collector. Necesita Tylesser - Data.",
   ["Looted at least"] = "Saqueos mín.",
   ["Tylesser - Data is not installed: install it to see where items drop."] = "Tylesser - Data no está instalado: instálalo para ver dónde caen los objetos.",
+  ["Filter the group list"] = "Filtrar la lista de grupos",
+  ["Role and class buttons in the Looking For Group window: show only players who signed up for the roles you pick (and groups that still need them), or players of the classes you pick."] = "Botones de rol y de clase en la ventana Buscar grupo: muestra solo a los jugadores apuntados a los roles que elijas (y los grupos que aún los necesitan), o a los jugadores de las clases que elijas.",
+  ["Show:"] = "Mostrar:",
+  ["All classes"] = "Todas las clases",
+  ["%d classes"] = "%d clases",
+  ["Classes"] = "Clases",
+  ["%d hidden"] = "%d ocultos",
+  ["Paused: the game hides player details now"] = "En pausa: el juego oculta ahora los datos de los jugadores",
+  ["Show players who signed up for this role, and groups that still need it. Pick several, or none for every role."] = "Muestra a los jugadores apuntados a este rol y los grupos que aún lo necesitan. Elige varios, o ninguno para todos los roles.",
+  ["Show only players of the classes you pick. Groups stay in the list."] = "Muestra solo a los jugadores de las clases que elijas. Los grupos siguen en la lista.",
 })
 
 T.Translations("ruRU", {
@@ -1566,6 +1596,16 @@ T.Translations("ruRU", {
   ["Item tooltips name the three likeliest creatures, chests or fishing waters that drop the item, with the chance, from what players recorded with Tylesser - Collector. Needs Tylesser - Data."] = "Подсказки предметов называют трёх самых вероятных существ, сундуки или места рыбалки, с которых падает предмет, и шанс, по записям игроков из Tylesser - Collector. Нужен Tylesser - Data.",
   ["Looted at least"] = "Мин. обысков",
   ["Tylesser - Data is not installed: install it to see where items drop."] = "Tylesser - Data не установлен: установите его, чтобы видеть, где падают предметы.",
+  ["Filter the group list"] = "Фильтр списка групп",
+  ["Role and class buttons in the Looking For Group window: show only players who signed up for the roles you pick (and groups that still need them), or players of the classes you pick."] = "Кнопки ролей и классов в окне поиска группы: показывать только игроков, записавшихся на выбранные роли (и группы, которым они ещё нужны), или игроков выбранных классов.",
+  ["Show:"] = "Показать:",
+  ["All classes"] = "Все классы",
+  ["%d classes"] = "Классов: %d",
+  ["Classes"] = "Классы",
+  ["%d hidden"] = "Скрыто: %d",
+  ["Paused: the game hides player details now"] = "Пауза: игра сейчас скрывает данные игроков",
+  ["Show players who signed up for this role, and groups that still need it. Pick several, or none for every role."] = "Показывать игроков, записавшихся на эту роль, и группы, которым она ещё нужна. Выберите несколько или ни одной для всех ролей.",
+  ["Show only players of the classes you pick. Groups stay in the list."] = "Показывать только игроков выбранных классов. Группы остаются в списке.",
 })
 
 T.Translations("ptBR", {
@@ -1957,4 +1997,14 @@ T.Translations("ptBR", {
   ["Item tooltips name the three likeliest creatures, chests or fishing waters that drop the item, with the chance, from what players recorded with Tylesser - Collector. Needs Tylesser - Data."] = "As dicas de itens citam as três criaturas, baús ou águas de pesca mais prováveis que soltam o item, com a chance, a partir do que jogadores registraram com o Tylesser - Collector. Precisa do Tylesser - Data.",
   ["Looted at least"] = "Saques mín.",
   ["Tylesser - Data is not installed: install it to see where items drop."] = "O Tylesser - Data não está instalado: instale-o para ver onde os itens caem.",
+  ["Filter the group list"] = "Filtrar a lista de grupos",
+  ["Role and class buttons in the Looking For Group window: show only players who signed up for the roles you pick (and groups that still need them), or players of the classes you pick."] = "Botões de função e de classe na janela Procurando Grupo: mostra só os jogadores inscritos nas funções escolhidas (e os grupos que ainda precisam delas), ou os jogadores das classes escolhidas.",
+  ["Show:"] = "Mostrar:",
+  ["All classes"] = "Todas as classes",
+  ["%d classes"] = "%d classes",
+  ["Classes"] = "Classes",
+  ["%d hidden"] = "%d ocultos",
+  ["Paused: the game hides player details now"] = "Pausado: o jogo esconde os dados dos jogadores agora",
+  ["Show players who signed up for this role, and groups that still need it. Pick several, or none for every role."] = "Mostra os jogadores inscritos nesta função e os grupos que ainda precisam dela. Escolha várias, ou nenhuma para todas as funções.",
+  ["Show only players of the classes you pick. Groups stay in the list."] = "Mostra só os jogadores das classes escolhidas. Os grupos continuam na lista.",
 })

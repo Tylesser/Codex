@@ -172,7 +172,9 @@ Home shows a card for each feature with what it is doing right now; click a card
   small button that put the skull on your target, only while your group role is the one you gave the skull to
   (by default the tank, in a party or raid); the game doesn't let addons mark by themselves, so press the key as
   you pull. Whisper group leaders (Chat > Whisper group leaders): write a message once, and each group in the
-  Looking For Group window gets a Whisper button that sends it to the group's leader in one click. `/codex qol`.
+  Looking For Group window gets a Whisper button that sends it to the group's leader in one click. Filter the
+  group list (Chat > Filter the group list): role and class buttons above the Looking For Group list show only the
+  players (and groups needing those roles) you want. `/codex qol`.
 - **Smaller raid frames in big groups** (off until you switch it on): shrinks the game's raid frames in battlegrounds
   and big raids, and puts them back when the group is small again (Unit frames > Raid).
 - **Repair warning**: tells you at the dungeon or raid door when a piece of gear is almost broken, and flashes the

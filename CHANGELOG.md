@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.34.0
+
+- Filter the group list (Chat page, on by default): the Looking For Group window gets role and class buttons above its list. Pick roles to see only players who signed up for them (and groups that still need them), or classes to see only players of those classes. The bar says how many rows the filter hides; with nothing picked the list is the game's own.
+
 ## 1.33.0
 
 - Professions: new Herb, Metal & Stone and Cloth tabs on the profit list: every herb, ore, bar, stone and cloth with an auction price or in your bags, with what it sells for at the auction house (after the cut) and at a vendor, how many you own and what they are worth. No crafting needed: `/codex herb`, `/codex ore` and `/codex cloth` open them in a window of their own without a profession window (`/codex materials` opens or closes it). The first time (and after a game patch) Codex reads the game's item list, which takes a moment.
