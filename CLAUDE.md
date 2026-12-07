@@ -856,6 +856,15 @@ Rings page's OnHide; preview;
   (only your own window, not linked ones). Tooltip adds Craft cost/profit; "AH value" only while the Auction
   module's own line is off. Queued reagents go to the Codex shopping list "Professions". While the AH is open the
   block has Search / Reagents buttons: `A.SearchList` on a temporary (unsaved) list, results in the Codex AH panel.
+  Material tabs (2026-12-07, ported with Profit Sort's): `Materials.lua` reads the game's item data once per build
+  (`GetItemInfoInstant` over IDs 1..500000, class Trade Goods 7, subclasses 9 / 7 / 5, saved in
+  `CodexDB.professions.materialIDs`); tab names from `GetItemSubClassInfo`. The profit list has a `UI.Tabs` row
+  (`db.tab`); headers and row cells exist for every column key and are laid out per tab (`LayoutHeaders`,
+  `LayoutRow` when a row's `columns` differ). Without a profession window `/codex herb|ore|cloth|materials`
+  (`P.ShowMaterials`) puts the list in `CodexMaterialsWindow`, a holder frame that is the real window
+  (`ns.Scalable` "professionMaterials" = Alt-scaling + gamepad, Escape, `closeButton` = the list's close for B);
+  `P.standalone`; a profession window takes the list back (Attach). Test: `codex_professions_test.lua` section 9;
+  bench `codex_materials`.
 - **2026-11-28 batch** (the user asked for competitor features; built by parallel workers, untested in game):
   - `Modules/Mail` (`mail`, area trade, sectionOrder 60, default off; `Locales/Mail.lua`): built from Blizzard's
     forever mail code. Open all / Gold only replace the game's Open All Mail button (hidden while ours show, an

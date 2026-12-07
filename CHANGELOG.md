@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.33.0
+
+- Professions: new Herb, Metal & Stone and Cloth tabs on the profit list: every herb, ore, bar, stone and cloth with an auction price or in your bags, with what it sells for at the auction house (after the cut) and at a vendor, how many you own and what they are worth. No crafting needed: `/codex herb`, `/codex ore` and `/codex cloth` open them in a window of their own without a profession window (`/codex materials` opens or closes it). The first time (and after a game patch) Codex reads the game's item list, which takes a moment.
+
 ## 1.32.0
 
 - Gamepad mode: Codex's windows and menus work with a controller. The cursor moves into a window when it opens (bags, bank, guild bank, quest windows, the Codex window, pickers, menus and the rest), B closes it, and menus and small dialogs hand the cursor back to the window they came from. Panels that open by themselves beside another window (Restock beside the vendor, the quest window's side panel) join without taking the controller from the game. The game's own bag, bank and NPC windows that Codex stands in for no longer catch the cursor off screen. A window opened in a fight joins when the fight ends (the game allows it only then).

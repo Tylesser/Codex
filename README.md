@@ -69,7 +69,9 @@ Home shows a card for each feature with what it is doing right now; click a card
   the profit list, the page or `/codex cooldowns`; a cooldown shows after its first use with the profession window
   open), with a chat line when one is ready. Owned free can also count your other characters' reagents (Bags
   module or Syndicator). Recipe tooltips say on how many recent days the item was up for sale, with an "Often
-  listed" filter. Formerly Profit Sort.
+  listed" filter. Herb, Metal & Stone and Cloth tabs show what every herb, ore and cloth with a price (or in your
+  bags) sells for at the auction house and at a vendor, how many you own and what they are worth, no crafting
+  needed; `/codex herb`, `/codex ore` or `/codex cloth` opens them without a profession window. Formerly Profit Sort.
 - **Commerce Authority**: Craftsman's Writs and Waylaid Crates for the Azeroth Commerce Authority and Durotar
   Supply and Logistics. Writ tooltips show the reputation, what the writ asks for, its auction price, the cost per
   100 reputation and who takes it; crate tooltips the Merchant's Favor and the cheapest way to fill them; the

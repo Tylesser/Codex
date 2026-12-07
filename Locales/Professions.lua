@@ -27,6 +27,18 @@ T.Translations("deDE", {
   ["Tell me when a crafting cooldown is ready"] = "Melden, wenn eine Rezept-Abklingzeit vorbei ist",
   ["A chat line when a cooldown of this character (such as a transmute) is over."] = "Eine Chatzeile, wenn eine Abklingzeit dieses Charakters (etwa eine Transmutation) vorbei ist.",
   ["CRAFTING COOLDOWNS"] = "ABKLINGZEITEN VON REZEPTEN",
+  ["Item"] = "Gegenstand",
+  ["Owned"] = "Vorhanden",
+  ["Worth"] = "Wert",
+  ["Open a profession window to see its recipes."] = "Öffne ein Berufsfenster, um seine Rezepte zu sehen.",
+  ["The recipes of the open profession window, sorted by profit."] = "Die Rezepte des offenen Berufsfensters, nach Gewinn sortiert.",
+  ["What each one sells for at the auction house and at a vendor, and what yours are worth. No crafting needed."] = "Was jedes im Auktionshaus und beim Händler einbringt und was deine wert sind. Ohne Herstellen.",
+  ["Owned only"] = "Nur vorhandene",
+  ["Only show items in your bags and bank (and on your other characters when Owned free counts them)."] = "Nur Gegenstände in deinen Taschen und der Bank zeigen (und auf deinen anderen Charakteren, wenn Vorrat gratis sie zählt).",
+  ["Sells to a vendor for"] = "Händler zahlt",
+  ["A vendor pays more than the auction house"] = "Ein Händler zahlt mehr als das Auktionshaus",
+  ["Shift-click to link"] = "Umschalt-Klick zum Verlinken",
+  ["Reading the game's item list... %d%%"] = "Lese die Gegenstandsliste des Spiels... %d%%",
 })
 
 T.Translations("frFR", {
@@ -52,6 +64,18 @@ T.Translations("frFR", {
   ["Tell me when a crafting cooldown is ready"] = "Me prévenir quand une recette est de nouveau disponible",
   ["A chat line when a cooldown of this character (such as a transmute) is over."] = "Une ligne dans la discussion quand un temps de recharge de ce personnage (comme une transmutation) est terminé.",
   ["CRAFTING COOLDOWNS"] = "TEMPS DE RECHARGE DES RECETTES",
+  ["Item"] = "Objet",
+  ["Owned"] = "Possédés",
+  ["Worth"] = "Valeur",
+  ["Open a profession window to see its recipes."] = "Ouvrez une fenêtre de métier pour voir ses recettes.",
+  ["The recipes of the open profession window, sorted by profit."] = "Les recettes de la fenêtre de métier ouverte, triées par profit.",
+  ["What each one sells for at the auction house and at a vendor, and what yours are worth. No crafting needed."] = "Ce que chacun rapporte à l'hôtel des ventes et chez un marchand, et ce que valent les vôtres. Sans rien fabriquer.",
+  ["Owned only"] = "Possédés seulement",
+  ["Only show items in your bags and bank (and on your other characters when Owned free counts them)."] = "N'afficher que les objets de vos sacs et de votre banque (et de vos autres personnages quand Stock gratuit les compte).",
+  ["Sells to a vendor for"] = "Se vend à un marchand pour",
+  ["A vendor pays more than the auction house"] = "Un marchand paie plus que l'hôtel des ventes",
+  ["Shift-click to link"] = "Maj-clic pour lier",
+  ["Reading the game's item list... %d%%"] = "Lecture de la liste d'objets du jeu... %d%%",
 })
 
 T.Translations("esES", {
@@ -77,6 +101,18 @@ T.Translations("esES", {
   ["Tell me when a crafting cooldown is ready"] = "Avisarme cuando una receta esté lista de nuevo",
   ["A chat line when a cooldown of this character (such as a transmute) is over."] = "Una línea en el chat cuando termina un tiempo de reutilización de este personaje (como una transmutación).",
   ["CRAFTING COOLDOWNS"] = "TIEMPOS DE REUTILIZACIÓN DE RECETAS",
+  ["Item"] = "Objeto",
+  ["Owned"] = "Tienes",
+  ["Worth"] = "Valor",
+  ["Open a profession window to see its recipes."] = "Abre una ventana de profesión para ver sus recetas.",
+  ["The recipes of the open profession window, sorted by profit."] = "Las recetas de la ventana de profesión abierta, ordenadas por ganancia.",
+  ["What each one sells for at the auction house and at a vendor, and what yours are worth. No crafting needed."] = "Lo que cada uno da en la casa de subastas y en un vendedor, y lo que valen los tuyos. Sin fabricar nada.",
+  ["Owned only"] = "Solo los que tienes",
+  ["Only show items in your bags and bank (and on your other characters when Owned free counts them)."] = "Mostrar solo objetos de tus bolsas y tu banco (y de tus otros personajes cuando Lo tuyo gratis los cuenta).",
+  ["Sells to a vendor for"] = "Se vende a un vendedor por",
+  ["A vendor pays more than the auction house"] = "Un vendedor paga más que la casa de subastas",
+  ["Shift-click to link"] = "Mayús-clic para enlazar",
+  ["Reading the game's item list... %d%%"] = "Leyendo la lista de objetos del juego... %d%%",
 })
 
 T.Translations("ruRU", {
@@ -102,6 +138,18 @@ T.Translations("ruRU", {
   ["Tell me when a crafting cooldown is ready"] = "Сообщать, когда рецепт снова доступен",
   ["A chat line when a cooldown of this character (such as a transmute) is over."] = "Строка в чате, когда заканчивается перезарядка рецепта этого персонажа (например, трансмутации).",
   ["CRAFTING COOLDOWNS"] = "ПЕРЕЗАРЯДКА РЕЦЕПТОВ",
+  ["Item"] = "Предмет",
+  ["Owned"] = "Есть",
+  ["Worth"] = "Стоимость",
+  ["Open a profession window to see its recipes."] = "Откройте окно профессии, чтобы увидеть его рецепты.",
+  ["The recipes of the open profession window, sorted by profit."] = "Рецепты открытого окна профессии, по прибыли.",
+  ["What each one sells for at the auction house and at a vendor, and what yours are worth. No crafting needed."] = "Сколько каждый стоит на аукционе и у торговца и сколько стоят ваши. Без создания предметов.",
+  ["Owned only"] = "Только свои",
+  ["Only show items in your bags and bank (and on your other characters when Owned free counts them)."] = "Показывать только предметы в сумках и банке (и у других персонажей, если «Свое бесплатно» их учитывает).",
+  ["Sells to a vendor for"] = "Торговец платит",
+  ["A vendor pays more than the auction house"] = "Торговец платит больше аукциона",
+  ["Shift-click to link"] = "Shift-щелчок - ссылка",
+  ["Reading the game's item list... %d%%"] = "Чтение списка предметов игры... %d%%",
 })
 
 T.Translations("ptBR", {
@@ -127,4 +175,16 @@ T.Translations("ptBR", {
   ["Tell me when a crafting cooldown is ready"] = "Avisar quando uma receita estiver pronta de novo",
   ["A chat line when a cooldown of this character (such as a transmute) is over."] = "Uma linha no bate-papo quando um tempo de recarga deste personagem (como uma transmutação) termina.",
   ["CRAFTING COOLDOWNS"] = "TEMPOS DE RECARGA DE RECEITAS",
+  ["Item"] = "Item",
+  ["Owned"] = "Você tem",
+  ["Worth"] = "Valor",
+  ["Open a profession window to see its recipes."] = "Abra uma janela de profissão para ver as receitas dela.",
+  ["The recipes of the open profession window, sorted by profit."] = "As receitas da janela de profissão aberta, por lucro.",
+  ["What each one sells for at the auction house and at a vendor, and what yours are worth. No crafting needed."] = "Quanto cada um vale na casa de leilões e no vendedor, e quanto valem os seus. Sem fabricar nada.",
+  ["Owned only"] = "Só os que você tem",
+  ["Only show items in your bags and bank (and on your other characters when Owned free counts them)."] = "Mostrar só itens das suas bolsas e banco (e dos seus outros personagens quando Estoque grátis os conta).",
+  ["Sells to a vendor for"] = "Vende ao vendedor por",
+  ["A vendor pays more than the auction house"] = "Um vendedor paga mais que a casa de leilões",
+  ["Shift-click to link"] = "Shift-clique para linkar",
+  ["Reading the game's item list... %d%%"] = "Lendo a lista de itens do jogo... %d%%",
 })

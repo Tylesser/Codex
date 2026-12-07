@@ -88,5 +88,14 @@ ns.RegisterModule({
     cooldowns = function()
       P.PrintCooldowns()
     end,
+    -- /codex herb, /codex ore, /codex cloth: what they sell for, no profession window needed (Materials.lua);
+    -- /codex materials opens or closes the list
+    herb = function() P.ShowMaterials("herb") end,
+    herbs = function() P.ShowMaterials("herb") end,
+    ore = function() P.ShowMaterials("ore") end,
+    ores = function() P.ShowMaterials("ore") end,
+    metal = function() P.ShowMaterials("ore") end,
+    cloth = function() P.ShowMaterials("cloth") end,
+    materials = function() P.ShowMaterials() end,
   },
 })

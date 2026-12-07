@@ -13,7 +13,8 @@ local L = ns.L
 --   vendor = { [itemID] = unit price a merchant sells it for (copper) },
 --   queue = { [recipe name] = { count, reagents = { { name, itemID, count } } } },
 --   block, panel, tooltip, tooltipValue, craftReagents, ahCut (percent), sortKey, ascending, craftableOnly,
---   hideUnpriced, minProfitOn, minProfit (copper), ownedFree, ownedAlts, listedOften, cooldownNote,
+--   hideUnpriced, minProfitOn, minProfit (copper), ownedFree, ownedAlts, listedOften, cooldownNote, tab,
+--   materialSort, materialAscending, materialsOwnedOnly, materialsPosition, materialIDs (Materials.lua),
 --   cooldowns = { ["Realm-Name"] = { name, class, recipes = { [recipe name] = { readyAt, prof, icon, charges,
 --     maxCharges, told } } } },  -- crafting cooldowns (Cooldowns.lua)
 -- }
@@ -37,6 +38,12 @@ P.DEFAULTS = {
   ownedFree = false,
   ownedAlts = false,    -- Owned free also counts your other characters' reagents (Codex Bags, else Syndicator)
   listedOften = false,  -- profit list: only items Codex saw up for sale on at least half the scanned days
+  tab = "recipes",      -- the profit list's open tab: "recipes" or a material kind (Materials.lua: herb, ore, cloth)
+  materialSort = "value", -- the material tabs' sort column
+  materialAscending = false,
+  materialsOwnedOnly = false, -- the material tabs list only items you own
+  -- materialsPosition: where the list stands when opened without a profession window (/codex herb)
+  -- materialIDs = { build, done, [subclass] = { itemID, ... } }: the game's item list, read once per build
   cooldownNote = true,  -- a chat line when a crafting cooldown of this character is ready
   cooldowns = {},
   characters = {},
