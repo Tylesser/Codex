@@ -3367,7 +3367,7 @@ local function ArtRefresh()
 end
 
 -- ProcArt.lua's list, filled in place once it loads (the options table is made before it runs).
-local artLists = { LOOKS = {}, SIZES = {}, ALPHAS = {}, SIDES = {}, COLOR_CHOICES = {} }
+local artLists = { LOOKS = {}, SIZES = {}, ALPHAS = {}, SIDES = {}, COLOR_CHOICES = {}, DETAILS = {} }
 P.artLists = artLists
 local function ArtChoice(name)
   return artLists[name]
@@ -3971,6 +3971,9 @@ Q.AddToggle({
     { key = "procArtSize", kind = "stepper", name = L["Art size"], default = 1, values = ArtChoice("SIZES"),
       Changed = ArtRefresh, Disabled = ArtOff },
     { key = "procArtAlpha", kind = "stepper", name = L["Art opacity"], default = 0.8, values = ArtChoice("ALPHAS"),
+      Changed = ArtRefresh, Disabled = ArtOff },
+    -- the shows' particles (2026-12-08, the user's "cant we use same quality?"): the gallery's own, or fewer
+    { key = "procShowDetail", kind = "stepper", name = L["Show detail"], default = 1, values = ArtChoice("DETAILS"),
       Changed = ArtRefresh, Disabled = ArtOff },
     { key = SOUND_KEY, section = L["Sound"], name = L["Play a sound when an ability procs"], default = false },
     { key = KIT_KEY, kind = "choice", name = L["Sound"], default = "ping", choices = P.SoundChoices(false),

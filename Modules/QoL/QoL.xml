@@ -15,6 +15,10 @@
   <Script file="ProcArt.lua"/>
   <Script file="ProcArtMotion.lua"/>
   <Script file="ProcArtStyleMotion.lua"/>
+  <Script file="ProcShow.lua"/>
+  <Script file="ProcShowTex.lua"/>
+  <Script file="ProcShowArcs.lua"/>
+  <Script file="ProcShowFx.lua"/>
   <Script file="Ranks.lua"/>
   <Script file="ClassSpellsData.lua"/>
   <Script file="FutureSpells.lua"/>

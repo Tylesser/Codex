@@ -139,7 +139,14 @@ Home shows a card for each feature with what it is doing right now; click a card
   lightning, vines, crystal shards, stars, swords, daggers, arrows, claw marks, skulls, snowflakes, rays of light,
   arcane sigils) in each proc's own colour, the glow colour or one you pick; or the spell's icon, or a plain arc, for all procs or
   per ability. The art moves: swords clash, axes and hammers swing, flames flicker, lightning flashes, runes light up,
-  feathers flutter, snowflakes drift, and sparkles drift along the arc. Several procs show
+  feathers flutter, snowflakes drift, and sparkles drift along the arc. Each proc with Codex art also has two more
+  moving designs (A and B) and its own show that bursts in when it lights (swords clash in a shower of sparks, an axe
+  falls, a seal stamps down, a fire blast at full Heating Up); twelve moving styles for any proc (a storm ribbon,
+  phoenix wing, orrery, rune river, spirit flames, blooming thorns, floating prisms, void rift, comet, shockwave,
+  dragon scales, halo wing); and fourteen shows that burst in for any proc, with real-looking fire, smoke, sparks,
+  lightning, ice and steel (fire blast, summoning circle, portal, pillar of light, lightning strike, crystal growth,
+  wings unfold, blade storm, crest slam, meteor, arcane bloom, frost nova, shadow smoke, totem rise). "Show all arts"
+  has a tab for each. Several procs show
   together: two left and right, a third on top, a fourth below; or top and bottom, or all on one side you choose (left,
   right, top or bottom), and each ability can have a side of its own; move the art where you like (also in Edit Mode).
   Stacking procs build up: one arc, two arcs, then the symbol. Add your own procs (a buff of yours lights a spell),

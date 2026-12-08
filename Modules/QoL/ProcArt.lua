@@ -73,10 +73,45 @@ A.styleKeys = {}
 for _, style in ipairs(A.STYLES) do
   A.styleKeys["style:" .. style[1]] = style
 end
-A.LOOKS = { { "codex", (ns.PROC_ART_NAME or L["Codex art"]) }, { "icon", L["The spell's icon"] },
-  { "arc", L["A plain arc"] }, { title = L["Styles"] } }
+-- The shows (2026-12-08, ProcShow.lua): per proc with Codex art two more arc designs and a realistic show
+-- ("codexA", "codexB", "codexShow"; procs without them fall back like Codex art), twelve moving arc styles
+-- ("anim:<id>", ProcShowArcs.lua) and fourteen realistic shows ("show:<id>", ProcShowFx.lua) for any proc.
+local ART_NAME = ns.PROC_ART_NAME or L["Codex art"]
+A.ANIM = { { "storm", L["Storm ribbon"] }, { "phoenix", L["Phoenix wing"] }, { "orrery", L["Orrery"] },
+  { "runeriver", L["Rune river"] }, { "spiritflame", L["Spirit flames"] }, { "thornbloom", L["Blooming thorns"] },
+  { "prisms", L["Floating prisms"] }, { "voidrift", L["Void rift"] }, { "comet", L["Comet"] },
+  { "shockwave", L["Shockwave"] }, { "dragonscale", L["Dragon scales"] }, { "halowing", L["Halo wing"] } }
+A.SHOWS = { { "fireblast", L["Fire blast"] }, { "runecircle", L["Summoning circle"] }, { "portal", L["Portal"] },
+  { "pillar", L["Pillar of light"] }, { "strike", L["Lightning strike"] }, { "crystals", L["Crystal growth"] },
+  { "wings", L["Wings unfold"] }, { "bladestorm", L["Blade storm"] }, { "crest", L["Crest slam"] },
+  { "meteor", L["Meteor"] }, { "bloom", L["Arcane bloom"] }, { "frostnova", L["Frost nova"] },
+  { "shadowsmoke", L["Shadow smoke"] }, { "totem", L["Totem rise"] } }
+A.showKeys = {}
+for _, entry in ipairs(A.ANIM) do
+  A.showKeys["anim:" .. entry[1]] = entry
+end
+for _, entry in ipairs(A.SHOWS) do
+  A.showKeys["show:" .. entry[1]] = entry
+end
+A.CODEX_LOOKS = { codexA = true, codexB = true, codexShow = true }
+A.LOOKS = { { "codex", ART_NAME }, { "codexA", L["%s, design A"]:format(ART_NAME) },
+  { "codexB", L["%s, design B"]:format(ART_NAME) }, { "codexShow", L["%s, burst in"]:format(ART_NAME) },
+  { "icon", L["The spell's icon"] }, { "arc", L["A plain arc"] }, { title = L["Styles"] } }
 for _, style in ipairs(A.STYLES) do
   A.LOOKS[#A.LOOKS + 1] = { "style:" .. style[1], style[2] }
+end
+A.LOOKS[#A.LOOKS + 1] = { title = L["Moving styles"] }
+for _, entry in ipairs(A.ANIM) do
+  A.LOOKS[#A.LOOKS + 1] = { "anim:" .. entry[1], entry[2] }
+end
+A.LOOKS[#A.LOOKS + 1] = { title = L["Bursting in"] }
+for _, entry in ipairs(A.SHOWS) do
+  A.LOOKS[#A.LOOKS + 1] = { "show:" .. entry[1], entry[2] }
+end
+-- a look this file knows
+function A.KnownLook(look)
+  return look == "codex" or look == "icon" or look == "arc" or A.styleKeys[look] ~= nil or A.showKeys[look] ~= nil
+    or A.CODEX_LOOKS[look] == true
 end
 
 -- Codex art (the default look since 2026-11-20, the user's request): an original piece per proc Codex knows, the
@@ -103,6 +138,8 @@ end
 
 A.SIZES = { { 0.8, L["Small"] }, { 1, L["Normal"] }, { 1.25, L["Large"] } }
 A.ALPHAS = { { 0.4, "40 %" }, { 0.6, "60 %" }, { 0.8, "80 %" }, { 1, "100 %" } }
+-- the shows' detail (ProcShow.lua X.Detail): the gallery's particles, soft glow and motion blur, or a lighter copy
+A.DETAILS = { { 0.6, L["Lighter"] }, { 1, L["Full"] } }
 A.SIDES = { { "both", L["Both sides"] }, { "topbottom", L["Top and bottom"] }, { "left", L["Left side only"] },
   { "right", L["Right side only"] }, { "top", L["Top only"] }, { "bottom", L["Bottom only"] } }
 -- the two-place choices (a lone proc on both of its places): both sides, and above and below you (2026-11-24, the
@@ -340,7 +377,7 @@ function A.LookFor(name)
   local db = Q.DB()
   local own = db[A.LOOK_EACH_KEY] and type(name) == "string" and type(db[A.LOOK_FOR_KEY]) == "table"
     and db[A.LOOK_FOR_KEY][name]
-  if own == "codex" or own == "icon" or own == "arc" or A.styleKeys[own] then
+  if type(own) == "string" and A.KnownLook(own) then
     return own
   end
   return nil
@@ -363,7 +400,7 @@ end
 function A.Look()
   local db = Q.DB()
   local value = db[A.LOOK_KEY]
-  if value == "icon" or value == "arc" or A.styleKeys[value] then
+  if value ~= "codex" and type(value) == "string" and A.KnownLook(value) then
     return value
   end
   if value ~= "codex" then
@@ -423,12 +460,57 @@ function A.IconFor(name, id)
   return Texture(name)
 end
 
+-- A show's art for a look (ProcShow.lua), or nil: { show = definition, key, color (0-255), where = "sides" }. Shows
+-- take the proc's tint (A.TintFor) unless they are a proc's own design.
+function A.ShowArt(look, name)
+  local X = A.fx
+  if not X or type(look) ~= "string" then
+    return nil
+  end
+  local def, own
+  local id = look:match("^anim:(.+)$")
+  if id then
+    def = X.ARCS and X.ARCS[id]
+  else
+    id = look:match("^show:(.+)$")
+    if id then
+      def = X.FXDEFS and X.FXDEFS[id]
+    elseif A.CODEX_LOOKS[look] then
+      local key = A.CodexKey(name)
+      if key and look == "codexShow" then
+        def = X.FXDEFS and X.FXDEFS["p_" .. key]
+      elseif key then
+        def = X.ARCS and X.ARCS[key .. (look == "codexA" and "_a" or "_b")]
+      end
+      own = true
+    end
+  end
+  if not def then
+    return nil
+  end
+  local color
+  if own or (def.col and not def.style and not A.showKeys["show:" .. (def.id or "")]) then
+    color = def.col or def.glow
+  else
+    local tint = A.TintFor(name) or { 1, 1, 1 }
+    color = { math.floor(tint[1] * 255 + 0.5), math.floor(tint[2] * 255 + 0.5), math.floor(tint[3] * 255 + 0.5) }
+  end
+  return { show = def, key = look .. "|" .. tostring(def.id), color = color, where = "sides", staged = def.staged }
+end
+
 -- The art for a proc (its name, and its spell ID when known): { file, where, tint, icon, key }. A style: its piece,
 -- tinted; "codex": Codex's piece,
 -- else the spell's icon on the arc; "icon": the icon on the arc (else the arc); "arc": the arc. The arc is tinted in the
 -- glow colour. Every file is a side file (128x256, outer edge left).
 function A.ArtFor(name, id)
   local look = A.LookFor(name) or A.Look()
+  local show = A.ShowArt(look, name)
+  if show then
+    return show
+  end
+  if A.CODEX_LOOKS[look] then
+    look = "codex" -- (a proc without the design: its Codex art, else its icon)
+  end
   local style = A.styleKeys[look]
   if style then
     return { file = A.CODEX_DIR .. "style_" .. style[1], where = "sides", tint = true, key = look, color = A.TintFor(name) }
@@ -919,6 +1001,7 @@ local function Animate(piece)
       piece.key = nil
       A.SetDust(piece.dust, nil)
       A.SetMotion(piece.motion, nil)
+      A.StopShow(piece)
     end)
     piece.fadeOut = fadeOut
   end)
@@ -1059,6 +1142,56 @@ function A.FileFor(place, art)
   return turn and (art.file .. "_" .. turn) or (type(art) == "table" and art.file or nil), turn
 end
 
+-- A show on this piece (ProcShow.lua): the proc's running instance (shared by its places, so both sides move
+-- together; a new one, entrance and all, when the proc lights again), drawn through the piece's view.
+A.showInst = {}
+local function StopShow(piece)
+  if piece.view and A.fx then
+    A.fx.Detach(piece.view)
+  end
+  piece.showing = nil
+end
+A.StopShow = StopShow
+local function PlaceShow(piece, art, width, height)
+  local X = A.fx
+  piece.texture:SetTexture(nil)
+  for _, icon in ipairs(piece.icons or {}) do
+    icon:Hide()
+  end
+  A.SetDust(piece.dust, nil)
+  A.SetMotion(piece.motion, nil)
+  local def = art.show
+  local view = piece.view or X.NewView(piece)
+  piece.view = view
+  local spot = PLACES[piece.place]
+  if def.arc then
+    local coords = Corners(piece.place, art.where)
+    view.kind, view.coords, view.w, view.h = "arc", coords, width, height
+    view.k = math.min(width, height) / 128
+    view.mirror = MotionSign(coords) < 0
+  else
+    view.kind, view.coords = "zone", nil
+    view.k = X.UNIT * A.Size()
+    view.mirror = spot.flipX and true or false
+  end
+  local name = piece.key or "?"
+  local inst = A.showInst[name]
+  if not (inst and inst.def == def and X.running[inst] and inst.colorKey == table.concat(art.color, ",")) then
+    if inst and X.running[inst] then
+      for other in pairs(X.running[inst]) do
+        X.Detach(other)
+      end
+    end
+    inst = X.NewInst(def, art.color, art.stage or 3)
+    inst.colorKey = table.concat(art.color, ",")
+    A.showInst[name] = inst
+  end
+  inst:SetStage(art.stage or 3)
+  X.Attach(inst, view)
+  piece.showing = inst
+  return true
+end
+
 local function Place(piece, art)
   local spot = PLACES[piece.place]
   local size = A.Size()
@@ -1068,6 +1201,12 @@ local function Place(piece, art)
   piece:ClearAllPoints()
   piece:SetPoint(spot[3], A.anchor, spot[4], spot[5] * A.SHORT * size, (spot.y or 0) * A.SHORT * size)
   piece:SetSize(width, height)
+  if art.show and A.fx then
+    return PlaceShow(piece, art, width, height)
+  end
+  if piece.showing then
+    StopShow(piece)
+  end
   local file, turn = A.FileFor(piece.place, art)
   local ok = pcall(piece.texture.SetTexture, piece.texture, file)
   local coords = Corners(piece.place, art.where)
@@ -1143,6 +1282,9 @@ local function ShowPiece(place, art, name, want)
     piece.fadeOut:Stop()
   end
   if again then
+    if art.show and piece.pulse and piece.pulse.Stop then
+      piece.pulse:Stop()
+    end
     SetFlash(piece, want and want.ending)
     return piece
   end
@@ -1150,9 +1292,16 @@ local function ShowPiece(place, art, name, want)
   if piece.flash and piece.flash.Stop then
     piece.flash:Stop()
   end
-  piece:SetAlpha(piece.fadeIn and 0 or 1)
+  -- a show plays its own entrance: no fade in or throb over it (they blurred the shows' entrances, 2026-12-08)
+  local own = art.show and true or false
+  piece:SetAlpha((piece.fadeIn and not own) and 0 or 1)
   piece:Show()
-  if piece.fadeIn and piece.fadeIn.Play then
+  if own then
+    if piece.pulse and piece.pulse.Stop then
+      piece.pulse:Stop()
+    end
+    SetFlash(piece, piece.ending)
+  elseif piece.fadeIn and piece.fadeIn.Play then
     piece.fadeIn:Play()
   else
     SetFlash(piece, piece.ending)
@@ -1182,6 +1331,7 @@ local function HidePiece(piece)
     piece.key = nil
     A.SetDust(piece.dust, nil)
     A.SetMotion(piece.motion, nil)
+    StopShow(piece)
   end
 end
 
@@ -1353,7 +1503,15 @@ function A.Show(names)
       name, id, extra = entry.name, entry.id, entry
     end
     local art = A.ArtFor(name, id)
-    if extra and extra.faint then
+    if art.show and art.staged then
+      -- a stacking proc's show builds up with the stacks (stage 1-2 while building, 3 when lit)
+      art.stage = 3
+      if extra and extra.faint then
+        local count, stacks = extra.count or 0, math.max(1, extra.stacks or 3)
+        art.stage = math.max(1, math.min(2, math.floor(count * 3 / stacks)))
+      end
+      art.step = true -- (full strength: the stage shows the build-up)
+    elseif extra and extra.faint then
       art = A.StageArt(art, extra.count, extra.stacks) or art -- (a Codex art step: the arcs so far)
     end
     list[#list + 1] = { art = art, name = name, count = extra and extra.count,
@@ -1785,6 +1943,9 @@ function A.PreviewPanel(parent)
     if art and look == "codex" and art.key == "icon" then
       text = L["The spell's icon"]
     end
+    if art and art.show then
+      text = (text or look) .. " (" .. L["Play shows it moving"] .. ")"
+    end
     panel.look:SetText(name and L["Art: %s"]:format(text or look) or "")
     panel.side:SetText(name and L["Side: %s"]:format(ChoiceName(A.SIDES, side) or side) or "")
     local style = name and P.StyleFor and P.StyleFor(name)
@@ -1793,8 +1954,219 @@ function A.PreviewPanel(parent)
   return panel
 end
 
--- The gallery: every Codex art piece, both sides, with its proc and class (the option's "Show all arts").
+-- The gallery: every Codex art piece, both sides, with its proc and class (the option's "Show all arts"). Tabs
+-- (2026-12-08): the Codex pieces and styles, the moving arc pieces (styles, then designs A and B per proc, all
+-- moving while the tab shows) and the shows that burst in (each plays while the pointer is on it).
 local GALLERY_COLS, CELL_W, CELL_H = 9, 130, 176
+local SHOW_SAMPLES = { { 255, 128, 34 }, { 170, 90, 255 }, { 90, 175, 255 }, { 90, 215, 100 }, { 255, 210, 100 }, { 150, 60, 230 } }
+
+-- a sample colour for the tinted pieces: the Art colour option's (custom / glow), else a sample per piece
+local function GalleryColor(index)
+  local mode = A.ColorMode()
+  local color = mode == "custom" and A.CustomColor() or mode == "glow" and P.Color() or nil
+  if color then
+    return { math.floor(color[1] * 255 + 0.5), math.floor(color[2] * 255 + 0.5), math.floor(color[3] * 255 + 0.5) }
+  end
+  return SHOW_SAMPLES[(index - 1) % #SHOW_SAMPLES + 1]
+end
+
+local function CellText(cell, text, sub, below)
+  local UI = ns.UI
+  local name = UI.Text(cell, "body", 12, "bright")
+  name:SetPoint("TOP", below, "BOTTOM", 0, -6)
+  name:SetPoint("LEFT", cell, "LEFT", 4, 0)
+  name:SetPoint("RIGHT", cell, "RIGHT", -4, 0)
+  name:SetJustifyH("CENTER")
+  name:SetText(text)
+  local class = UI.Text(cell, "body", 11, "muted")
+  class:SetPoint("TOP", name, "BOTTOM", 0, -2)
+  class:SetPoint("LEFT", cell, "LEFT", 4, 0)
+  class:SetPoint("RIGHT", cell, "RIGHT", -4, 0)
+  class:SetJustifyH("CENTER")
+  class:SetText(sub or "")
+  return name
+end
+
+local function NewCell(frame, page, index)
+  local cols, cellH = page.cols or GALLERY_COLS, page.cellH or CELL_H
+  local col, row = (index - 1) % cols, math.floor((index - 1) / cols)
+  local cell = CreateFrame("Frame", nil, page)
+  cell:SetSize(CELL_W - 10, cellH - 10)
+  cell:SetPoint("TOPLEFT", page, "TOPLEFT", 16 + col * CELL_W, -row * cellH)
+  local back = cell:CreateTexture(nil, "BACKGROUND")
+  back:SetAllPoints()
+  back:SetColorTexture(0, 0, 0, 0.35)
+  return cell
+end
+
+-- the Codex pieces and styles (the gallery as it was)
+local function BuildCodexPage(frame, page)
+  local entries = {}
+  for _, entry in ipairs(A.CODEX) do
+    entries[#entries + 1] = entry
+  end
+  for _, style in ipairs(A.STYLES) do -- the styles after the pieces, in the glow colour
+    entries[#entries + 1] = { "style_" .. style[1], style[2], L["Style, any proc"], tint = style[3] }
+  end
+  page.cells = {}
+  for index, entry in ipairs(entries) do
+    local cell = NewCell(frame, page, index)
+    local left = cell:CreateTexture(nil, "ARTWORK")
+    left:SetSize(56, 112)
+    left:SetPoint("TOPRIGHT", cell, "TOP", 0, -8)
+    left:SetTexture(A.CODEX_DIR .. entry[1])
+    local right = cell:CreateTexture(nil, "ARTWORK")
+    right:SetSize(56, 112)
+    right:SetPoint("TOPLEFT", cell, "TOP", 0, -8)
+    right:SetTexture(A.CODEX_DIR .. entry[1])
+    right:SetTexCoord(1, 0, 0, 1)
+    if entry.tint and left.SetBlendMode then
+      left:SetBlendMode("ADD")
+      right:SetBlendMode("ADD")
+    end
+    local name = CellText(cell, Shown(entry[2]), ClassName(entry[3]), left)
+    name:ClearAllPoints()
+    name:SetPoint("TOP", left, "BOTTOM", 56 / 2 + 0, -6)
+    name:SetPoint("LEFT", cell, "LEFT", 4, 0)
+    name:SetPoint("RIGHT", cell, "RIGHT", -4, 0)
+    cell.key, cell.left, cell.right, cell.name, cell.tint = entry[1], left, right, name, entry.tint
+    -- the particles move here too (only Codex pieces have them), and every piece's moving parts (styles too)
+    cell.dustLeft, cell.dustRight = A.DustSet(cell, left), A.DustSet(cell, right)
+    A.SetDust(cell.dustLeft, entry[1], A.PREVIEW_COORDS.left)
+    A.SetDust(cell.dustRight, entry[1], A.PREVIEW_COORDS.right)
+    cell.motionLeft, cell.motionRight = A.MotionSet(cell, left), A.MotionSet(cell, right)
+    A.SetMotion(cell.motionLeft, entry[1], A.PREVIEW_COORDS.left, entry.tint)
+    A.SetMotion(cell.motionRight, entry[1], A.PREVIEW_COORDS.right, entry.tint)
+    page.cells[index] = cell
+  end
+  page.count = #entries
+  frame.cells = page.cells -- (A.PaintGallery tints the styles)
+end
+
+-- the moving arc pieces: each cell runs its piece on two places of its own while the tab shows
+local function BuildMovingPage(frame, page)
+  local X = A.fx
+  local entries = {}
+  for _, entry in ipairs(A.ANIM) do
+    entries[#entries + 1] = { def = X.ARCS[entry[1]], name = entry[2], sub = L["Style, any proc"] }
+  end
+  for _, entry in ipairs(A.CODEX) do
+    for _, letter in ipairs({ "a", "b" }) do
+      local def = X.ARCS[entry[1] .. "_" .. letter]
+      if def then
+        entries[#entries + 1] = { def = def, name = Shown(entry[2]),
+          sub = (letter == "a" and L["%s, design A"] or L["%s, design B"]):format(ClassName(entry[3])) }
+      end
+    end
+  end
+  page.cells = {}
+  for index, entry in ipairs(entries) do
+    local cell = NewCell(frame, page, index)
+    local hosts = {}
+    for side, point in pairs({ left = "TOPRIGHT", right = "TOPLEFT" }) do
+      local host = CreateFrame("Frame", nil, cell)
+      host:SetSize(56, 112)
+      host:SetPoint(point, cell, "TOP", 0, -8)
+      local view = X.NewView(host)
+      view.kind, view.coords, view.w, view.h, view.k = "arc", A.PREVIEW_COORDS[side], 56, 112, 56 / 128
+      view.mirror = side == "right"
+      hosts[side] = view
+    end
+    CellText(cell, entry.name, entry.sub, hosts.left.host)
+    cell.def, cell.views, cell.index = entry.def, { hosts.left, hosts.right }, index
+    page.cells[index] = cell
+  end
+  page.count = #entries
+  function page.Start()
+    for _, cell in ipairs(page.cells) do
+      local color = cell.def.style and GalleryColor(cell.index) or cell.def.glow
+      local inst = X.NewInst(cell.def, color, 3)
+      for _, view in ipairs(cell.views) do
+        X.Attach(inst, view)
+      end
+    end
+  end
+  function page.Stop()
+    for _, cell in ipairs(page.cells) do
+      for _, view in ipairs(cell.views) do
+        X.Detach(view)
+      end
+    end
+  end
+end
+
+-- the shows: a cell plays its show (the left place, small) while the pointer is on it
+local function BuildShowsPage(frame, page)
+  local X = A.fx
+  local entries = {}
+  for index, entry in ipairs(A.SHOWS) do
+    entries[#entries + 1] = { def = X.FXDEFS[entry[1]], name = entry[2], sub = L["Style, any proc"], sample = index }
+  end
+  for _, entry in ipairs(A.CODEX) do
+    local def = X.FXDEFS["p_" .. entry[1]]
+    if def then
+      entries[#entries + 1] = { def = def, name = Shown(entry[2]), sub = ClassName(entry[3]) }
+    end
+  end
+  page.cells = {}
+  for index, entry in ipairs(entries) do
+    local cell = NewCell(frame, page, index)
+    local host = CreateFrame("Frame", nil, cell)
+    host:SetSize(CELL_W - 10, 100)
+    host:SetPoint("TOP", cell, "TOP", 0, -2)
+    if host.SetClipsChildren then
+      host:SetClipsChildren(true)
+    end
+    local view = X.NewView(host)
+    view.kind, view.k = "zone", 96 / X.ZONE_H
+    local hint = ns.UI.Text(host, "body", 11, "muted")
+    hint:SetPoint("CENTER")
+    hint:SetText(L["Point at it to play it."])
+    CellText(cell, entry.name, entry.sub, host)
+    cell:EnableMouse(true)
+    cell:SetScript("OnEnter", function()
+      hint:Hide()
+      local def = entry.def
+      local color = def.staged and def.col or (entry.sample and GalleryColor(entry.sample)) or def.col
+      local inst = X.NewInst(def, color, 3)
+      X.Attach(inst, view)
+    end)
+    cell:SetScript("OnLeave", function()
+      X.Detach(view)
+      hint:Show()
+    end)
+    page.cells[index] = cell
+  end
+  page.count = #entries
+  function page.Stop()
+    for _, cell in ipairs(page.cells) do
+      local script = cell:GetScript("OnLeave")
+      if script then
+        script(cell)
+      end
+    end
+  end
+end
+
+local function SelectGalleryTab(frame, key)
+  for name, page in pairs(frame.pages) do
+    local on = name == key
+    if page.Stop and not on and page:IsShown() then
+      page.Stop()
+    end
+    page:SetShown(on)
+    frame.tabs[name].mark:SetShown(on)
+  end
+  frame.tab = key
+  local page = frame.pages[key]
+  local cols = page.cols or GALLERY_COLS
+  local rows = math.ceil(page.count / cols)
+  frame:SetSize(cols * CELL_W + 32, rows * (page.cellH or CELL_H) + 104)
+  frame.note:SetText(page.note)
+  if page.Start and frame:IsShown() then
+    page.Start()
+  end
+end
 
 function A.Gallery()
   local UI = ns.UI
@@ -1808,15 +2180,6 @@ function A.Gallery()
     frame:RegisterForDrag("LeftButton")
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-    local entries = {}
-    for _, entry in ipairs(A.CODEX) do
-      entries[#entries + 1] = entry
-    end
-    for _, style in ipairs(A.STYLES) do -- the styles after the pieces, in the glow colour
-      entries[#entries + 1] = { "style_" .. style[1], style[2], L["Style, any proc"], tint = style[3] }
-    end
-    local rows = math.ceil(#entries / GALLERY_COLS)
-    frame:SetSize(GALLERY_COLS * CELL_W + 32, rows * CELL_H + 70)
     frame:SetPoint("CENTER")
     UI.Panel(frame, { cornerSize = 14 })
     local title = UI.Text(frame, "head", 15, "accent")
@@ -1824,55 +2187,57 @@ function A.Gallery()
     title:SetText(ns.PROC_ART_NAME or L["Codex art"])
     local note = UI.Text(frame, "body", 11, "muted")
     note:SetPoint("LEFT", title, "RIGHT", 12, -1)
-    note:SetText(L["The art beside your character for each proc %s knows, then the styles any proc can use."]:format(BRAND))
+    frame.note = note
     local close = UI.CloseButton(frame)
     close:SetPoint("TOPRIGHT", -10, -10)
     table.insert(UISpecialFrames, (ns.PROC_FRAMES or "Codex") .. "ProcArtGallery")
-    frame.cells = {}
-    for index, entry in ipairs(entries) do
-      local col, row = (index - 1) % GALLERY_COLS, math.floor((index - 1) / GALLERY_COLS)
-      local cell = CreateFrame("Frame", nil, frame)
-      cell:SetSize(CELL_W - 10, CELL_H - 10)
-      cell:SetPoint("TOPLEFT", 16 + col * CELL_W, -44 - row * CELL_H)
-      local back = cell:CreateTexture(nil, "BACKGROUND")
-      back:SetAllPoints()
-      back:SetColorTexture(0, 0, 0, 0.35)
-      local left = cell:CreateTexture(nil, "ARTWORK")
-      left:SetSize(56, 112)
-      left:SetPoint("TOPRIGHT", cell, "TOP", 0, -8)
-      left:SetTexture(A.CODEX_DIR .. entry[1])
-      local right = cell:CreateTexture(nil, "ARTWORK")
-      right:SetSize(56, 112)
-      right:SetPoint("TOPLEFT", cell, "TOP", 0, -8)
-      right:SetTexture(A.CODEX_DIR .. entry[1])
-      right:SetTexCoord(1, 0, 0, 1)
-      if entry.tint and left.SetBlendMode then
-        left:SetBlendMode("ADD")
-        right:SetBlendMode("ADD")
+    frame.pages, frame.tabs = {}, {}
+    local tabs = {
+      { "codex", ns.PROC_ART_NAME or L["Codex art"], BuildCodexPage,
+        L["The art beside your character for each proc %s knows, then the styles any proc can use."]:format(BRAND) },
+      { "moving", L["Moving styles"], BuildMovingPage, nil },
+      { "shows", L["Bursting in"], BuildShowsPage, nil },
+    }
+    local x = 16
+    for _, tab in ipairs(tabs) do
+      local page = CreateFrame("Frame", nil, frame)
+      page:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -76)
+      page:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 10)
+      page:Hide()
+      if tab[1] ~= "codex" then
+        page.cols, page.cellH = 11, 150 -- (more pieces: wider rows, so the window stays on the screen)
       end
-      local name = UI.Text(cell, "body", 12, "bright")
-      name:SetPoint("TOP", left, "BOTTOM", 56 / 2 + 0, -6)
-      name:SetPoint("LEFT", cell, "LEFT", 4, 0)
-      name:SetPoint("RIGHT", cell, "RIGHT", -4, 0)
-      name:SetJustifyH("CENTER")
-      name:SetText(Shown(entry[2]))
-      local class = UI.Text(cell, "body", 11, "muted")
-      class:SetPoint("TOP", name, "BOTTOM", 0, -2)
-      class:SetPoint("LEFT", cell, "LEFT", 4, 0)
-      class:SetPoint("RIGHT", cell, "RIGHT", -4, 0)
-      class:SetJustifyH("CENTER")
-      class:SetText(ClassName(entry[3]))
-      cell.key, cell.left, cell.right, cell.name, cell.tint = entry[1], left, right, name, entry.tint
-      -- the particles move here too (only Codex pieces have them), and every piece's moving parts (styles too)
-      cell.dustLeft, cell.dustRight = A.DustSet(cell, left), A.DustSet(cell, right)
-      A.SetDust(cell.dustLeft, entry[1], A.PREVIEW_COORDS.left)
-      A.SetDust(cell.dustRight, entry[1], A.PREVIEW_COORDS.right)
-      cell.motionLeft, cell.motionRight = A.MotionSet(cell, left), A.MotionSet(cell, right)
-      A.SetMotion(cell.motionLeft, entry[1], A.PREVIEW_COORDS.left, entry.tint)
-      A.SetMotion(cell.motionRight, entry[1], A.PREVIEW_COORDS.right, entry.tint)
-      frame.cells[index] = cell
+      tab[3](frame, page)
+      page.note = tab[4] or ""
+      frame.pages[tab[1]] = page
+      local button = UI.Button(frame, 150, 24, tab[2])
+      button:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -40)
+      button.mark = button:CreateTexture(nil, "OVERLAY")
+      button.mark:SetHeight(2)
+      button.mark:SetPoint("BOTTOMLEFT", 4, 1)
+      button.mark:SetPoint("BOTTOMRIGHT", -4, 1)
+      button.mark:SetColorTexture(1, 0.82, 0.3, 1)
+      button:SetScript("OnClick", function()
+        SelectGalleryTab(frame, tab[1])
+      end)
+      frame.tabs[tab[1]] = button
+      x = x + 158
     end
+    frame:HookScript("OnShow", function()
+      local page = frame.pages[frame.tab or "codex"]
+      if page and page.Start then
+        page.Start()
+      end
+    end)
+    frame:HookScript("OnHide", function()
+      for _, page in pairs(frame.pages) do
+        if page.Stop then
+          page.Stop()
+        end
+      end
+    end)
     frame:Hide()
+    SelectGalleryTab(frame, "codex")
     A.gallery = frame
   end
   frame:SetShown(not frame:IsShown())

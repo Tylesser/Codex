@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.36.0
+
+- Proc art: 86 new pieces to choose from under Art. Each proc with Codex art has two more moving designs (design A and B) and a show that bursts in when it lights (swords clash in a shower of sparks, an axe falls, a hammer drops down a beam of light, a seal stamps down when the stacks are full, a fire blast at full Heating Up). For any proc: twelve moving styles (storm ribbon, phoenix wing, orrery, rune river, spirit flames, blooming thorns, floating prisms, void rift, comet, shockwave, dragon scales, halo wing) and fourteen shows with real-looking fire, smoke, sparks, lightning, ice and steel (fire blast, summoning circle, portal, pillar of light, lightning strike, crystal growth, wings unfold, blade storm, crest slam, meteor, arcane bloom, frost nova, shadow smoke, totem rise). "Show all arts" has a tab for each kind: the moving ones move there, a show plays when you point at it. "Show detail" is Full by default (as many particles as the preview, with their soft glow, long glowing trails, motion blur on flying weapons and light sliding along the steel); "Lighter" uses fewer for slower computers.
+
 ## 1.35.0
 
 - Edit Mode layouts: what you move or size in Edit Mode now belongs to the layout you're on. Switch layouts and Codex's unit frames, party stack, quest tracker, personal bars, loot text, buff row and proc art go to that layout's places and sizes. A layout you haven't arranged yet uses the places you had before.
