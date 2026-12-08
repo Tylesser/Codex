@@ -1,7 +1,7 @@
 local addonName, ns = ...
 
 -- Professions module: the material tabs of the profit list (2026-12-07, ported with Profit Sort's Materials.lua;
--- a player's request on CurseForge: profit from herbs without crafting anything). Herbs, metal & stone and cloth:
+-- a player's request on CurseForge: profit from herbs without crafting anything). Herbs, metal & stone, cloth, leather:
 -- what each sells for at the auction house (Codex's own prices, after the cut) and at a vendor, how many you own
 -- and what they are worth. No item list ships with Codex: the game's own item data is read once per game build
 -- with GetItemInfoInstant (class Trade Goods, the subclasses below), a few thousand IDs a frame, and kept in
@@ -19,6 +19,7 @@ M.KINDS = {
   { key = "herb", subclass = 9 },
   { key = "ore", subclass = 7 }, -- Metal & Stone: ores, bars and stones
   { key = "cloth", subclass = 5 },
+  { key = "leather", subclass = 6 }, -- leather and hides (2026-12-08, the user's request)
 }
 M.byKey = {}
 for _, kind in ipairs(M.KINDS) do

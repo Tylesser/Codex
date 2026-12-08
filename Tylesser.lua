@@ -1356,6 +1356,126 @@ function T.Gamepad(frame, kind)
   return frame
 end
 
+-- Edit Mode layouts ------------------------------------------------------------------------------
+-- (2026-12-08, the user's request: what is moved or sized in Edit Mode belongs to the Edit Mode layout, so another
+-- layout brings its own places back.) T.LayoutGet(store, key) reads store[key] for the layout in use; T.LayoutSet
+-- writes it. Values live in store.editLayouts[<layout>][key]; a layout that has none yet uses store[key] (the place
+-- from before 2026-12-08, shared by every layout); false there = the default (a right-click reset in that layout).
+-- A layout is named by its kind and name (presets by their number, a character's own layouts with the character),
+-- read from EditModeManagerFrame:GetActiveLayoutInfo (forever Blizzard_EditMode/Shared/EditModeManager.lua); never
+-- C_EditMode. Without Edit Mode (older clients, or before the game sent the layouts) it is plain store[key].
+-- T.OnLayoutChange(fn) runs fn when another layout comes into use (after EDIT_MODE_LAYOUTS_UPDATED, out of combat:
+-- a change in a fight waits for its end). A renamed layout starts again from the shared place.
+local layoutWatch, layoutKnown
+local layoutListeners = {}
+
+function T.EditLayout()
+  local manager = _G.EditModeManagerFrame
+  if type(manager) ~= "table" or type(manager.GetActiveLayoutInfo) ~= "function"
+    or type(rawget(manager, "layoutInfo")) ~= "table" then
+    return nil
+  end
+  local ok, info = pcall(manager.GetActiveLayoutInfo, manager)
+  if not ok or type(info) ~= "table" then
+    return nil
+  end
+  local kinds = _G.Enum and _G.Enum.EditModeLayoutType or {}
+  local kind, name = info.layoutType, info.layoutName
+  if kind == kinds.Preset then
+    local index = manager.layoutInfo.activeLayout
+    return type(index) == "number" and ("preset:" .. index) or nil
+  end
+  if type(name) ~= "string" or name == "" then
+    return nil
+  end
+  if kind == kinds.Character then
+    local who = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
+    return "character:" .. who .. ":" .. name
+  end
+  return (kind == kinds.Override and "override:" or "account:") .. name
+end
+
+function T.LayoutGet(store, key)
+  if type(store) ~= "table" then
+    return nil
+  end
+  local layout = T.EditLayout()
+  local saved = layout and type(store.editLayouts) == "table" and store.editLayouts[layout]
+  if type(saved) == "table" and saved[key] ~= nil then
+    if saved[key] == false then
+      return nil
+    end
+    return saved[key]
+  end
+  return store[key]
+end
+
+-- value nil = back to the default in this layout.
+function T.LayoutSet(store, key, value)
+  if type(store) ~= "table" then
+    return
+  end
+  local layout = T.EditLayout()
+  if not layout then
+    store[key] = value
+    return
+  end
+  if type(store.editLayouts) ~= "table" then
+    store.editLayouts = {}
+  end
+  local saved = store.editLayouts[layout]
+  if type(saved) ~= "table" then
+    saved = {}
+    store.editLayouts[layout] = saved
+  end
+  if value == nil then
+    saved[key] = false
+  else
+    saved[key] = value
+  end
+end
+
+local function LayoutTell()
+  local layout = T.EditLayout()
+  if layout == layoutKnown then
+    return
+  end
+  if InCombatLockdown and InCombatLockdown() then
+    layoutWatch:RegisterEvent("PLAYER_REGEN_ENABLED")
+    return
+  end
+  layoutKnown = layout
+  for _, fn in ipairs(layoutListeners) do
+    local ok, err = pcall(fn, layout)
+    if not ok and geterrorhandler then
+      geterrorhandler()(err)
+    end
+  end
+end
+
+function T.OnLayoutChange(fn)
+  layoutListeners[#layoutListeners + 1] = fn
+  if layoutWatch then
+    return
+  end
+  layoutKnown = T.EditLayout()
+  layoutWatch = CreateFrame("Frame")
+  for _, event in ipairs({ "EDIT_MODE_LAYOUTS_UPDATED", "PLAYER_ENTERING_WORLD", "PLAYER_SPECIALIZATION_CHANGED" }) do
+    pcall(layoutWatch.RegisterEvent, layoutWatch, event)
+  end
+  layoutWatch:SetScript("OnEvent", function(self, event)
+    if event == "PLAYER_REGEN_ENABLED" then
+      self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+    end
+    -- a frame later: Blizzard's manager takes the new layouts in its own handler of the same event
+    if C_Timer and C_Timer.After then
+      C_Timer.After(0, LayoutTell)
+    else
+      LayoutTell()
+    end
+  end)
+end
+
 T.Translations("deDE", {
   ["Alt + drag: bigger or smaller"] = "Alt + Ziehen: größer oder kleiner",
   ["Alt + right-click: normal size"] = "Alt + Rechtsklick: normale Größe",

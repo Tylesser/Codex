@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.35.0
+
+- Edit Mode layouts: what you move or size in Edit Mode now belongs to the layout you're on. Switch layouts and Codex's unit frames, party stack, quest tracker, personal bars, loot text, buff row and proc art go to that layout's places and sizes. A layout you haven't arranged yet uses the places you had before.
+- Professions: new Leather tab next to Herb, Metal & Stone and Cloth on the profit list: every leather and hide with an auction price or in your bags, what it sells for and what yours are worth. `/codex leather` opens it without a profession window.
+
 ## 1.34.0
 
 - Filter the group list (Chat page, on by default): the Looking For Group window gets role and class buttons above its list. Pick roles to see only players who signed up for them (and groups that still need them), or classes to see only players of those classes. The bar says how many rows the filter hides; with nothing picked the list is the game's own.

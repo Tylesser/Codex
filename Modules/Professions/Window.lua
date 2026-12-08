@@ -478,7 +478,7 @@ local COLUMNS = {
   { key = "margin", label = L["Margin"], width = 50, justify = "RIGHT" },
   { key = "skillCost", label = L["Per skill"], width = 56, justify = "RIGHT" },
 }
--- The material tabs (Materials.lua: herbs, metal & stone, cloth): the same width as the recipe columns.
+-- The material tabs (Materials.lua: herbs, metal & stone, cloth, leather): the same width as the recipe columns.
 local MATERIAL_COLUMNS = {
   { key = "name", label = L["Item"], width = 236, justify = "LEFT" },
   { key = "value", label = L["AH value"], width = 70, justify = "RIGHT" },
@@ -1390,7 +1390,7 @@ function P.ActivateCraft(retries)
   end
 end
 
--- Without a profession window (/codex herb, /codex ore, /codex cloth): the material tabs in a window of their own.
+-- Without a profession window (/codex herb, /codex ore, /codex cloth, /codex leather): the material tabs in a window of their own.
 -- The list stands in a holder frame that is a real window: Alt + drag scaling, gamepad mode (B clicks the list's
 -- close button), Escape, and its place in materialsPosition. A profession window takes the list back.
 local holder

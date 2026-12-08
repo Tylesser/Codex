@@ -867,7 +867,7 @@ Rings page's OnHide; preview;
   module's own line is off. Queued reagents go to the Codex shopping list "Professions". While the AH is open the
   block has Search / Reagents buttons: `A.SearchList` on a temporary (unsaved) list, results in the Codex AH panel.
   Material tabs (2026-12-07, ported with Profit Sort's): `Materials.lua` reads the game's item data once per build
-  (`GetItemInfoInstant` over IDs 1..500000, class Trade Goods 7, subclasses 9 / 7 / 5, saved in
+  (`GetItemInfoInstant` over IDs 1..500000, class Trade Goods 7, subclasses 9 / 7 / 5 / 6 (leather since 2026-12-08), saved in
   `CodexDB.professions.materialIDs`); tab names from `GetItemSubClassInfo`. The profit list has a `UI.Tabs` row
   (`db.tab`); headers and row cells exist for every column key and are laid out per tab (`LayoutHeaders`,
   `LayoutRow` when a row's `columns` differ). Without a profession window `/codex herb|ore|cloth|materials`
@@ -1149,7 +1149,7 @@ Rings page's OnHide; preview;
   `procArtBuild` (default on): `active.counts[aura]` (readable, counted, cast time) -> `A.Update(order, build,
   stacks)`, Codex art pieces in steps (`A.STAGED`, `A.StageArt`: `<key>_s1` the inner arc,
   `_s2` both arcs, from proc-codex-art.py's STAGED; the round stack marks were dropped, the user disliked them), other
-  looks faint (`A.FaintAlpha` on the texture, the piece's own alpha is its fade). `procArtCombat` (PLAYER_REGEN_DISABLED added). Mover `procArtPos` offset: `A.Mover` /
+  looks faint (`A.FaintAlpha` on the texture, the piece's own alpha is its fade). `procArtCombat` (PLAYER_REGEN_DISABLED added). Mover `procArtPos` offset (per Edit Mode layout since 2026-12-08: `ns.T.LayoutGet`): `A.Mover` /
   `A.ToggleMover` / the option button, and EventRegistry "EditMode.Enter" / "EditMode.Exit" (never hook
   EditModeManagerFrame: the buffs test's stand-in takes one hook). `P.TestProc(name)` = the panel's Play (glow via
   `P.testProc`, art `A.Test(name)`, sound). `procSoundGap` stepper (`P.SoundGap`).

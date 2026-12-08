@@ -1152,13 +1152,14 @@ end
 
 -- Position and Edit Mode ----------------------------------------------------------------------------------------
 
--- Each layout has its own place: pos (under) and posBeside.
+-- Each layout has its own place: pos (under) and posBeside; and each Edit Mode layout its own of both
+-- (T.LayoutGet, Tylesser.lua).
 local function PosKey()
   return R.Beside() and "posBeside" or "pos"
 end
 
 local function SavedPosition()
-  local pos = R.DB()[PosKey()]
+  local pos = T.LayoutGet(R.DB(), PosKey())
   if type(pos) == "table" and type(pos[1]) == "string" and type(pos[2]) == "string" and type(pos[3]) == "number"
     and type(pos[4]) == "number" then
     return pos
@@ -1179,15 +1180,15 @@ local function SavePosition()
   local left, top, width = holder:GetLeft(), holder:GetTop(), holder:GetWidth()
   if type(left) == "number" and type(top) == "number" then
     if key == "posBeside" and type(width) == "number" then
-      R.DB()[key] = { "TOP", "BOTTOMLEFT", math.floor(left + width / 2 + 0.5), math.floor(top + 0.5) }
+      T.LayoutSet(R.DB(), key, { "TOP", "BOTTOMLEFT", math.floor(left + width / 2 + 0.5), math.floor(top + 0.5) })
     else
-      R.DB()[key] = { "TOPLEFT", "BOTTOMLEFT", math.floor(left + 0.5), math.floor(top + 0.5) }
+      T.LayoutSet(R.DB(), key, { "TOPLEFT", "BOTTOMLEFT", math.floor(left + 0.5), math.floor(top + 0.5) })
     end
   else
     local point, _, relativePoint, x, y = holder:GetPoint(1)
     if type(point) == "string" and type(x) == "number" and type(y) == "number" then
-      R.DB()[key] = { point, type(relativePoint) == "string" and relativePoint or point, math.floor(x + 0.5),
-        math.floor(y + 0.5) }
+      T.LayoutSet(R.DB(), key, { point, type(relativePoint) == "string" and relativePoint or point,
+        math.floor(x + 0.5), math.floor(y + 0.5) })
     end
   end
   Place()
@@ -1195,7 +1196,7 @@ end
 
 -- Back to the default place (of the layout in use).
 function R.ResetPosition()
-  R.DB()[PosKey()] = nil
+  T.LayoutSet(R.DB(), PosKey(), nil)
   if holder then
     Place()
   end
@@ -1459,6 +1460,11 @@ function R.Enable()
   R.running = true
   Place()
   HookEditMode()
+  T.OnLayoutChange(function() -- another Edit Mode layout: its own place
+    if R.running then
+      Place()
+    end
+  end)
   R.ScanSeal()
   UpdateAll()
 end

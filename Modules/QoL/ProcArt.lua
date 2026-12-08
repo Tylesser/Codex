@@ -1529,9 +1529,9 @@ end
 -- mover is a box of ours as big as the art round you, shown by the option's button or while Edit Mode is open
 -- (EventRegistry's "EditMode.Enter" / "EditMode.Exit", forever Blizzard_EditMode/Shared/EditModeManager.lua; the
 -- manager frame itself isn't hooked). Drag it; right-click puts the art back in the middle. The art of one of your
--- procs shows while it is open.
+-- procs shows while it is open. Each Edit Mode layout keeps its own place (2026-12-08: T.LayoutGet, Tylesser.lua).
 function A.Offset()
-  local pos = Q.DB()[A.POS_KEY]
+  local pos = ns.T.LayoutGet(Q.DB(), A.POS_KEY)
   if type(pos) == "table" and Num(pos[1]) and Num(pos[2]) then
     return pos[1], pos[2]
   end
@@ -1551,7 +1551,7 @@ function A.PlaceAnchor()
 end
 
 function A.SetOffset(x, y)
-  Q.DB()[A.POS_KEY] = (x ~= 0 or y ~= 0) and { x, y } or nil
+  ns.T.LayoutSet(Q.DB(), A.POS_KEY, (x ~= 0 or y ~= 0) and { x, y } or nil)
   A.PlaceAnchor()
 end
 
@@ -1627,6 +1627,7 @@ function A.HookEditMode()
     return
   end
   A.editHooked = true
+  ns.T.OnLayoutChange(A.PlaceAnchor) -- another Edit Mode layout: its own place
   pcall(EventRegistry.RegisterCallback, EventRegistry, "EditMode.Enter", function()
     if P.started and A.On() then
       A.ToggleMover(true)

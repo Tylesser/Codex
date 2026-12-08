@@ -69,9 +69,9 @@ Home shows a card for each feature with what it is doing right now; click a card
   the profit list, the page or `/codex cooldowns`; a cooldown shows after its first use with the profession window
   open), with a chat line when one is ready. Owned free can also count your other characters' reagents (Bags
   module or Syndicator). Recipe tooltips say on how many recent days the item was up for sale, with an "Often
-  listed" filter. Herb, Metal & Stone and Cloth tabs show what every herb, ore and cloth with a price (or in your
+  listed" filter. Herb, Metal & Stone, Cloth and Leather tabs show what every herb, ore, cloth and leather with a price (or in your
   bags) sells for at the auction house and at a vendor, how many you own and what they are worth, no crafting
-  needed; `/codex herb`, `/codex ore` or `/codex cloth` opens them without a profession window. Formerly Profit Sort.
+  needed; `/codex herb`, `/codex ore`, `/codex cloth` or `/codex leather` opens them without a profession window. Formerly Profit Sort.
 - **Commerce Authority**: Craftsman's Writs and Waylaid Crates for the Azeroth Commerce Authority and Durotar
   Supply and Logistics. Writ tooltips show the reputation, what the writ asks for, its auction price, the cost per
   100 reputation and who takes it; crate tooltips the Merchant's Favor and the cheapest way to fill them; the
@@ -270,7 +270,8 @@ Action bars, the chat on Chat, and so on). The restyled chat keeps every tab in 
 not fit, all tabs get narrower. Restyled nameplates can have their bar width and height set apart (in
 Edit Mode: the mouse wheel over the Nameplates box), and the unit frame bars shade top to bottom or left to right.
 Codex's unit frames move in Edit Mode; over a frame's box the mouse wheel sizes it, Shift + wheel sets just its
-width and Ctrl + wheel just its height. While you cast, the end of your player frame's mana (or other power) bar
+width and Ctrl + wheel just its height. Places and sizes set in Edit Mode belong to the Edit Mode layout: each
+layout keeps its own (unit frames, quest tracker, personal bars, loot text, buff row, proc art). While you cast, the end of your player frame's mana (or other power) bar
 darkens by what the spell will cost.
 
 ## Use

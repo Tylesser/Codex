@@ -610,11 +610,13 @@ end
 
 -- Window ----------------------------------------------------------------------------------------------------------
 
+-- (each Edit Mode layout keeps its own place: T.LayoutGet, Tylesser.lua)
 local function Place()
   local db = QT.DB()
-  local spot = db.point or QT.TrackerSpot() or { point = "TOPRIGHT", x = -80, y = -260 }
-  if not db.point then
-    db.point = spot
+  local saved = ns.T.LayoutGet(db, "point")
+  local spot = type(saved) == "table" and saved or QT.TrackerSpot() or { point = "TOPRIGHT", x = -80, y = -260 }
+  if spot ~= saved then
+    ns.T.LayoutSet(db, "point", spot)
   end
   frame:ClearAllPoints()
   frame:SetPoint(spot.point or "TOPRIGHT", UIParent, spot.point or "TOPRIGHT", spot.x or 0, spot.y or 0)
@@ -624,13 +626,13 @@ local function SavePosition()
   local right, top = QO.Num(frame:GetRight()), QO.Num(frame:GetTop())
   local parentRight, parentTop = QO.Num(UIParent:GetRight()), QO.Num(UIParent:GetTop())
   if right and top and parentRight and parentTop then
-    QT.DB().point = { point = "TOPRIGHT", x = right - parentRight, y = top - parentTop }
+    ns.T.LayoutSet(QT.DB(), "point", { point = "TOPRIGHT", x = right - parentRight, y = top - parentTop })
   end
   Place()
 end
 
 function QT.ResetPosition()
-  QT.DB().point = nil
+  ns.T.LayoutSet(QT.DB(), "point", nil)
   if frame and not InCombat() then
     Place()
   end
@@ -752,6 +754,11 @@ function QT.Build()
   QT.frame = frame
   Place()
   HookEditMode()
+  ns.T.OnLayoutChange(function() -- another Edit Mode layout: its own place
+    if not InCombat() then
+      Place()
+    end
+  end)
   return frame
 end
 

@@ -19,6 +19,9 @@ ns.API = API
 -- The translations (Tylesser.lua's ns.L) for the load-on-demand folders, which have their own namespace: Codex_Skins
 -- and the themes read TylesserCodex.L (2026-11-27).
 API.L = ns.L
+-- Places and sizes per Edit Mode layout (Tylesser.lua T.LayoutGet), for the skins' unit frames (2026-12-08).
+API.LayoutGet, API.LayoutSet, API.OnLayoutChange = ns.T.LayoutGet, ns.T.LayoutSet, ns.T.OnLayoutChange
+API.EditLayout = ns.T.EditLayout
 
 local DEFAULTS = {
   theme = "runestone",

@@ -421,8 +421,9 @@ local function PosKey()
   return LT.DB().style == "list" and "posList" or "posFloat"
 end
 
+-- (each Edit Mode layout keeps its own place: T.LayoutGet, Tylesser.lua)
 local function SavedPosition()
-  local pos = LT.DB()[PosKey()]
+  local pos = ns.T.LayoutGet(LT.DB(), PosKey())
   if type(pos) == "table" and type(pos[1]) == "string" and type(pos[2]) == "string" and type(pos[3]) == "number"
     and type(pos[4]) == "number" then
     return pos
@@ -441,17 +442,17 @@ local function SavePosition()
   local left, bottom, width = holder:GetLeft(), holder:GetBottom(), holder:GetWidth()
   if type(left) == "number" and type(bottom) == "number" then
     if LT.DB().style == "list" then
-      LT.DB()[PosKey()] = { "BOTTOMLEFT", "BOTTOMLEFT", math.floor(left + 0.5), math.floor(bottom + 0.5) }
+      ns.T.LayoutSet(LT.DB(), PosKey(), { "BOTTOMLEFT", "BOTTOMLEFT", math.floor(left + 0.5), math.floor(bottom + 0.5) })
     else
-      LT.DB()[PosKey()] = { "BOTTOM", "BOTTOMLEFT", math.floor(left + (width or WIDTH) / 2 + 0.5),
-        math.floor(bottom + 0.5) }
+      ns.T.LayoutSet(LT.DB(), PosKey(), { "BOTTOM", "BOTTOMLEFT", math.floor(left + (width or WIDTH) / 2 + 0.5),
+        math.floor(bottom + 0.5) })
     end
   end
   PlaceHolder()
 end
 
 function LT.ResetPosition()
-  LT.DB()[PosKey()] = nil
+  ns.T.LayoutSet(LT.DB(), PosKey(), nil)
   if holder then
     PlaceHolder()
   end
@@ -563,4 +564,5 @@ function LT.BuildDisplay()
   LT.holder = holder
   PlaceHolder()
   HookEditMode()
+  ns.T.OnLayoutChange(PlaceHolder) -- another Edit Mode layout: its own place
 end

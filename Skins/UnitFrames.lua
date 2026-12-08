@@ -427,9 +427,10 @@ local function SavedPositions(create)
   return CodexDB.skins.frames
 end
 
+-- (places, sizes, widths and heights: each Edit Mode layout keeps its own, TylesserCodex.LayoutGet, 2026-12-08)
 local function PositionOf(f)
   local saved = SavedPositions(false)
-  local pos = saved and saved[f.unit]
+  local pos = saved and TylesserCodex.LayoutGet(saved, f.unit)
   if type(pos) == "table" and type(pos[1]) == "string" and type(pos[2]) == "string" and type(pos[3]) == "number"
     and type(pos[4]) == "number" then
     return pos
@@ -464,7 +465,7 @@ local function ScaleOf(unit)
     unit = "party"
   end
   local saved = SavedScales(false)
-  local value = saved and tonumber(saved[unit])
+  local value = saved and tonumber(TylesserCodex.LayoutGet(saved, unit))
   if not value then
     return 1
   end
@@ -487,7 +488,7 @@ function Shape.Key(unit)
 end
 function Shape.Of(unit)
   local skins = type(CodexDB) == "table" and type(CodexDB.skins) == "table" and CodexDB.skins
-  local saved = skins and type(skins.frameShape) == "table" and skins.frameShape[Shape.Key(unit)]
+  local saved = skins and type(skins.frameShape) == "table" and TylesserCodex.LayoutGet(skins.frameShape, Shape.Key(unit))
   local function Read(key)
     local value = type(saved) == "table" and tonumber(saved[key])
     local limits = Shape.LIMITS[key]
@@ -1670,7 +1671,7 @@ function ApplyPosition(f)
   local saved = SavedPositions(false)
   local attach = f.spec.attach
   local other = attach and frames[attach[1]]
-  if not (saved and saved[f.unit]) and other then
+  if not (saved and TylesserCodex.LayoutGet(saved, f.unit)) and other then
     -- beside the other frame, as far off as that frame is big (offsets in this frame's scale)
     local ratio = ScaleOf(other.unit) / ScaleOf(f.unit)
     f.button:ClearAllPoints()
@@ -2422,7 +2423,7 @@ local function SavePosition(f, mover)
   -- the top left corner, so a frame (or the party stack) that changes size keeps its top in place
   local left, top = mover:GetLeft(), mover:GetTop()
   if saved and type(left) == "number" and type(top) == "number" then
-    saved[f.unit] = { "TOPLEFT", "BOTTOMLEFT", math.floor(left + 0.5), math.floor(top + 0.5) }
+    TylesserCodex.LayoutSet(saved, f.unit, { "TOPLEFT", "BOTTOMLEFT", math.floor(left + 0.5), math.floor(top + 0.5) })
     Place(f)
     return
   end
@@ -2430,8 +2431,8 @@ local function SavePosition(f, mover)
   if not saved or type(point) ~= "string" or type(x) ~= "number" or type(y) ~= "number" then
     return
   end
-  saved[f.unit] = { point, type(relativePoint) == "string" and relativePoint or point, math.floor(x + 0.5),
-    math.floor(y + 0.5) }
+  TylesserCodex.LayoutSet(saved, f.unit, { point, type(relativePoint) == "string" and relativePoint or point,
+    math.floor(x + 0.5), math.floor(y + 0.5) })
   Place(f)
 end
 
@@ -2498,7 +2499,7 @@ local function SetScale(f, value)
       value = nil
     end
   end
-  saved[f.unit] = value
+  TylesserCodex.LayoutSet(saved, f.unit, value)
   ApplyScale(f)
   if f.mover then
     FitMover(f)
@@ -2513,7 +2514,10 @@ local function SetShape(f, key, value)
   CodexDB.skins = CodexDB.skins or {}
   CodexDB.skins.frameShape = type(CodexDB.skins.frameShape) == "table" and CodexDB.skins.frameShape or {}
   local unit = Shape.Key(f.unit)
-  local saved = CodexDB.skins.frameShape[unit] or {}
+  local saved = {} -- (a copy: the table may be the one every layout shares)
+  for field, number in pairs(TylesserCodex.LayoutGet(CodexDB.skins.frameShape, unit) or {}) do
+    saved[field] = number
+  end
   if value then
     local limits = Shape.LIMITS[key]
     value = math.floor(math.max(limits[1], math.min(limits[2], value)) / SCALE_STEP + 0.5) * SCALE_STEP
@@ -2523,7 +2527,7 @@ local function SetShape(f, key, value)
     end
   end
   saved[key] = value
-  CodexDB.skins.frameShape[unit] = next(saved) and saved or nil
+  TylesserCodex.LayoutSet(CodexDB.skins.frameShape, unit, next(saved) and saved or nil)
   if unit == "party" then
     for index = 1, 4 do
       local member = frames["party" .. index]
@@ -2551,6 +2555,33 @@ S.SetUnitFrameShape = function(unit, key, value)
   end
 end
 
+-- Another Edit Mode layout (2026-12-08): every frame at that layout's size, width, height and place (out of combat:
+-- Tylesser.lua's T.OnLayoutChange waits for the fight's end).
+function Shape.Relayout()
+  if S.InCombat() then
+    return
+  end
+  for _, f in ipairs(placeables) do
+    if f.unit == "party" then
+      for index = 1, 4 do
+        if frames["party" .. index] then
+          Layout(frames["party" .. index])
+        end
+      end
+      if partyStack and frames.party1 then
+        partyStack.w = frames.party1.w
+        partyHolder:SetSize(partyStack.w, partyStack.h)
+      end
+    elseif frames[f.unit] then
+      Layout(frames[f.unit])
+    end
+    ApplyScale(f)
+    if f.mover then
+      FitMover(f)
+    end
+  end
+end
+
 S.SetUnitFrameScale = function(unit, value)
   for _, f in ipairs(placeables) do
     if f.unit == unit then
@@ -2562,7 +2593,7 @@ end
 local function ResetPosition(f)
   local saved = SavedPositions(false)
   if saved then
-    saved[f.unit] = nil
+    TylesserCodex.LayoutSet(saved, f.unit, nil)
   end
   Place(f)
   FitMover(f)
@@ -2894,6 +2925,9 @@ local function Build()
     HookEditMode()
   else
     S.OnAddOn("Blizzard_EditMode", HookEditMode)
+  end
+  if type(TylesserCodex.OnLayoutChange) == "function" then
+    TylesserCodex.OnLayoutChange(Safe(Shape.Relayout))
   end
   UpdateEverything()
 end
