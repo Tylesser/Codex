@@ -744,7 +744,10 @@ function Obj:draw(view, lt, slot)
   local hasAura = X.TEX_SIZE and X.TEX_SIZE["o_" .. self.name .. "_aura"]
   if hasAura and o.aura ~= false then
     local cr, cg, cb = C1(o.col or W3)
-    X.Sprite(view, slot, "o_" .. self.name .. "_aura", "ADD", x, y, w, h, m.r or 0, cr, cg, cb, a * 0.9)
+    -- one draw layer under the object: textures of one sublevel draw in no fixed order in the game, and an aura
+    -- drawn over its object washed it out into a flat glow (2026-12-09, the user's screenshot: Echo of Command's
+    -- crowns; the gallery's canvas always drew them in order)
+    X.Sprite(view, max(1, slot - 1), "o_" .. self.name .. "_aura", "ADD", x, y, w, h, m.r or 0, cr, cg, cb, a * 0.9)
     X.Crop(view)
   end
   local tr, tg, tb = 1, 1, 1

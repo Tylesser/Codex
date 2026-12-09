@@ -46,7 +46,10 @@ local LEVEL_FRAMES = { "PlayerLevelDiffFrame", "LevelFrame" }
 local LEVEL_ART_KEYS = { "playerLevelDiffIcon", "Icon", "Background", "Bg", "Border", "Frame", "selectedBorder",
   "SelectedBorder", "Selected", "Highlight" }
 local LEVEL_ART_ATLAS = { "levelindicator", "icon%-ring", "selected" } -- atlas name patterns (lower case)
-local LEVEL_KEEP = { HighLevelTexture = true } -- the skull
+-- the skull (?? level): Forever's key is highLevelTexture (Camelot Blizzard_NamePlateLevelFrame.xml, atlas
+-- ui-hud-nameplates-levelindicator-skull); with only "HighLevelTexture" here the atlas test below took it for level
+-- art and hid it (2026-12-09, the user's screenshot: an empty disc on Lord Valthalak)
+local LEVEL_KEEP = { highLevelTexture = true, HighLevelTexture = true }
 
 local part = "nameplates"
 local round = false -- set when the part starts
@@ -432,6 +435,9 @@ local function IsLevelArt(region)
   local ok, atlas = Call(region, "GetAtlas")
   if ok and Readable(atlas) and type(atlas) == "string" then
     atlas = atlas:lower()
+    if atlas:find("skull") then
+      return false -- the ?? level's skull stays, whatever its key
+    end
     for _, pattern in ipairs(LEVEL_ART_ATLAS) do
       if atlas:find(pattern) then
         return true

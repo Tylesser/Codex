@@ -969,11 +969,25 @@ local function UpdateLevel(f)
   end
   local raw = UnitLevel(f.unit)
   local level = Readable(raw)
+  -- ?? level: the game's skull on the badge, as on its nameplates (2026-12-09, the user's request), "??" in red
+  -- when the client has no skull art
+  local skullWanted = level ~= nil and (type(level) ~= "number" or level <= 0)
+  if skullWanted and not f.levelSkull and C_Texture and C_Texture.GetAtlasInfo
+    and C_Texture.GetAtlasInfo("ui-hud-nameplates-levelindicator-skull") then
+    local skull = text:GetParent():CreateTexture(nil, "OVERLAY", nil, 7)
+    skull:SetAtlas("ui-hud-nameplates-levelindicator-skull")
+    skull:SetSize(16, 16)
+    skull:SetPoint("CENTER", text, "CENTER", 0, 0)
+    f.levelSkull = skull
+  end
+  if f.levelSkull then
+    f.levelSkull:SetShown(skullWanted)
+  end
   if level == nil then
     text:SetText(raw) -- secret: shown as it is
     ReadableTextColor(text, S.Theme().text, "hud")
-  elseif type(level) ~= "number" or level <= 0 then
-    text:SetText("??")
+  elseif skullWanted then
+    text:SetText(f.levelSkull and "" or "??")
     ReadableTextColor(text, REACTION_HOSTILE, "hud")
   else
     local class = Readable(UnitClassification(f.unit))
@@ -1893,7 +1907,17 @@ local function Layout(f)
   f.nameSize = nameSize
   local nameRow = nameSize + 2
   f.name:ClearAllPoints()
-  if inBar then
+  -- compact (portrait) style with a tall enough health bar: the name in the bar's top left corner, the numbers in
+  -- its bottom right one; side by side on one line a long name ran into the numbers (2026-12-09, the user's
+  -- screenshots: "Rage Talon Dr2,316 / 30,785", then "name on the red box part, health at the blue box part")
+  f.nameStacked = inBar and not bars and g.health >= nameSize + (g.healthText or 10) + 3
+  if f.nameStacked then
+    f.name:SetParent(f.healthTop)
+    f.name:SetHeight(nameRow)
+    f.name:SetPoint("TOPLEFT", f.health, "TOPLEFT", g.textLeft, -1)
+    f.name:SetPoint("TOPRIGHT", f.health, "TOPRIGHT", -g.textRight, -1)
+    f.nameWidth = width - g.textLeft - g.textRight
+  elseif inBar then
     -- the name on the health bar's left (off the portrait), the numbers on its right
     f.name:SetParent(f.healthTop)
     f.name:SetPoint("LEFT", f.health, "LEFT", g.textLeft, 0)
@@ -1923,6 +1947,10 @@ local function Layout(f)
   f.health:SetPoint("TOPRIGHT", button, "TOPLEFT", x + width, -y)
   f.health:SetHeight(g.health)
   PlaceBarText(f.healthText, f.healthTop, g.healthText, inBar, g.textRight)
+  if f.nameStacked and f.healthText then
+    f.healthText:ClearAllPoints()
+    f.healthText:SetPoint("BOTTOMRIGHT", f.healthTop, "BOTTOMRIGHT", -g.textRight, 2)
+  end
   for _, key in ipairs({ "mine", "others", "absorb" }) do
     f.heals[key]:SetWidth(width)
   end

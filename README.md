@@ -255,7 +255,8 @@ shows twice.
 
 ## Themes
 
-Pick a look on the Look page; only the theme you pick is loaded:
+Pick a look on the Look page; only the theme you pick is loaded. The standalone Tylesser addons take the same theme
+(their settings window has a **Theme** button too):
 
 - **Runestone**: dark stone, gold borders and studs.
 - **Hearthwood**: warm wood with brass rivets.

@@ -2131,7 +2131,8 @@ end
 -- cooldown doesn't count (2026-11-23: Heating Up's art blinked out after every Fireball): a cooldown the game says is
 -- the global one (activeCategory = Constants.SpellCooldownConsts.GLOBAL_RECOVERY_CATEGORY, or isOnGCD, as
 -- Blizzard_CooldownViewer reads them), or one of 1.5 s or less, keeps it lit. Returns castable, and when a cooldown
--- is what stops it, the time it ends. Secret or missing values count as castable (the art shows as before).
+-- is what stops it, the time it ends. Secret times: the never-secret isActive / isOnGCD decide (a running cooldown
+-- that isn't the global one); missing values count as castable (the art shows as before).
 P.GCD_MAX = 1.5
 function P.OnGCD(cooldown, duration)
   local consts = Constants and Constants.SpellCooldownConsts
@@ -2163,11 +2164,19 @@ function P.Castable(id)
   local cooldown = C_Spell and C_Spell.GetSpellCooldown and Ask(C_Spell.GetSpellCooldown, id)
   if type(cooldown) == "table" then
     local start, duration = Num(cooldown.startTime), Num(cooldown.duration)
-    if start and duration and start > 0 and duration > 0 and not P.OnGCD(cooldown, duration) then
-      local ends = start + duration
-      if ends - GetTime() > 0.05 then
-        return false, ends
+    if start and duration then
+      if start > 0 and duration > 0 and not P.OnGCD(cooldown, duration) then
+        local ends = start + duration
+        if ends - GetTime() > 0.05 then
+          return false, ends
+        end
       end
+    elseif cooldown.isActive == true and cooldown.isOnGCD == false then
+      -- in a fight the times are secret (SecretWhenCooldownsRestricted), but isActive and isOnGCD never are
+      -- (forever SpellSharedDocumentation SpellCooldownInfo): the spell's own cooldown runs (2026-12-09, the user's
+      -- screenshot: Hammer of Wrath's art on a 6 s cooldown). No end time: SPELL_UPDATE_COOLDOWN at its end
+      -- updates again.
+      return false
     end
   end
   return true

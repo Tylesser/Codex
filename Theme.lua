@@ -743,11 +743,18 @@ function ns.Readable(text, theme, ground)
 end
 ns.API.Readable = ns.Readable
 
--- Picking a theme saves it; it shows after a reload.
+-- Picking a theme saves it; it shows after a reload. The standalone Tylesser addons take the same theme
+-- (Tylesser.lua T.NoteTheme), and their theme picker calls TylesserCodex.SetTheme.
 function ns.SetTheme(id)
   if ns.db.theme ~= id then
     ns.db.theme = id
     ns.pendingReload = true
     ns.Fire("RELOAD_STATE")
+  end
+  ns.T.NoteTheme(id)
+end
+function ns.API.SetTheme(id)
+  if ns.ThemeInfo(id) and ns.db then
+    ns.SetTheme(id)
   end
 end

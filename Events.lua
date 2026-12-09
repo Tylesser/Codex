@@ -87,6 +87,10 @@ frame:SetScript("OnEvent", function(self, event, name)
         ns.ApplyCharacterProfile() -- this character's profile, before the theme loads (Profiles.lua)
       end
       ns.LoadTheme()
+      -- the shared Tylesser look (settings window, feedback) in Codex's theme, and the standalone Tylesser addons
+      -- follow it (Tylesser.lua "Themes", 2026-12-09)
+      ns.T.ApplyTheme(ns.theme, true)
+      ns.T.NoteTheme(ns.db.theme or "runestone", true)
       self:UnregisterEvent("ADDON_LOADED")
     end
   elseif event == "PLAYER_LOGIN" then

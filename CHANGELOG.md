@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.38.0
+
+- Proc shows: an object's glow now always draws under the object. The game drew them in no fixed order, and a glow on top washed objects out into flat bright shapes (Echo of Command's crowns).
+- Nameplates and unit frames: a mob of level ?? (a boss) shows the game's skull on its level badge again; the nameplate restyle had hidden it, leaving an empty disc.
+- Unit frames (portrait style): the name sits in the health bar's top left corner and the health numbers in its bottom right one, so a long name no longer runs into the numbers (frames whose health bar is too short for two lines keep them side by side).
+- Proc art no longer shows during a fight while the ability's own cooldown runs (Hammer of Wrath at 20 % health showed its art on cooldown: the game hides cooldown times in fights, so the art now reads the cooldown state it still gives).
+- Themes reach the standalone Tylesser addons: they take the theme you pick in Codex, and the Tylesser settings window (yours too) has a **Theme** button with all eight looks.
+
 ## 1.37.0
 
 - Commerce: Blizzard's writ hotfix of December 8: writs give 175 / 225 / 300 reputation (Journeyman / Expert / Artisan), each writ can be turned in only once (they were daily), and Expert writs need level 20, Artisan writs level 35. Tooltips, the cheapest lists and the costs per 100 reputation use the new amounts; the amounts your turn-ins taught before the hotfix are forgotten once. All NPCs shows "done" and "needs level 20 / 35", and **Not done yet** replaces Not done today. The cheapest lists leave out writs you have turned in or can't turn in yet.
