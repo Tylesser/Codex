@@ -85,35 +85,45 @@ function P.Refresh()
   local crafts = db.craftReagents and P.BuildCraftIndex(all) or nil
   local byKey, shown, priced = {}, {}, 0
   local minHidden, minTotal = 0, 0 -- recipes Min profit hides, of all the other filters keep
+  -- recipes left out, per reason: the status line says how many, its tooltip why (2026-12-09, a Profit Sort player
+  -- on CurseForge: "the fire protection potion doesn't show up, but I can still craft it")
+  local hidden = { window = 0, craftable = 0, priced = 0, often = 0, min = 0, total = 0 }
   for _, entry in ipairs(all) do
     P.Evaluate(entry, db.ownedFree, crafts)
     byKey[entry.key] = entry
     if entry.unitAH then
       priced = priced + 1
     end
-    local keep = entry.visible ~= false
-    if db.craftableOnly and entry.numAvailable <= 0 then
-      keep = false
+    local keep, why = entry.visible ~= false, nil
+    if not keep then
+      why = "window"
     end
-    if db.hideUnpriced and entry.value == nil then
-      keep = false
+    if keep and db.craftableOnly and entry.numAvailable <= 0 then
+      keep, why = false, "craftable"
+    end
+    if keep and db.hideUnpriced and entry.value == nil then
+      keep, why = false, "priced"
     end
     if keep and db.listedOften and not P.ListedOften(entry) then
-      keep = false
+      keep, why = false, "often"
     end
     if keep then
       minTotal = minTotal + 1
       local profit = entry.profit
       if db.minProfitOn and not (profit and profit > 0 and profit >= db.minProfit) then
-        keep = false
+        keep, why = false, "min"
         minHidden = minHidden + 1
       end
+    end
+    if why then
+      hidden[why] = hidden[why] + 1
+      hidden.total = hidden.total + 1
     end
     if keep then
       shown[#shown + 1] = entry
     end
   end
-  P.minHidden, P.minTotal = minHidden, minTotal
+  P.minHidden, P.minTotal, P.hidden = minHidden, minTotal, hidden
   P.SortEntries(shown, db.sortKey, db.ascending)
   P.all, P.byKey, P.shown, P.priced, P.title = all, byKey, shown, priced, title
   P.UpdatePanel()
@@ -1034,6 +1044,29 @@ local function CreatePanel(parent)
   panel.status = UI.Text(panel, "body", 12, "muted")
   panel.status:SetPoint("LEFT", panel, "BOTTOMLEFT", PAD + 8, PAD + FOOTER_H / 2)
   panel.status:SetPoint("RIGHT", panel.shopping, "LEFT", -8, 0)
+  -- hovering the status line: which filters hide how many recipes
+  local statusHover = CreateFrame("Frame", nil, panel)
+  statusHover:SetAllPoints(panel.status)
+  statusHover:EnableMouse(true)
+  statusHover:SetScript("OnEnter", function(self)
+    local hidden = P.hidden
+    if not (hidden and hidden.total > 0 and not P.MaterialKind()) then
+      return
+    end
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine(L["Recipes your filters hide"])
+    for _, reason in ipairs({ { "window", L["The profession window's search or filters"] }, { "craftable", L["Craftable now"] },
+      { "priced", L["Has AH price"] }, { "often", L["Often listed"] }, { "min", L["Min profit"] } }) do
+      if hidden[reason[1]] > 0 then
+        GameTooltip:AddDoubleLine(reason[2], hidden[reason[1]], 1, 1, 1, 1, 0.82, 0)
+      end
+    end
+    GameTooltip:Show()
+  end)
+  statusHover:SetScript("OnLeave", function()
+    GameTooltip:Hide()
+  end)
+  panel.statusHover = statusHover
   panel.recipeControls = { panel.craftable, panel.priced, panel.owned, panel.minProfit, panel.minBox, panel.often,
     panel.shopping }
   return panel
@@ -1176,6 +1209,9 @@ function P.UpdatePanel()
     panel.status:SetText("|cffff8000" .. L["No price yet - scan at the auction house."] .. "|r")
   else
     panel.status:SetText(L["%d / %d priced"]:format(P.priced or 0, #P.all))
+  end
+  if P.hidden and P.hidden.total > 0 then
+    panel.status:SetText(panel.status:GetText() .. "  |cffffd100" .. L["%d hidden"]:format(P.hidden.total) .. "|r")
   end
   local total = P.QueueTotal()
   panel.shopping:SetText(total > 0 and (L["Shopping list (%d)"]):format(total) or L["Shopping list"])

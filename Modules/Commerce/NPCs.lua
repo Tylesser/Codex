@@ -78,8 +78,12 @@ local function WritState(writID, mineByID)
     return mine.questID and ("|cffffd100" .. L["yours, needs the item"] .. "|r")
       or ("|cffffffff" .. L["yours, not opened"] .. "|r")
   end
-  if C.WritDoneToday(writID) then
-    return "|cff999999" .. L["done today"] .. "|r"
+  if C.WritDone(writID) then
+    return "|cff999999" .. L["done"] .. "|r"
+  end
+  local need, can = C.WritLevel(writID)
+  if not can then
+    return "|cff999999" .. L["needs level %d"]:format(need) .. "|r"
   end
   local total = C.WritCost(writID)
   return total and C.Money(total) or ("|cff999999" .. L["no AH price"] .. "|r")
@@ -303,7 +307,7 @@ local function Create()
   frame:SetScript("OnMouseWheel", function(_, delta)
     Scroll(delta)
   end)
-  ns.Scalable(frame, "commerceNPCs") -- Alt + drag a corner (Core.lua); before frame.level becomes a text (the test mock keeps frame levels in that field)
+  ns.Scalable(frame, "commerceNPCs") -- Alt + drag a corner (Core.lua)
 
   local search = UI.EditBox(frame, INNER, 22)
   search:SetPoint("TOPLEFT", PAD, -48)
@@ -344,7 +348,7 @@ local function Create()
     GameTooltip:Show()
   end)
   level:SetScript("OnLeave", C.HideTooltip)
-  frame.level = level
+  frame.levelButton = level -- (not frame.level: the test mock keeps frame levels in that field)
   local mine = UI.Check(frame, L["My professions"])
   mine:SetPoint("LEFT", level, "RIGHT", 10, 0)
   UI.Font(mine.label, "body", 11, "text")
@@ -355,7 +359,7 @@ local function Create()
   end)
   C.FitCheck(mine)
   frame.mine = mine
-  local notDone = UI.Check(frame, L["Not done today"])
+  local notDone = UI.Check(frame, L["Not done yet"])
   notDone:SetPoint("LEFT", mine.label or mine.Text or mine, "RIGHT", 8, 0)
   notDone:SetScript("OnClick", function(self)
     C.DB().npcNotDone = self:GetChecked() and true or false
@@ -364,8 +368,8 @@ local function Create()
   end)
   notDone:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(L["Not done today"])
-    GameTooltip:AddLine(L["Every writ can be turned in once a day: show only the ones you haven't turned in since the daily reset."], 1, 1, 1, true)
+    GameTooltip:AddLine(L["Not done yet"])
+    GameTooltip:AddLine(L["Every writ can be turned in once: show only the ones you haven't turned in yet."], 1, 1, 1, true)
     GameTooltip:Show()
   end)
   notDone:SetScript("OnLeave", function()
@@ -427,7 +431,7 @@ function C.RefreshNPCWindow(keep)
     local text = frame.search:GetText() or ""
     local directory = C.CustomerDirectory(nil, text:lower():match("^%s*(.-)%s*$"),
       { tier = db.npcTier, mine = db.npcMine, notDone = db.npcNotDone })
-    frame.level:SetText(db.npcTier and C.TierName(db.npcTier) or L["All levels"])
+    frame.levelButton:SetText(db.npcTier and C.TierName(db.npcTier) or L["All levels"])
     frame.mine:SetChecked(db.npcMine and true or false)
     frame.notDone:SetChecked(db.npcNotDone and true or false)
     held = directory.held
@@ -510,6 +514,30 @@ function C.RefreshNPCWindow(keep)
   end
 end
 
+-- Over the main window (2026-12-09, the user's "when All NPCs is clicked show the new page on top of the old one"):
+-- opened while the main window shows, the list lies on it like a page laid on top: the same top-left corner,
+-- drawn above it, moving with it. Opened alone (/aca npcs) it keeps its own saved place. Dragged off the main
+-- window, that place is saved; the next opening from the main window lays it on top again.
+function C.PlaceNPCWindow()
+  if not frame then
+    return
+  end
+  local main = C.Window and C.Window()
+  frame:ClearAllPoints()
+  if main and main:IsShown() then
+    frame:SetPoint("TOPLEFT", main, "TOPLEFT", 0, 0)
+    frame:SetFrameStrata(main:GetFrameStrata())
+    frame:SetFrameLevel(main:GetFrameLevel() + 40)
+    return
+  end
+  local position = C.DB().npcPosition
+  if type(position) == "table" and position[1] then
+    frame:SetPoint(position[1], UIParent, position[2], position[3], position[4])
+  else
+    frame:SetPoint("CENTER", UIParent, "CENTER", 420, 40)
+  end
+end
+
 function C.ToggleNPCWindow()
   if not C.running then
     ns.Say(L["the Commerce module is off; switch it on in the Codex window."])
@@ -518,7 +546,13 @@ function C.ToggleNPCWindow()
   if not frame then
     Create()
   end
-  frame:SetShown(not frame:IsShown())
+  if frame:IsShown() then
+    frame:Hide()
+    return
+  end
+  C.PlaceNPCWindow()
+  frame:Show()
+  frame:Raise()
 end
 
 function C.NPCWindowShown()

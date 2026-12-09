@@ -877,7 +877,8 @@ local function Goals(faction, bagRep)
   local lines = {}
   local fewest = C.TierRep(C.WRIT_TIERS[3])
   local most = C.TierRep(C.WRIT_TIERS[1])
-  for index = 1, math.min(#upcoming, 3) do
+  local quest = C.HubQuestText()
+  for index = 1, math.min(#upcoming, quest and 2 or 3) do -- room for the quest line (four lines in all)
     local goal = upcoming[index]
     local needed = math.max(goal.needed - bagRep, 0)
     local text = L["%s: %s more"]:format(C.StandingName(goal.standingID), C.Number(goal.needed))
@@ -888,6 +889,9 @@ local function Goals(faction, bagRep)
       text = text .. ", " .. L["%d-%d writs"]:format(math.ceil(needed / fewest), math.ceil(needed / most))
     end
     lines[#lines + 1] = text
+  end
+  if quest then
+    lines[#lines + 1] = "|cffffd100" .. quest .. "|r"
   end
   return table.concat(lines, "\n")
 end

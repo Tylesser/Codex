@@ -705,7 +705,8 @@ function C.CheapestWrits(max)
     local list = {}
     for writID = C.FOREVER_WRIT_FIRST, C.FOREVER_WRIT_LAST do
       local profession = C.WritProfession(writID)
-      if C.WRITS[writID] and (not mine or mine[profession]) then
+      -- only writs you can still turn in: not done (one-time since 2026-12-08) and not above your level
+      if C.WRITS[writID] and (not mine or mine[profession]) and not C.WritDone(writID) and select(2, C.WritLevel(writID)) then
         local total, per100 = C.WritCost(writID)
         if total then
           list[#list + 1] = { writID = writID, total = total, per100 = per100, rep = (C.WritReputation(writID)),

@@ -10,7 +10,7 @@ local L = ns.L
 
 -- Registered at Enable; pcall because not every client has every event.
 local EVENTS = {
-  "PLAYER_ENTERING_WORLD", "QUEST_COMPLETE", "QUEST_TURNED_IN", "CURRENCY_DISPLAY_UPDATE",
+  "PLAYER_ENTERING_WORLD", "QUEST_COMPLETE", "QUEST_DETAIL", "QUEST_TURNED_IN", "CURRENCY_DISPLAY_UPDATE",
   "CHAT_MSG_COMBAT_FACTION_CHANGE", "BAG_UPDATE_DELAYED", "UPDATE_FACTION", "QUEST_LOG_UPDATE",
   "SKILL_LINES_CHANGED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "SPELLS_CHANGED", "TRAIT_CONFIG_UPDATED",
   "PLAYER_LOGOUT",
@@ -37,7 +37,10 @@ local function OnEvent(_, event, ...)
   elseif event == "PLAYER_LOGOUT" then
     C.SaveCharacter()
   elseif event == "QUEST_COMPLETE" then
+    C.NoteHubQuest()
     C.OnQuestComplete()
+  elseif event == "QUEST_DETAIL" then
+    C.NoteHubQuest()
   elseif event == "QUEST_TURNED_IN" then
     C.OnQuestTurnedIn((...))
   elseif event == "CURRENCY_DISPLAY_UPDATE" then

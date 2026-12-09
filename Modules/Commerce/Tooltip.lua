@@ -100,6 +100,18 @@ function C.WritTooltipLines(writID)
     Add("  " .. L["With the writ (%s): %s, %s per 100 reputation"]:format(C.Money(writPrice), C.Money(total),
       C.Money(per100)), GREEN)
   end
+  local tier = C.WritTier(writID)
+  if tier and tier.gold then
+    Add("  " .. L["Pays up to %s when turned in"]:format(C.Money(tier.gold)), WHITE)
+  end
+  if C.WritDone(writID) then
+    Add("  " .. L["Already turned in: each writ can be turned in only once."], GREY)
+  else
+    local need, can = C.WritLevel(writID)
+    if not can then
+      Add("  " .. L["Needs level %d to turn in."]:format(need), GREY)
+    end
+  end
   C.CustomerTooltipLines(writID, Add)
   return lines
 end

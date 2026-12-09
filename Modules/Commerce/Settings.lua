@@ -38,6 +38,7 @@ C.DEFAULTS = {
     crates = {},             -- [level .. " raw"/" made"] = { n, total, min, max, last, values }: Favor per turn-in
     writs = {},              -- [writ quest ID] = { n, total, min, max, last, values }: reputation per turn-in
     customers = {},          -- [writ item ID] = { NPC name, uiMapID, x, y }: who took the writ, where
+    hubQuests = {},          -- [Alliance/Horde] = { hired, deliveries }: the trade hub quests' IDs (Quests.lua)
   },
   factionIDs = {},           -- [Alliance/Horde] = the faction's ID, once found in the reputation list
 }
@@ -78,6 +79,12 @@ function C.DB()
   end
   if C.db ~= ns.db.commerce then
     C.db = ns.Fill(ns.db.commerce, C.DEFAULTS)
+    -- Blizzard's hotfix of 2026-12-08 raised writ reputation (75 / 125 / 200 -> 175 / 225 / 300): what turn-ins
+    -- taught before it is stale, so it is forgotten once
+    if (C.db.writRepVersion or 1) < 2 then
+      C.db.learned.writs = {}
+      C.db.writRepVersion = 2
+    end
     -- 1.19.2: the window no longer opens by itself with the auction house (its tab opens it); once for everyone
     if not C.db.dockTabSeen then
       C.db.dockTabSeen = true

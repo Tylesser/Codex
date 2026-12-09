@@ -399,11 +399,27 @@ C.WRIT_CUSTOMERS = {
 
 -- Writ levels and reputation. The Forever writ IDs come in three blocks (each block alchemy, blacksmithing,
 -- engineering, leatherworking, tailoring), matching the guides' examples: Blue Overalls (Journeyman),
--- Enchanted Mageweave Pouch (Expert), Gift of Arthas (Artisan).
+-- Enchanted Mageweave Pouch (Expert), Gift of Arthas (Artisan). Blizzard's hotfix of 2026-12-08: writs are
+-- one-time quests now (they were daily), give 175 / 225 / 300 reputation (were 75 / 125 / 200), and Expert writs
+-- need level 20, Artisan writs level 35 (`level`).
 C.WRIT_TIERS = {
-  { name = "Journeyman", last = 264055, rep = 75 },
-  { name = "Expert", last = 264115, rep = 125 },
-  { name = "Artisan", last = 264160, rep = 200 },
+  { name = "Journeyman", last = 264055, rep = 175, level = 1, gold = 10000 },
+  { name = "Expert", last = 264115, rep = 225, level = 20, gold = 25000 },
+  { name = "Artisan", last = 264160, rep = 300, level = 35, gold = 60000 },
+}
+-- `gold`: the most a writ's turn-in pays, in copper (the hotfix: "up to 1 gold", 2 gold 50 silver, 6 gold).
+
+-- The trade hub's one-time quests after "Shipping Label" (the hotfix of 2026-12-08), from the same quest givers:
+-- "You're Hired!" (stock 3 more Waylaid Crates) and then "Special Deliveries" (fulfil 3 writs; writs turned in since
+-- the hotfix count, even before the quest is taken). Their quest IDs are in no game file or quest database yet:
+-- Quests.lua learns them at the quest givers (by NPC ID; Special Deliveries is the one with a choice of rewards).
+C.SHIPPING_LABEL_QUESTS = { 98247, 98248 } -- Alliance (Marcy Baker), Horde (Dokimi): Polestar_QuestDB
+C.HUB_QUEST_GIVERS = { [256390] = true, [256386] = true } -- Marcy Baker, Dokimi
+-- Quest IDs seen so far (Tylesser - Collector, 2026-12-09: both at Marcy Baker); Horde's are learned.
+C.HUB_QUEST_IDS = { Alliance = { hired = 100360, deliveries = 100362 } }
+C.HUB_QUESTS = {
+  hired = { rep = 3000, favor = 25, need = 3 },      -- + a Sealed Journeyman Writ
+  deliveries = { rep = 4000, favor = 30, need = 3 }, -- + a Sealed Writ of your choice
 }
 -- Which profession makes what each writ asks for. In every level the writs run Alchemy, Blacksmithing,
 -- Engineering, Leatherworking, Tailoring (from the items' recipes in NeedRoll's profession data).
