@@ -25,4 +25,5 @@ Tooltips.lua
 Menus.lua
 Windows.lua
 LootRoll.lua
+RaidWarning.lua
 Run.lua

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.39.0
+
+- Raids (a page of its own, on by default): every character's lockouts in The Barrow Deeps, Hyjal Summit and Onyxia's Lair and how far each is in Onyxia's attunement, in one window (`/codex raids` or the info bar's new **Raids** text). At a raid's door, a line says whether you are saved there and how many bosses are down, and in Onyxia's Lair your fire resistance. After each boss, your damage or healing per second from the game's damage meter against last week. Boss notes you write show when the fight starts; the raid leader can send theirs to the group. Tabs for a raid check (everyone's attunement, lockouts, durability, fire resistance, flask and food, from group members with Codex or Raid Ready), what to carry per raid, a loot wish list with every boss's loot and alerts when a wished item drops, and Pull / Break timers. Also a new addon of its own: Tylesser - Raid Ready.
+- Buffs: **Add raid buffs** (or `/codex buffs raid`) tracks a flask or elixir and a food buff that show only inside Onyxia's Lair, Hyjal Summit and the Barrow Deeps, plus Fire Protection (either potion) and, for paladins, Fire Resistance Aura in Onyxia's Lair. The Natural flasks now also show in Hyjal Summit and the Barrow Deeps, and zone rules name raids and dungeons in your language.
+- Professions: a **Raid** filter in the profit list keeps only recipes for raid supplies: flasks, elixirs, protection and other potions, food that makes you well fed, weapon stones and oils, armor kits, bombs, bandages, and gear with fire resistance for Onyxia's Lair. Their tooltips say so too.
+- Drop sources in tooltips also name raid and dungeon bosses with their raid or dungeon and the chance per kill ("Onyxia (Onyxia's Lair, 12%)"), from what players record with Tylesser - Collector 1.6.0.
+- Raid warnings and boss emotes in the middle of the screen now use your theme's heading font with a dark outline, so they stay readable over any scene; their colours stay the game's (restyle part on the Chat page).
+- The Tylesser settings window lists the addons in one column, each with its icon and name.
+- Buffs: a tracked buff counts as on while you have its Greater or group version (Greater Blessing of Kings for Blessing of Kings, Arcane Brilliance for Arcane Intellect, Prayer of Fortitude, Gift of the Wild and the others), so the row and ready checks no longer call it missing.
+
 ## 1.38.0
 
 - Proc shows: an object's glow now always draws under the object. The game drew them in no fixed order, and a glow on top washed objects out into flat bright shapes (Echo of Command's crowns).

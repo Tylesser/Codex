@@ -178,6 +178,25 @@ function ns.ConsumablesOf(unit)
   return nil, food, false -- (Lua: `x and false or nil` is always nil, so spelled out)
 end
 
+-- An entry of kind "flask" / "food" (Items.lua's raid buffs) from the player's buffs: active, count, expires; nil =
+-- can't tell (a flask needs the spell ID: a buff read without it may be one).
+function ns.ConsumableState(kind, buffs, complete)
+  local list = kind == "flask" and ns.FLASK_SPELLS or ns.FOOD_SPELLS
+  local wellFed = kind == "food" and WellFedName() or nil
+  local unread = false
+  for _, buff in ipairs(buffs or {}) do
+    local id = buff.spellId
+    if (id ~= nil and list[id]) or (wellFed and buff.name == wellFed) then
+      return true, buff.count or 0, buff.expires or 0
+    end
+    unread = unread or id == nil
+  end
+  if complete and (kind == "food" or not unread) then
+    return false, 0, 0
+  end
+  return nil
+end
+
 local function Ask(fn, ...)
   if type(fn) ~= "function" then
     return nil

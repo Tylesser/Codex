@@ -293,6 +293,52 @@ function ns.LocalSpell(name)
   return name
 end
 
+-- The other buffs that count as `name` (2026-12-10, the user's screenshot: a ready check said "missing Blessing of
+-- Kings" with Greater Blessing of Kings on): the other spells of its family in GROUP_BUFFS / BLESSINGS (a blessing and
+-- its Greater Blessing; a buff and its party or raid version: Arcane Intellect / Brilliance, Power Word: Fortitude /
+-- Prayer of Fortitude, ...), lower case, English and the client's names. nil when it has none. Names come from the
+-- game by spell ID (ns.LocalSpell); kept once every client name is known.
+local siblings
+function ns.BuffSiblings(name)
+  if type(name) ~= "string" then
+    return nil
+  end
+  if not siblings then
+    local built, complete = {}, true
+    local locale = GetLocale and GetLocale()
+    local english = not locale or ENGLISH_CLIENTS[locale]
+    for _, list in ipairs({ ns.GROUP_BUFFS, ns.BLESSINGS }) do
+      for _, family in ipairs(list) do
+        local names = {}
+        for _, spell in ipairs(family.spells) do
+          local base = spell.english or spell.name
+          local own = ns.LocalSpell(base)
+          names[#names + 1] = base:lower()
+          if own ~= base then
+            names[#names + 1] = own:lower()
+          elseif not english then
+            complete = false -- (the game hasn't loaded the spell's name yet: build again next time)
+          end
+        end
+        for _, key in ipairs(names) do
+          local others = {}
+          for _, other in ipairs(names) do
+            if other ~= key then
+              others[#others + 1] = other
+            end
+          end
+          built[key] = others
+        end
+      end
+    end
+    if not complete then
+      return built[name:lower()]
+    end
+    siblings = built
+  end
+  return siblings[name:lower()]
+end
+
 -- Every spell of the buff and dispel lists gets its client name (`english` keeps the list's own).
 function ns.LocalizeSpellNames()
   local function Each(spell)

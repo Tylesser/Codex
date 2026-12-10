@@ -1,0 +1,13 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+  <Script file="Host.lua"/>
+  <Script file="Raid.lua"/>
+  <Script file="RaidNotes.lua"/>
+  <Script file="RaidCheck.lua"/>
+  <Script file="RaidBags.lua"/>
+  <Script file="RaidLootData.lua"/>
+  <Script file="RaidLoot.lua"/>
+  <Script file="RaidTimers.lua"/>
+  <Script file="RaidWindow.lua"/>
+  <Script file="Page.lua"/>
+  <Script file="Module.lua"/>
+</Ui>

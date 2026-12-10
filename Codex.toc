@@ -24,6 +24,8 @@ Locales\Professions.lua
 Locales\Upgrades.lua
 Locales\VendorSearch.lua
 Locales\Blessings.lua
+Locales\RaidLocales.lua
+Locales\Raid.lua
 Locales\Core.lua
 Core.lua
 Gathering.lua
@@ -65,4 +67,5 @@ Modules\Resource\Resource.xml
 Modules\Rings\Rings.xml
 Modules\Crier\Crier.xml
 Modules\Mail\Mail.xml
+Modules\Raid\Raid.xml
 Events.lua

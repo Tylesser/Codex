@@ -296,6 +296,9 @@ ns.WEAPON_LABELS = { [16] = L["Main-hand weapon enchant"], [17] = L["Off-hand we
 -- An entry's name as shown: a buff's own name, or a weapon enchant entry's in the client's language (a coating with
 -- its own enchant, Items.lua, keeps its name: Consecrated Weapon).
 function ns.EntryName(entry)
+  if entry.kind and ns.KIND_LABELS and ns.KIND_LABELS[entry.kind] then
+    return ns.KIND_LABELS[entry.kind] -- (Items.lua's raid buffs: any flask, any food buff)
+  end
   return entry.slot and not entry.enchant and ns.WEAPON_LABELS[entry.slot] or entry.name
 end
 
@@ -473,11 +476,23 @@ function ns.Scan()
       local state = StateFor(entry)
       -- by name, else an active tracking with the entry's icon (Forever may name tracking differently)
       local buff = found[entry.name:lower()] or (entry.icon and trackingIcons[entry.icon])
+      local sibling = false
+      if not buff and ns.BuffSiblings then
+        -- the buff's Greater or group version counts too (Greater Blessing of Kings for Blessing of Kings)
+        for _, other in ipairs(ns.BuffSiblings(entry.name) or {}) do
+          if found[other] then
+            buff, sibling = found[other], true
+            break
+          end
+        end
+      end
       if buff then
         SetState(entry, state, true, buff.count, buff.expires)
-        -- Learn the exact name and icon, for buffs that were typed in by hand.
-        entry.name = buff.name or entry.name -- a tracking matched by icon has no name
-        entry.icon = buff.icon or entry.icon
+        if not sibling then
+          -- Learn the exact name and icon, for buffs that were typed in by hand.
+          entry.name = buff.name or entry.name -- a tracking matched by icon has no name
+          entry.icon = buff.icon or entry.icon
+        end
       elseif complete then
         SetState(entry, state, false, 0, 0)
       elseif state.known and not state.active then

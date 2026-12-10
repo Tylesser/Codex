@@ -13,7 +13,7 @@ local L = ns.L
 --   vendor = { [itemID] = unit price a merchant sells it for (copper) },
 --   queue = { [recipe name] = { count, reagents = { { name, itemID, count } } } },
 --   block, panel, tooltip, tooltipValue, craftReagents, ahCut (percent), sortKey, ascending, craftableOnly,
---   hideUnpriced, minProfitOn, minProfit (copper), ownedFree, ownedAlts, listedOften, cooldownNote, tab,
+--   hideUnpriced, raidOnly, minProfitOn, minProfit (copper), ownedFree, ownedAlts, listedOften, cooldownNote, tab,
 --   materialSort, materialAscending, materialsOwnedOnly, materialsPosition, materialIDs (Materials.lua),
 --   cooldowns = { ["Realm-Name"] = { name, class, recipes = { [recipe name] = { readyAt, prof, icon, charges,
 --     maxCharges, told } } } },  -- crafting cooldowns (Cooldowns.lua)
@@ -33,6 +33,7 @@ P.DEFAULTS = {
   ascending = false,
   craftableOnly = false,
   hideUnpriced = false,
+  raidOnly = false,     -- only recipes that make raid supplies (P.RAID_ITEMS)
   minProfitOn = false,  -- hide recipes that earn less than minProfit per craft (and every loss)
   minProfit = 0,        -- copper
   ownedFree = false,
@@ -50,6 +51,46 @@ P.DEFAULTS = {
   vendor = {},
   queue = {},
 }
+
+-- Raid supplies (2026-12-10, Forever's first raids opened 2026-12-09): what the Raid filter keeps, by the crafted
+-- item's ID (never its name). 1 = a raid consumable: flasks, elixirs, protection and other combat potions, food
+-- that makes you well fed, weapon stones and oils, armor kits, bombs, bandages; 2 = gear with fire resistance
+-- (Onyxia's Lair is a fire fight). Built from the game's own item tables for Forever (wago.tools, product wowf,
+-- build 1.60.1.71346: Item, ItemSparse fire resistance stat 51, buff foods by their spell's "well fed" text).
+-- Items no profession makes are listed too: they just never show up. Profit Sort has the same table (Core.lua).
+P.RAID_ITEMS = {
+  [3387]=1, [3928]=1, [5634]=1, [6048]=1, [6049]=1, [6050]=1, [6051]=1, [6052]=1, [6373]=1, [6887]=1, [9030]=1,
+  [9088]=1, [9155]=1, [9179]=1, [9187]=1, [9206]=1, [9224]=1, [9264]=1, [10646]=1, [12212]=1, [12218]=1, [12404]=1,
+  [12643]=1, [13442]=1, [13443]=1, [13444]=1, [13445]=1, [13446]=1, [13452]=1, [13453]=1, [13454]=1, [13455]=1,
+  [13456]=1, [13457]=1, [13458]=1, [13459]=1, [13460]=1, [13461]=1, [13462]=1, [13506]=1, [13510]=1, [13511]=1,
+  [13512]=1, [13513]=1, [13927]=1, [13928]=1, [13929]=1, [13931]=1, [13932]=1, [13933]=1, [13934]=1, [13935]=1,
+  [14529]=1, [14530]=1, [15564]=1, [15993]=1, [16005]=1, [16040]=1, [16766]=1, [16971]=1, [17222]=1, [17708]=1,
+  [18045]=1, [18251]=1, [18253]=1, [18254]=1, [18262]=1, [18641]=1, [20002]=1, [20004]=1, [20007]=1, [20008]=1,
+  [20452]=1, [20746]=1, [20747]=1, [20748]=1, [20749]=1, [20750]=1, [21023]=1, [21217]=1, [21546]=1, [23122]=1,
+  [23123]=1, [232433]=1, [238637]=1, [238638]=1, [238639]=1, [238641]=1, [238642]=1, [246948]=1, [249869]=1,
+  [249870]=1, [249875]=1, [249876]=1, [250065]=1, [250066]=1, [250067]=1, [250068]=1, [250069]=1, [250070]=1,
+  [250071]=1, [250072]=1, [250075]=1, [250076]=1, [250081]=1, [250327]=1, [250328]=1, [250329]=1, [250332]=1,
+  [250333]=1, [250334]=1, [250335]=1, [250336]=1, [250337]=1, [250338]=1, [250341]=1, [250343]=1, [250346]=1,
+  [250347]=1, [250348]=1, [250349]=1, [250350]=1, [250351]=1, [250354]=1, [250935]=1, [250936]=1, [250937]=1,
+  [250940]=1, [250941]=1, [250942]=1, [250943]=1, [250948]=1, [250949]=1, [250950]=1, [250951]=1, [250953]=1,
+  [250954]=1, [250955]=1, [252462]=1, [252463]=1, [252487]=1, [252488]=1, [260816]=1, [260817]=1, [260818]=1,
+  [274273]=1, [274274]=1, [274275]=1, [274276]=1, [279258]=1, [286152]=1, [287973]=1, [287974]=1, [287980]=1,
+  -- gear with fire resistance
+  [4790]=2, [4797]=2, [4836]=2, [7056]=2, [8348]=2, [8367]=2, [10500]=2, [10543]=2, [10778]=2, [11604]=2, [11605]=2,
+  [11606]=2, [12405]=2, [12406]=2, [12408]=2, [12409]=2, [12410]=2, [12414]=2, [12610]=2, [12611]=2, [12612]=2,
+  [12613]=2, [12614]=2, [12631]=2, [13371]=2, [14128]=2, [14130]=2, [14132]=2, [14134]=2, [15047]=2, [15050]=2,
+  [15051]=2, [15052]=2, [15053]=2, [15054]=2, [15069]=2, [15071]=2, [15138]=2, [15141]=2, [15857]=2, [16309]=2,
+  [16979]=2, [16980]=2, [16982]=2, [16983]=2, [16984]=2, [16988]=2, [16989]=2, [16992]=2, [16993]=2, [17013]=2,
+  [17014]=2, [17015]=2, [17016]=2, [17111]=2, [17182]=2, [17523]=2, [17782]=2, [17783]=2, [18263]=2, [18398]=2,
+  [18399]=2, [18403]=2, [18404]=2, [18406]=2, [18509]=2, [18638]=2, [19019]=2, [19148]=2, [19149]=2, [19156]=2,
+  [19157]=2, [19162]=2, [19163]=2, [19164]=2, [19165]=2, [19167]=2, [19170]=2, [20039]=2, [21527]=2, [23042]=2,
+  [249469]=2, [249470]=2, [249473]=2, [275347]=2, [276337]=2, [289294]=2, [289295]=2,
+}
+
+-- 1 (raid consumable), 2 (fire resistance gear) or nil for an item ID.
+function P.RaidKind(itemID)
+  return itemID and P.RAID_ITEMS[itemID] or nil
+end
 
 P.LIST_NAME = "Professions" -- the Codex shopping list the craft queue writes
 P.MAX_CRAFT_DEPTH = 3

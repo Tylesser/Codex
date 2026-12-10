@@ -212,12 +212,18 @@ function ns.HereZone()
   end
 end
 
--- A zone key's name: the game's for a map, else the kept one.
+-- A zone key's name: the game's for a map or an instance (GetRealZoneText takes an instance map ID, forever
+-- ZoneScriptDocumentation), else the kept one.
 function ns.ZoneName(key, kept)
   local mapID = type(key) == "string" and tonumber(key:match("^m(%d+)$"))
   local info = mapID and MapInfo(mapID)
   if info and type(info.name) == "string" and info.name ~= "" then
     return info.name
+  end
+  local instanceID = type(key) == "string" and tonumber(key:match("^i(%d+)$"))
+  local name = instanceID and Ask(GetRealZoneText, instanceID)
+  if type(name) == "string" and name ~= "" then
+    return name
   end
   return type(kept) == "string" and kept or tostring(key)
 end
@@ -291,7 +297,7 @@ function ns.Unwanted(entry, state)
     return false
   end
   -- carried items and buffs read by spell ID (Items.lua) are never "remove": nothing to cancel by their name
-  if entry.kind == "stock" or entry.kind == "aura" then
+  if entry.kind == "stock" or entry.kind == "aura" or entry.kind == "flask" or entry.kind == "food" then
     return false
   end
   local conditions = ns.EntryConditions(entry)

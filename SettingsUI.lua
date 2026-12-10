@@ -43,6 +43,7 @@ ns.UI_PART_TEXT = {
   chat = L["The chat box gets the theme's panel, the tabs the accent colour and the edit box a slim bar under the window. Chat text and its colours stay as they are."],
   tracker = L["The quest tracker sits on a soft panel under an accent heading. Quest titles keep their difficulty colours; objectives turn light grey."],
   damagemeter = L["The game's damage meter gets the theme's box, an accent title and flat class-coloured bars."],
+  raidwarning = L["Raid warnings and boss emotes in the middle of the screen get the theme's heading font with a dark outline; their colours stay the game's."],
   questlog = L["The world map and quest log lose the parchment: the theme's panel and title bar and light, readable quest text. Quest levels in front of titles stay."],
   tooltips = L["Tooltips get the theme's panel and thin border. Item quality still shows in the name's colour."],
   menus = L["Dropdown and right-click menus get the theme's panel, the hover in the theme's select colour and ticks in the accent."],
@@ -676,6 +677,32 @@ PICTURES.damagemeter = {
       name:SetPoint("TOPLEFT", side, "TOPLEFT", 10, -y - 1)
       local value = Text(side, NUMBER_FONT, 9, { 1, 1, 1 }, row[3], "RIGHT")
       value:SetPoint("TOPRIGHT", side, "TOPLEFT", 127, -y - 1)
+    end
+  end,
+}
+
+-- Raid warnings and boss emotes over a scene: the game's font (Friz Quadrata, thick shadow) on the left, the theme's
+-- heading font with an outline on the right; the colours stay the game's (raid warning orange, boss emote yellow).
+local WARNING_SCENE = { 0.16, 0.2, 0.26, 1 }
+local WARNINGS = { { "Onyxia takes a deep breath...", { 1, 0.87, 0 } }, { "Fire protection on!", { 1, 0.28, 0.04 } } }
+PICTURES.raidwarning = {
+  game = function(side)
+    At(Solid(side, WARNING_SCENE, "BACKGROUND"), side, 2, 2, 133, 56)
+    for index, line in ipairs(WARNINGS) do
+      local text = Text(side, GAME_FONT, 10, line[2], line[1], "CENTER")
+      text:SetPoint("TOP", side, "TOPLEFT", 68, -10 - (index - 1) * 20)
+    end
+  end,
+  codex = function(side)
+    At(Solid(side, WARNING_SCENE, "BACKGROUND"), side, 2, 2, 133, 56)
+    for index, line in ipairs(WARNINGS) do
+      local text = HeadText(side, 10, line[2], line[1])
+      text:SetJustifyH("CENTER")
+      local font, size = text:GetFont()
+      if font then
+        text:SetFont(font, size or 10, "OUTLINE")
+      end
+      text:SetPoint("TOP", side, "TOPLEFT", 68, -10 - (index - 1) * 20)
     end
   end,
 }
@@ -1374,6 +1401,7 @@ ns.PART_SECTIONS = {
   questpins = { area = "map", order = 50, title = L["Quest pins on bigger maps"], folded = true },
   chat = { area = "chat", order = 10, title = L["Chat"] },
   damagemeter = { area = "chat", order = 20, title = L["Damage meter"], folded = true },
+  raidwarning = { area = "chat", order = 25, title = L["Raid warnings and boss emotes"], folded = true },
   tooltips = { area = "tooltips", order = 10, title = L["Tooltip look"] },
   windows = { area = "general", order = 20, title = L["Game windows"] },
   menus = { area = "general", order = 30, title = L["Menus"] },

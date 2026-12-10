@@ -180,6 +180,8 @@ function ns.Slash(msg)
     end
   elseif command == "basics" then
     ns.AddPreset()
+  elseif command == "raid" then
+    ns.AddRaidList()
   elseif command == "item" then
     -- item <buff> = <item name, ID or link>; without "= item" it goes back to none
     local name, item = rest:match("^(.-)%s*=%s*(.-)$")
@@ -230,6 +232,7 @@ function ns.Slash(msg)
     print("  /codex buffs dispel: " .. L["dispel buttons for your party and yourself"])
     print("  " .. L["%s <name or spell ID>, %s <name>, %s"]:format("/codex buffs add", "/codex buffs remove", "/codex buffs list"))
     print("  /codex buffs basics: " .. L["track the basic buffs of your class"])
+    print("  /codex buffs raid: " .. L["track a flask, food and %s inside the raids"]:format(ns.RaidFireName()))
     print("  " .. L["%s <buff> = <item>: the item a click on that icon uses"]:format("/codex buffs item"))
     print("  /codex buffs lock, /codex buffs unlock, /codex buffs reset (" .. L["put the icons back in place"] .. ")")
     print("  /codex buffs group: " .. L["your group's flasks, elixirs and food"])

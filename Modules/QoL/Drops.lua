@@ -6,7 +6,10 @@ local L = ns.L
 -- "Drops from: Defias Pillager (12%), Defias Looter (3%), Fishing in Westfall (1%)", the three likeliest sources
 -- that were looted at least the chosen number of times. Kinds (TylesserData.lua API.Drops): "npc" (name from
 -- API.NPC), "object" (chests, nodes: API.Object), "fishing" (id = uiMapID: the zone from C_Map.GetMapInfo), "item"
--- (containers you open: the item's name from the game). API.Drops scans every loot record, so each item's line is
+-- (containers you open: the item's name from the game), "encounter" (2026-12-10, the raids opened: a boss's loot from
+-- the game's boss banner, Collector 1.6.0; the boss as recorded, its raid or dungeon from the game by map ID with
+-- GetRealZoneText, the chance per kill: "Onyxia (Onyxia's Lair, 12%)"; the boss's own creature line, its corpse loot,
+-- is left out then). API.Drops scans every loot record, so each item's line is
 -- worked out once per session (D.cache). The post call is added only while the toggle is on and Tylesser - Data is
 -- installed; the data is loaded the first time an item tooltip shows, never in a fight.
 
@@ -94,8 +97,25 @@ function D.SourceName(data, kind, id)
   elseif kind == "item" then
     local name = C_Item and Ask(C_Item.GetItemNameByID, id)
     return Str(name)
+  elseif kind == "encounter" and data.Encounter then
+    local encounter = data.Encounter(id)
+    return type(encounter) == "table" and Str(encounter.name) or nil, D.PlaceName(data, encounter)
   end
   return nil
+end
+
+-- An encounter's raid or dungeon: the game's own name for its map (the client's language), else the recorded one.
+function D.PlaceName(data, encounter)
+  local instanceID = type(encounter) == "table" and tonumber(encounter.instance)
+  if not instanceID then
+    return nil
+  end
+  local name = GetRealZoneText and Str(Ask(GetRealZoneText, instanceID))
+  if name then
+    return name
+  end
+  local instance = data.Instance and data.Instance(instanceID)
+  return type(instance) == "table" and Str(instance.name) or nil
 end
 
 local function Percent(chance)
@@ -117,12 +137,24 @@ function D.Line(itemID)
     return nil -- (not cached: it may load later)
   end
   local ok, list = pcall(data.Drops, itemID)
+  list = ok and type(list) == "table" and list or {}
   local minimum = tonumber(Q.DB().dropTooltipsMin) or 5
+  -- a boss's creature whose encounter is in the list too: its corpse loot is the same drop
+  local bosses = {}
+  for _, source in ipairs(list) do
+    if source.kind == "encounter" then
+      bosses[source.id] = true
+    end
+  end
   local parts = {}
-  for _, source in ipairs(ok and type(list) == "table" and list or {}) do
-    if (tonumber(source.opened) or 0) >= minimum then
-      local name = D.SourceName(data, source.kind, source.id)
-      if name then
+  for _, source in ipairs(list) do
+    local npc = source.kind == "npc" and next(bosses) and data.NPC and data.NPC(source.id)
+    local sameBoss = type(npc) == "table" and npc.encounter and bosses[npc.encounter]
+    if not sameBoss and (tonumber(source.opened) or 0) >= minimum then
+      local name, place = D.SourceName(data, source.kind, source.id)
+      if name and place then
+        parts[#parts + 1] = ("%s (%s, %s)"):format(name, place, Percent(source.chance))
+      elseif name then
         parts[#parts + 1] = ("%s (%s)"):format(name, Percent(source.chance))
         if #parts >= D.TOP then
           break
@@ -202,7 +234,7 @@ end
 Q.AddToggle({
   key = KEY,
   name = L["Drop sources in tooltips"],
-  desc = L["Item tooltips name the three likeliest creatures, chests or fishing waters that drop the item, with the chance, from what players recorded with Tylesser - Collector. Needs Tylesser - Data."],
+  desc = L["Item tooltips name the three likeliest creatures, bosses (with their raid or dungeon), chests or fishing waters that drop the item, with the chance, from what players recorded with Tylesser - Collector. Needs Tylesser - Data."],
   default = true,
   order = 32,
   Enable = function()

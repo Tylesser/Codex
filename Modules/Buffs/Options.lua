@@ -13,12 +13,13 @@ local TRACKED_ROW_HEIGHT = 50 -- two lines: name and "when" on top, item and ale
 local LEFT_WIDTH = 300
 local RIGHT_X = 330
 local RIGHT_WIDTH = 300
-local EXTRA = 56 -- two rows: ready check / restock checks, export / import buttons (Group.lua, Restock.lua, ListShare.lua)
+local EXTRA = 84 -- three rows: ready check / restock checks, export / import buttons, raid buffs (Group.lua, Restock.lua,
+-- ListShare.lua, Items.lua)
 local LIST_TOP = -148 - EXTRA
 local SHIFT = 28 + EXTRA -- the row of the next buff key (NextBuff.lua) and the two above the lists
 
 local panel, lockCheck, clickCheck, shapeButton, sizeText, searchBox, searchHint, status, presetButton
-local trackedList, pickerList, trackedEmpty, pickerEmpty, keyButton, readyCheck, restockCheck
+local trackedList, pickerList, trackedEmpty, pickerEmpty, keyButton, readyCheck, restockCheck, raidButton
 local spellbook = {}
 
 -- Shared helpers for the three tabs ---------------------------------------------------------------
@@ -307,6 +308,7 @@ local function RefreshMain()
   keyButton:SetText(ns.NextKeyText(keyButton))
   readyCheck:SetChecked(ns.db.readyCheck)
   restockCheck:SetChecked(ns.db.restock)
+  raidButton:SetEnabled(#ns.RaidBuffsToAdd() > 0)
   RefreshTracked()
   RefreshPicker()
 end
@@ -328,6 +330,20 @@ local function PresetTooltip(self)
   else
     GameTooltip:AddLine(L["You already track the basic buffs of your class that you know."], 1, 1, 1, true)
   end
+  GameTooltip:Show()
+end
+
+-- "Add raid buffs" (Items.lua ns.AddRaidList): what it would add, and where those show.
+local function RaidTooltip(self)
+  local list = ns.RaidBuffsToAdd()
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:AddLine(self:GetText())
+  if #list > 0 then
+    GameTooltip:AddLine(L["Adds: %s"]:format(table.concat(list, ", ")), 1, 1, 1, true)
+  else
+    GameTooltip:AddLine(L["You already track the raid buffs."], 1, 1, 1, true)
+  end
+  GameTooltip:AddLine(L["Raids: %s"]:format(table.concat(ns.RaidNames(), ", ")), 0.6, 0.6, 0.6, true)
   GameTooltip:Show()
 end
 
@@ -432,6 +448,16 @@ local function BuildTrackedTab(tab)
   end)
   local shareHelp = ns.HelpText(tab, L["Share your tracked list with another character or player as a line of text."], RIGHT_WIDTH)
   shareHelp:SetPoint("LEFT", tab, "TOPLEFT", RIGHT_X, -127)
+  -- the raids' flask, food and fire protection (Items.lua)
+  raidButton = UI.Button(tab, LEFT_WIDTH, 22, L["Add raid buffs"])
+  raidButton:SetPoint("TOPLEFT", 0, -144)
+  raidButton:SetScript("OnClick", function()
+    ns.AddRaidList()
+  end)
+  raidButton:SetScript("OnEnter", RaidTooltip)
+  raidButton:SetScript("OnLeave", Hide)
+  local raidHelp = ns.HelpText(tab, L["A flask or elixir, a food buff and %s, each shown only inside the raids it is for."]:format(ns.RaidFireName()), RIGHT_WIDTH)
+  raidHelp:SetPoint("LEFT", tab, "TOPLEFT", RIGHT_X, -155)
 
   local trackedTitle = ns.SectionHeading(tab, L["Tracked buffs"], LEFT_WIDTH)
   trackedTitle:SetPoint("TOPLEFT", 0, -74 - SHIFT)

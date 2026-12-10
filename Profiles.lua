@@ -34,7 +34,8 @@ local MAX_NAME = 32
 -- What is never part of a profile -------------------------------------------------------------------------
 
 local SKIP_TOP = { profiles = true, profileActive = true, sharedProfile = true, setupDone = true, setupStep = true, whatsNewSeen = true,
-  window = true, folded = true, areaTabs = true, trainerSpells = true, panelScale = true }
+  window = true, folded = true, areaTabs = true, trainerSpells = true, panelScale = true,
+  raidData = true }
 -- folded: which sections of the Codex window are folded (Areas.lua), not a setting; trainerSpells: the prices your
 -- class trainers asked (Modules/QoL/FutureSpells.lua), data; panelScale: the panels' sizes (Alt + drag a corner,
 -- ns.Scalable), kept with their places

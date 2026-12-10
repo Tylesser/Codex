@@ -157,6 +157,7 @@ local function Add(text)
   I.ORDER[#I.ORDER + 1] = text.id
   text.icon = text.icon and ("Interface\\AddOns\\Codex\\Modules\\InfoBar\\Media\\" .. text.icon)
 end
+I.Add = Add -- (other modules add their texts: Raids)
 
 -- Friends ----------------------------------------------------------------------------------------------------
 

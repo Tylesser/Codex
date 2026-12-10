@@ -316,6 +316,8 @@ T.Translations("deDE", {
   ["Rare elite"] = "Seltene Elite",
   ["Rare"] = "Selten",
   ["Boss"] = "Boss",
+  ["Raid warnings and boss emotes"] = "Schlachtzugswarnungen und Bossemotes",
+  ["Raid warnings and boss emotes in the middle of the screen get the theme's heading font with a dark outline; their colours stay the game's."] = "Schlachtzugswarnungen und Bossemotes in der Bildschirmmitte erhalten die Überschriftenschrift des Themas mit dunkler Kontur; ihre Farben bleiben die des Spiels.",
 })
 
 T.Translations("frFR", {
@@ -628,6 +630,8 @@ T.Translations("frFR", {
   ["Rare elite"] = "Élite rare",
   ["Rare"] = "Rare",
   ["Boss"] = "Boss",
+  ["Raid warnings and boss emotes"] = "Avertissements de raid et emotes de boss",
+  ["Raid warnings and boss emotes in the middle of the screen get the theme's heading font with a dark outline; their colours stay the game's."] = "Les avertissements de raid et les emotes de boss au milieu de l'écran prennent la police des titres du thème avec un contour sombre ; leurs couleurs restent celles du jeu.",
 })
 
 T.Translations("esES", {
@@ -940,6 +944,8 @@ T.Translations("esES", {
   ["Rare elite"] = "Élite raro",
   ["Rare"] = "Raro",
   ["Boss"] = "Jefe",
+  ["Raid warnings and boss emotes"] = "Avisos de banda y emociones de jefe",
+  ["Raid warnings and boss emotes in the middle of the screen get the theme's heading font with a dark outline; their colours stay the game's."] = "Los avisos de banda y las emociones de jefe en el centro de la pantalla usan la fuente de títulos del tema con un contorno oscuro; sus colores siguen siendo los del juego.",
 })
 
 T.Translations("ruRU", {
@@ -1252,6 +1258,8 @@ T.Translations("ruRU", {
   ["Rare elite"] = "Редкий элитный",
   ["Rare"] = "Редкий",
   ["Boss"] = "Босс",
+  ["Raid warnings and boss emotes"] = "Объявления рейда и эмоции боссов",
+  ["Raid warnings and boss emotes in the middle of the screen get the theme's heading font with a dark outline; their colours stay the game's."] = "Объявления рейда и эмоции боссов в центре экрана получают шрифт заголовков темы с тёмным контуром; их цвета остаются игровыми.",
 })
 
 T.Translations("ptBR", {
@@ -1564,4 +1572,6 @@ T.Translations("ptBR", {
   ["Rare elite"] = "Elite raro",
   ["Rare"] = "Raro",
   ["Boss"] = "Chefe",
+  ["Raid warnings and boss emotes"] = "Avisos de raide e emotes de chefe",
+  ["Raid warnings and boss emotes in the middle of the screen get the theme's heading font with a dark outline; their colours stay the game's."] = "Avisos de raide e emotes de chefe no meio da tela usam a fonte de títulos do tema com um contorno escuro; as cores continuam as do jogo.",
 })

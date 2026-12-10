@@ -87,7 +87,7 @@ function P.Refresh()
   local minHidden, minTotal = 0, 0 -- recipes Min profit hides, of all the other filters keep
   -- recipes left out, per reason: the status line says how many, its tooltip why (2026-12-09, a Profit Sort player
   -- on CurseForge: "the fire protection potion doesn't show up, but I can still craft it")
-  local hidden = { window = 0, craftable = 0, priced = 0, often = 0, min = 0, total = 0 }
+  local hidden = { window = 0, craftable = 0, priced = 0, raid = 0, often = 0, min = 0, total = 0 }
   for _, entry in ipairs(all) do
     P.Evaluate(entry, db.ownedFree, crafts)
     byKey[entry.key] = entry
@@ -103,6 +103,9 @@ function P.Refresh()
     end
     if keep and db.hideUnpriced and entry.value == nil then
       keep, why = false, "priced"
+    end
+    if keep and db.raidOnly and not P.RaidKind(entry.itemID) then
+      keep, why = false, "raid"
     end
     if keep and db.listedOften and not P.ListedOften(entry) then
       keep, why = false, "often"
@@ -623,6 +626,10 @@ local function RowOnEnter(self)
   end
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   GameTooltip:SetText(entry.name, 1, 0.82, 0)
+  local raid = P.RaidKind(entry.itemID)
+  if raid then
+    GameTooltip:AddLine(raid == 2 and L["Raid supplies: fire resistance"] or L["Raid supplies"], 1, 0.5, 0.25)
+  end
   for _, reagent in ipairs(entry.reagents) do
     local left, right = ReagentLine(reagent)
     if reagent.owned and reagent.owned > 0 then
@@ -942,6 +949,9 @@ local function CreatePanel(parent)
   local ownedTip = L["Count reagents already in your bags and bank as free, so Cost and Profit show what crafting from your own stock earns."]
   panel.owned = Check(panel, L["Owned free"], "ownedFree", ownedTip)
   panel.owned:SetPoint("LEFT", panel.priced.label, "RIGHT", 22, 0)
+  panel.raid = Check(panel, L["Raid"], "raidOnly",
+    L["Only recipes that make raid supplies: flasks, elixirs, potions, food that makes you well fed, weapon stones and oils, armor kits, bombs, bandages, and gear with fire resistance."])
+  panel.raid:SetPoint("LEFT", panel.owned.label, "RIGHT", 22, 0)
   panel.owned:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
     GameTooltip:SetText(ownedTip, 1, 1, 1, 1, true)
@@ -1056,7 +1066,7 @@ local function CreatePanel(parent)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:AddLine(L["Recipes your filters hide"])
     for _, reason in ipairs({ { "window", L["The profession window's search or filters"] }, { "craftable", L["Craftable now"] },
-      { "priced", L["Has AH price"] }, { "often", L["Often listed"] }, { "min", L["Min profit"] } }) do
+      { "priced", L["Has AH price"] }, { "raid", L["Raid"] }, { "often", L["Often listed"] }, { "min", L["Min profit"] } }) do
       if hidden[reason[1]] > 0 then
         GameTooltip:AddDoubleLine(reason[2], hidden[reason[1]], 1, 1, 1, 1, 0.82, 0)
       end
@@ -1067,8 +1077,8 @@ local function CreatePanel(parent)
     GameTooltip:Hide()
   end)
   panel.statusHover = statusHover
-  panel.recipeControls = { panel.craftable, panel.priced, panel.owned, panel.minProfit, panel.minBox, panel.often,
-    panel.shopping }
+  panel.recipeControls = { panel.craftable, panel.priced, panel.owned, panel.raid, panel.minProfit, panel.minBox,
+    panel.often, panel.shopping }
   return panel
 end
 
@@ -1198,6 +1208,7 @@ function P.UpdatePanel()
   panel.craftable:SetChecked(db.craftableOnly)
   panel.priced:SetChecked(db.hideUnpriced)
   panel.owned:SetChecked(db.ownedFree)
+  panel.raid:SetChecked(db.raidOnly)
   panel.minProfit:SetChecked(db.minProfitOn)
   panel.often:SetChecked(db.listedOften)
   if not panel.minBox:HasFocus() then

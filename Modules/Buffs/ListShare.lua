@@ -204,7 +204,8 @@ local MODES = {}
 for _, mode in ipairs(ns.MODES) do
   MODES[mode] = true
 end
-local KINDS = { worn = true, stock = true, aura = true }
+local KINDS = { worn = true, stock = true, aura = true, flask = true, food = true }
+local ITEMLESS = { flask = true, food = true } -- (Items.lua's raid buffs: any flask / food buff, no item)
 local ENTRY_FIELDS = { n = true, m = true, i = true, k = true, a = true, s = true, x = true, w = true, l = true,
   c = true, r = true }
 
@@ -303,7 +304,14 @@ local function CleanEntry(value)
     entry.item = value.i
   end
   if value.k ~= nil then
-    if not KINDS[value.k] or not entry.item then
+    if not KINDS[value.k] then
+      return nil
+    end
+    if ITEMLESS[value.k] then
+      if entry.item or entry.name ~= ns.KIND_KEYS[value.k] then
+        return nil
+      end
+    elseif not entry.item then
       return nil
     end
     entry.kind = value.k
@@ -345,6 +353,9 @@ local function CleanEntry(value)
       return nil
     end
     entry.icon = value.c
+  end
+  if ITEMLESS[entry.kind] and not entry.icon and ns.KindIcon then
+    entry.icon = ns.KindIcon(entry.kind) -- (a path or a file ID: only file IDs travel in the string)
   end
   if value.r ~= nil then
     entry.conditions = CleanConditions(value.r)

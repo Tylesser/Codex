@@ -28,8 +28,8 @@ local L = root.L
 --   places / zones = the entry's own rules when it is added (Conditions.lua: places false = hidden there; zones =
 --            only there, "m<uiMapID>" outdoors or "i<instance map ID>", with an English name for when the game
 --            can't name it).
--- Hyjal Summit and the Barrow Deeps (where the Natural flasks' bonus also works) aren't in Forever's map table yet
--- (build 1.60.1): the flasks have Mount Hyjal until they are; players can add them with "Add where I am".
+-- The Natural flasks' bonus works in Mount Hyjal, Hyjal Summit and the Barrow Deeps (the flasks' own spell text,
+-- Forever's Spell table, build 1.60.1.71346; the two raids' instance IDs from its Map table, opened 2026-12-09).
 
 local SCOURGE = { -- the Scourge's lands and dungeons (Naxxramas: Forever has a raid, 533, and a five-player one, 2921)
   m1423 = "Eastern Plaguelands", m1422 = "Western Plaguelands",
@@ -37,6 +37,7 @@ local SCOURGE = { -- the Scourge's lands and dungeons (Naxxramas: Forever has a 
 }
 local NAXXRAMAS = { i533 = "Naxxramas", i2921 = "Naxxramas" }
 local HYJAL = { m2482 = "Mount Hyjal" }
+local HYJAL_FLASK = { m2482 = "Mount Hyjal", i2981 = "Hyjal Summit", i3052 = "The Barrow Deeps" }
 local DUNGEONS_ONLY = { world = false, rest = false, raid = false, pvp = false }
 local PVP_ONLY = { world = false, rest = false, dungeon = false, raid = false }
 
@@ -50,11 +51,11 @@ ns.ITEM_RULES = {
   -- Motes of Unstable Magic in dungeons
   [275730] = { aura = 1297774, places = DUNGEONS_ONLY }, -- Arcane Censer
   [281371] = { aura = 1297774, places = DUNGEONS_ONLY }, -- Elemental Attractor
-  -- Forever's flasks: their extra bonus only in Mount Hyjal (and Hyjal Summit, the Barrow Deeps)
-  [274273] = { aura = 1293740, kind = "aura", zones = HYJAL }, -- Flask of Natural Accuracy
-  [274274] = { aura = 1293741, kind = "aura", zones = HYJAL }, -- Flask of Natural Aggression
-  [274275] = { aura = 1293742, kind = "aura", zones = HYJAL }, -- Flask of Natural Precision
-  [274276] = { aura = 1293743, kind = "aura", zones = HYJAL }, -- Flask of Natural Swiftness
+  -- Forever's flasks: their extra bonus only in Mount Hyjal, Hyjal Summit and the Barrow Deeps
+  [274273] = { aura = 1293740, kind = "aura", zones = HYJAL_FLASK }, -- Flask of Natural Accuracy
+  [274274] = { aura = 1293741, kind = "aura", zones = HYJAL_FLASK }, -- Flask of Natural Aggression
+  [274275] = { aura = 1293742, kind = "aura", zones = HYJAL_FLASK }, -- Flask of Natural Precision
+  [274276] = { aura = 1293743, kind = "aura", zones = HYJAL_FLASK }, -- Flask of Natural Swiftness
   -- zone foods and toys
   [733] = { aura = 1248688, kind = "aura", zones = { m1436 = "Westfall" } }, -- Westfall Stew (faster in Westfall)
   [267341] = { aura = 1294007, kind = "aura", zones = HYJAL }, -- Sweetpaw Jam (faster in Mount Hyjal)
@@ -239,6 +240,8 @@ function ns.ItemEntryState(entry, buffs, complete)
   elseif entry.kind == "stock" then
     local count = ns.ItemCount and ns.ItemCount(entry.item) or 0
     return count > 0, count, 0
+  elseif entry.kind == "flask" or entry.kind == "food" then
+    return ns.ConsumableState(entry.kind, buffs, complete)
   elseif entry.kind == "aura" then
     local unread = false
     for _, buff in ipairs(buffs or {}) do
@@ -252,6 +255,123 @@ function ns.ItemEntryState(entry, buffs, complete)
     end
   end
   return nil
+end
+
+-- Raid buffs ---------------------------------------------------------------------------------------------------
+-- (2026-12-10: WoW Forever's raids opened on 2026-12-09.) "Add raid buffs" (the options page, /btrack raid,
+-- /codex buffs raid) tracks, each shown only inside the raids, by instance map ID (Forever's Map table, build
+-- 1.60.1.71346: Onyxia's Lair 249, Hyjal Summit 2981, The Barrow Deeps 3052):
+--   - a flask or elixir and a food buff (entries of kind "flask" / "food": on while any buff of Group.lua's
+--     ns.FLASK_SPELLS / ns.FOOD_SPELLS is, by spell ID; their saved names are the English keys of ns.KIND_KEYS,
+--     shown as ns.KIND_LABELS), in all three raids;
+--   - Fire Protection in Onyxia's Lair (Greater Fire Protection Potion 13457 gives spell 17543, Fire Protection
+--     Potion 6049 gives 7233, both named "Fire Protection": tracked by the game's name for 17543, so either potion
+--     counts, and a click uses the one you carry, Core.lua's ItemFor);
+--   - Fire Resistance Aura (19891) in Onyxia's Lair, for paladins who know it.
+-- (IDs: Forever's ItemSparse / ItemXItemEffect / ItemEffect / SpellName tables on wago.tools, build 1.60.1.71346.)
+-- A raid entry already tracked is left as it is; a flask or food entry with zones gets the raids it lacks.
+local ONYXIA = { i249 = "Onyxia's Lair" }
+ns.RAID_ZONES = { i249 = "Onyxia's Lair", i2981 = "Hyjal Summit", i3052 = "The Barrow Deeps" }
+ns.KIND_KEYS = { flask = "Flask or elixir", food = "Food buff" }
+ns.KIND_LABELS = { flask = L["Flask or elixir"], food = L["Food buff"] }
+local KIND_ICONS = { flask = { item = 13510, path = "Interface\\Icons\\INV_Potion_62" }, -- Flask of the Titans
+  food = { spell = 19705, path = "Interface\\Icons\\Spell_Misc_Food" } } -- Well Fed
+ns.RAID_LIST = {
+  { kind = "flask", zones = ns.RAID_ZONES },
+  { kind = "food", zones = ns.RAID_ZONES },
+  { spell = 17543, zones = ONYXIA }, -- Fire Protection
+  { spell = 19891, known = true, zones = ONYXIA }, -- Fire Resistance Aura
+}
+
+local function SpellIcon(id)
+  if C_Spell and C_Spell.GetSpellTexture then
+    local ok, icon = pcall(C_Spell.GetSpellTexture, id)
+    if ok and icon then
+      return icon
+    end
+  end
+  if GetSpellTexture then
+    local ok, icon = pcall(GetSpellTexture, id)
+    if ok and icon then
+      return icon
+    end
+  end
+end
+
+local function KindIcon(kind)
+  local art = KIND_ICONS[kind]
+  return (art.item and ns.ItemIcon(art.item)) or (art.spell and SpellIcon(art.spell)) or art.path
+end
+ns.KindIcon = KindIcon
+
+-- The raid list's items with their name now: { item = RAID_LIST row, name }, nil names left out (the game hasn't
+-- named the spell yet) and paladin auras only when known.
+local function RaidRows()
+  local rows = {}
+  for _, item in ipairs(ns.RAID_LIST) do
+    local name = item.kind and ns.KIND_KEYS[item.kind] or SpellName(item.spell)
+    if name and not (item.known and not (ns.KnowsSpell and ns.KnowsSpell(name))) then
+      rows[#rows + 1] = { item = item, name = name }
+    end
+  end
+  return rows
+end
+
+-- The raid list's buffs not tracked yet, as shown names (for the button's tooltip and whether it can add any).
+function ns.RaidBuffsToAdd()
+  local names = {}
+  for _, row in ipairs(RaidRows()) do
+    if not ns.IsTracked(row.name) then
+      names[#names + 1] = row.item.kind and ns.KIND_LABELS[row.item.kind] or row.name
+    end
+  end
+  return names
+end
+
+-- Fire Protection in the client's language (the English name only if the game can't name it).
+function ns.RaidFireName()
+  local name = SpellName(17543)
+  return type(name) == "string" and name ~= "" and name or "Fire Protection"
+end
+
+-- The raids' names (the game's, else the English ones), sorted.
+function ns.RaidNames()
+  return ns.ZoneNames(ns.RAID_ZONES)
+end
+
+-- Adds the raid list's buffs you don't track yet. Returns the shown names of those added.
+function ns.AddRaidList()
+  local added = {}
+  for _, row in ipairs(RaidRows()) do
+    local existing = ns.FindTracked(row.name)
+    if existing then
+      local zones = existing.kind and ns.KIND_KEYS[existing.kind] and existing.conditions and existing.conditions.zones
+      if type(zones) == "table" and next(zones) then
+        for key, name in pairs(row.item.zones) do
+          zones[key] = zones[key] or name
+        end
+      end
+    else
+      local entry
+      if row.item.kind then
+        entry = { name = row.name, icon = KindIcon(row.item.kind), mode = "missing", kind = row.item.kind }
+        table.insert(ns.db.tracked, entry)
+      else
+        entry = ns.AddBuff(tostring(row.item.spell))
+      end
+      if entry then
+        entry.conditions = ns.RuleConditions({ zones = row.item.zones })
+        added[#added + 1] = ns.EntryName(entry)
+      end
+    end
+  end
+  ns.Changed()
+  if #added > 0 then
+    print(ns.PREFIX .. L["added %s."]:format(table.concat(added, ", ")))
+  else
+    print(ns.PREFIX .. L["nothing to add: you already track the raid buffs."])
+  end
+  return added
 end
 
 -- What a worn item replaced: { slot, item } or nil.

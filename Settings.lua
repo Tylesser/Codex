@@ -21,6 +21,7 @@ ns.SKIN_PARTS = {
   { id = "chat", name = L["Chat"] },
   { id = "tracker", name = L["Quest tracker"] },
   { id = "damagemeter", name = L["Damage meter"] },
+  { id = "raidwarning", name = L["Raid warnings and boss emotes"] },
   { id = "questlog", name = L["Quest log and world map"] },
   { id = "tooltips", name = L["Tooltips"] },
   { id = "menus", name = L["Dropdown and right-click menus"] },

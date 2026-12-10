@@ -42,6 +42,8 @@ ns.AREAS = {
     desc = L["Bags, bank and guild bank, stat changes on gear, looting and loot rolls."] },
   { id = "quests", name = L["Quests"], icon = "Interface\\Icons\\INV_Misc_Book_08",
     desc = L["Quest windows and keys, the quest tracker and the quest log."] },
+  { id = "raids", name = L["Raids"], icon = "Interface\\Icons\\INV_Misc_Head_Dragon_Black",
+    desc = L["Lockouts and attunement for all your characters, your numbers per boss and boss notes."] },
   { id = "map", name = L["Map"], icon = "Interface\\Icons\\INV_Misc_Map_01",
     desc = L["The minimap, the world map, quest pins and highlights near you."] },
   { id = "chat", name = L["Chat"], icon = "Interface\\Icons\\INV_Misc_Note_01",
@@ -100,7 +102,7 @@ ns.AREA_TABS = {
     { "Highlights", { "highlight" }, L["Highlights"] },
   },
   chat = {
-    { "Chat", { "part-chat" }, L["Chat"] }, { "Damage meter", { "part-damagemeter" }, L["Damage meter"] },
+    { "Chat", { "part-chat", "part-raidwarning" }, L["Chat"] }, { "Damage meter", { "part-damagemeter" }, L["Damage meter"] },
     { "Trade Crier", { "crier" } },
   },
   tooltips = {

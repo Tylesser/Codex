@@ -44,7 +44,9 @@ Home shows a card for each feature with what it is doing right now; click a card
   dungeons (worn elsewhere, a click puts your old trinket back), the Natural flasks in Mount Hyjal, zone foods,
   Seal of the Dawn in Naxxramas, battleground supplies in their battleground. At a ready check it names what you're
   missing; `/codex buffs group` lists your group's flasks and food; a panel at vendors restocks reagents and
-  supplies; your tracked list exports and imports as a line of text (shared with Buff Tracker). Formerly the Buff Tracker addon.
+  supplies; your tracked list exports and imports as a line of text (shared with Buff Tracker). **Add raid buffs**
+  (or `/codex buffs raid`) adds a flask or elixir, a food buff and Fire Protection, each shown only inside the raids
+  it is for (and Fire Resistance Aura for paladins in Onyxia's Lair). Formerly the Buff Tracker addon.
 - **Auction House**: scans the auction house and keeps a price history (up to a year: each day's lowest and highest
   price and how many were up), shows prices, the week's average and the trend in item tooltips, and shops from your
   own lists. Click an item on the Auction prices page, or type `/codex history <item>`, for its price chart. "Below vendor" in the panel beside the auction house lists items on sale for less than a vendor pays, with a Buy button (one click, one purchase). No other auction addon needed. "From Auctionator" copies Auctionator's saved
@@ -71,7 +73,9 @@ Home shows a card for each feature with what it is doing right now; click a card
   module or Syndicator). Recipe tooltips say on how many recent days the item was up for sale, with an "Often
   listed" filter. Herb, Metal & Stone, Cloth and Leather tabs show what every herb, ore, cloth and leather with a price (or in your
   bags) sells for at the auction house and at a vendor, how many you own and what they are worth, no crafting
-  needed; `/codex herb`, `/codex ore`, `/codex cloth` or `/codex leather` opens them without a profession window. Formerly Profit Sort.
+  needed; `/codex herb`, `/codex ore`, `/codex cloth` or `/codex leather` opens them without a profession window.
+  The **Raid** filter keeps only recipes for raid supplies (flasks, elixirs, protection potions, buff food, weapon
+  stones and oils, gear with fire resistance for Onyxia's Lair). Formerly Profit Sort.
 - **Commerce Authority**: Craftsman's Writs and Waylaid Crates for the Azeroth Commerce Authority and Durotar
   Supply and Logistics. Writ tooltips show the reputation, what the writ asks for, its auction price, the cost per
   100 reputation and who takes it; crate tooltips the Merchant's Favor and the cheapest way to fill them; the
@@ -182,14 +186,22 @@ Home shows a card for each feature with what it is doing right now; click a card
   Looking For Group window gets a Whisper button that sends it to the group's leader in one click. Filter the
   group list (Chat > Filter the group list): role and class buttons above the Looking For Group list show only the
   players (and groups needing those roles) you want. `/codex qol`.
+- **Raids** (its own page): one window with every character's lockouts in The Barrow Deeps, Hyjal Summit and
+  Onyxia's Lair and how far each is in Onyxia's attunement (the next quest, with Track), a line at the raid's door
+  (saved bosses, your fire resistance in Onyxia's Lair), your damage or healing per boss against last week from the
+  game's damage meter, and your own boss notes, shown when the fight starts; the raid leader can send theirs to the
+  group. A raid check for the leader (everyone's attunement, lockouts, durability, fire resistance, flask and food,
+  from group members with Codex or Raid Ready), what to carry into each raid, a loot wish list with every boss's loot
+  and an alert when a wished item drops, and Pull / Break timers. `/codex raids` or the info bar's **Raids** text.
+  Also an addon of its own: Tylesser - Raid Ready.
 - **Smaller raid frames in big groups** (off until you switch it on): shrinks the game's raid frames in battlegrounds
   and big raids, and puts them back when the group is small again (Unit frames > Raid).
 - **Repair warning**: tells you at the dungeon or raid door when a piece of gear is almost broken, and flashes the
   info bar's durability.
 - **Tidy the quest log**: abandon every grey quest, or share all your quests with your group, from the gear menu
   beside the quest list's search box (it lists them and asks first).
-- **Drop sources**: item tooltips say which creatures, chests or fishing waters drop the item, from what players
-  recorded with Tylesser - Collector (needs Tylesser - Data).
+- **Drop sources**: item tooltips say which creatures, bosses (with their raid or dungeon), chests or fishing waters
+  drop the item, from what players recorded with Tylesser - Collector (needs Tylesser - Data).
 - **Highlights** (off until you switch it on): a pulsing ring and the name on the herb, ore, chest or fishing pool
   you are next to (green, orange, gold, blue), a "!" on quest objects and quest mobs, and glowing quest items in
   your bags. Sets the game's interact-target options while on and gives yours back when off. If NodeSight is
@@ -272,7 +284,7 @@ Dusk also tones down class and reaction colours on health bars (your frames, nam
 the damage meter), so they are calmer while each class keeps its colour.
 
 Codex can also restyle the game's own interface in your theme: action bars, player and target frames,
-minimap, chat, quest tracker, quest log and world map, tooltips and game windows. Switch it on with "Restyle the
+minimap, chat, quest tracker, quest log and world map, tooltips, game windows, and raid warnings and boss emotes. Switch it on with "Restyle the
 game's interface" on the General page; each part then has its own switch on its page (the action bars' look on
 Action bars, the chat on Chat, and so on). The restyled chat keeps every tab in view: when a new whisper tab would
 not fit, all tabs get narrower. Restyled nameplates can have their bar width and height set apart (in
