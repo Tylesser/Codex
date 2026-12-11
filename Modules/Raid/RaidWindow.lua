@@ -270,16 +270,26 @@ local function OverviewSpecs(specs)
   for _, id in ipairs(ids) do
     local now, last, kind, thisWeek, lastWeek, best = C.ResultText(id)
     if now then
+      local tune = C.BossTuned(id)
+      local cells = { { kind == "hps" and L["healing##meter"] or L["damage##meter"], "muted" },
+        { now .. " / " .. last, "bright" } }
+      if tune then
+        table.insert(cells, 1, { L["tuned##raid"], "warn" })
+      end
       specs[#specs + 1] = {
         text = C.BossName(id), color = "text",
-        cells = { { kind == "hps" and L["healing##meter"] or L["damage##meter"], "muted" }, { now .. " / " .. last, "bright" } },
+        cells = cells,
         tip = function()
-          return {
+          local lines = {
             C.BossName(id),
             L["Best: %s damage, %s healing per second"]:format(C.Number(best.dps or 0), C.Number(best.hps or 0)),
             L["This week: %d kills, %d wipes"]:format(thisWeek.kills or 0, thisWeek.wipes or 0),
             L["Last week: %d kills, %d wipes"]:format(lastWeek.kills or 0, lastWeek.wipes or 0),
           }
+          if tune then
+            lines[#lines + 1] = C.TuneText(tune)
+          end
+          return lines
         end,
       }
     end

@@ -8,6 +8,7 @@
   <Script file="Share.lua"/>
   <Script file="NextBuff.lua"/>
   <Script file="Group.lua"/>
+  <Script file="WorldBuffs.lua"/>
   <Script file="Restock.lua"/>
   <Script file="ListShare.lua"/>
   <Script file="Panels.lua"/>

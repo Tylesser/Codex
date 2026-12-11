@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.40.0
+
+- Buffs: **Add world buffs** (or `/codex buffs world`) tracks your faction's Rend buff and Rallying Cry with their time left. **World buff alerts** (on by default) give a raid warning when a herald announces one ("Warchief's Blessing in about 6 seconds"), also from guild members with Codex or Buff Tracker in another city, and a chat line when one has 5 minutes left.
+- Professions: new **Darkmoon** tab (`/codex darkmoon`): each Darkmoon Faire deck's price against its eight cards, the cards you have and what the missing ones cost.
+- Raids: your numbers per boss are marked when Blizzard tuned the raid since last week (Barrow Deeps and Hyjal Summit, 2026-12-10), so a nerf doesn't read as better play.
+
 ## 1.39.0
 
 - Raids (a page of its own, on by default): every character's lockouts in The Barrow Deeps, Hyjal Summit and Onyxia's Lair and how far each is in Onyxia's attunement, in one window (`/codex raids` or the info bar's new **Raids** text). At a raid's door, a line says whether you are saved there and how many bosses are down, and in Onyxia's Lair your fire resistance. After each boss, your damage or healing per second from the game's damage meter against last week. Boss notes you write show when the fight starts; the raid leader can send theirs to the group. Tabs for a raid check (everyone's attunement, lockouts, durability, fire resistance, flask and food, from group members with Codex or Raid Ready), what to carry per raid, a loot wish list with every boss's loot and alerts when a wished item drops, and Pull / Break timers. Also a new addon of its own: Tylesser - Raid Ready.

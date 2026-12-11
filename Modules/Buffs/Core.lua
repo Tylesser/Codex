@@ -20,6 +20,7 @@ ns.defaults = {
   warnUnwanted = false, -- warn when a buff is on where its rules say no (Conditions.lua ns.Unwanted)
   iconShape = "square",
   readyCheck = true, -- name what is missing at a ready check (Group.lua)
+  worldAlerts = true, -- world buff alerts: heralds' yells, the guild's, and 5 minutes left (WorldBuffs.lua)
   restock = true, -- the restock panel beside the merchant window (Restock.lua)
 }
 

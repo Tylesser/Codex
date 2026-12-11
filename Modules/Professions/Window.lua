@@ -499,11 +499,21 @@ local MATERIAL_COLUMNS = {
   { key = "owned", label = L["Owned"], width = 54, justify = "RIGHT" },
   { key = "worth", label = L["Worth"], width = 72, justify = "RIGHT" },
 }
+-- The Darkmoon tab (Darkmoon.lua): per deck its AH value, its eight cards bought one by one, the gain, how many
+-- cards you have and what the missing ones cost.
+local DARKMOON_COLUMNS = {
+  { key = "name", label = L["Deck"], width = 168, justify = "LEFT" },
+  { key = "value", label = L["AH value"], width = 66, justify = "RIGHT" },
+  { key = "cards", label = L["Cards"], width = 66, justify = "RIGHT" },
+  { key = "gain", label = L["Gain"], width = 64, justify = "RIGHT" },
+  { key = "have", label = L["Have"], width = 50, justify = "RIGHT" },
+  { key = "missing", label = L["To finish"], width = 78, justify = "RIGHT" },
+}
 -- every column key once: headers and row cells exist for all of them and are laid out per tab
 local ALL_COLUMNS = {}
 do
   local seen = {}
-  for _, list in ipairs({ COLUMNS, MATERIAL_COLUMNS }) do
+  for _, list in ipairs({ COLUMNS, MATERIAL_COLUMNS, DARKMOON_COLUMNS }) do
     for _, column in ipairs(list) do
       if not seen[column.key] then
         seen[column.key] = true
@@ -585,6 +595,82 @@ local function MaterialOnEnter(self, entry)
   GameTooltip:Show()
 end
 
+-- A deck of the Darkmoon tab: its value against its cards, each card with its price and how many you have, and
+-- the trinket the Darkmoon Faire gives for it.
+local function DarkmoonOnEnter(self, entry)
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  if entry.link then
+    GameTooltip:SetHyperlink(entry.link)
+  elseif GameTooltip.SetItemByID then
+    GameTooltip:SetItemByID(entry.itemID)
+  else
+    GameTooltip:SetText(entry.name, 1, 0.82, 0)
+  end
+  GameTooltip:AddLine(" ")
+  if entry.value then
+    GameTooltip:AddDoubleLine(L["AH value%s (after %g%% cut)"]:format("", P.db.ahCut), ns.Money(entry.value),
+      1, 1, 1, 1, 1, 1)
+    if entry.seen then
+      GameTooltip:AddLine(L["Price seen %s ago"]:format(ns.Age(entry.seen)), 0.6, 0.6, 0.6)
+    end
+  else
+    GameTooltip:AddLine(L["No auction price for the item yet"], 1, 0.5, 0.25)
+  end
+  GameTooltip:AddDoubleLine(L["The eight cards bought one by one"], P.Money(entry.cards), 1, 1, 1, 1, 1, 1)
+  if entry.gain then
+    GameTooltip:AddDoubleLine(L["Gain"], P.Money(entry.gain, true), 1, 1, 1, 1, 1, 1)
+    if entry.gain < 0 then
+      GameTooltip:AddLine(L["The cards cost more than the deck sells for."], 1, 0.82, 0, true)
+    end
+  end
+  if entry.decks > 0 then
+    GameTooltip:AddDoubleLine(L["Decks owned"], entry.decks, 1, 1, 1, 1, 1, 1)
+    if entry.deckAlts then
+      GameTooltip:AddLine("   |cff909090" .. L["on your other characters: %s"]:format(P.AltText(entry.deckAlts)) .. "|r",
+        1, 1, 1, true)
+    end
+  end
+  GameTooltip:AddLine(" ")
+  GameTooltip:AddLine(L["Cards"], 1, 0.82, 0)
+  for _, card in ipairs(entry.cardList) do
+    local left = card.name
+    local color = card.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[card.quality]
+    if color and color.hex then
+      left = color.hex .. left .. "|r"
+    end
+    if card.owned > 0 then
+      left = left .. " |cff40ff40" .. L["(have %d)"]:format(card.owned) .. "|r"
+    end
+    local right = card.auction and ns.Money(card.auction) or ("|cffff5050" .. L["no price"] .. "|r")
+    GameTooltip:AddDoubleLine(left, right, 1, 1, 1, 1, 1, 1)
+    if card.alts then
+      GameTooltip:AddLine("   |cff909090" .. L["on your other characters: %s"]:format(P.AltText(card.alts)) .. "|r",
+        1, 1, 1, true)
+    end
+  end
+  GameTooltip:AddLine(" ")
+  if entry.missingCount > 0 then
+    GameTooltip:AddDoubleLine(L["To finish: %d card(s)"]:format(entry.missingCount), P.Money(entry.missing),
+      1, 1, 1, 1, 1, 1)
+    if entry.missingPartial then
+      GameTooltip:AddLine(L["Some cards have no price, so the cost is too low"], 1, 0.5, 0, true)
+    end
+  else
+    GameTooltip:AddLine(L["You have all eight cards: use the Ace to make the deck."], 0.25, 1, 0.25, true)
+  end
+  GameTooltip:AddLine(" ")
+  GameTooltip:AddLine(L["The Darkmoon Faire gives for the deck:"], 1, 0.82, 0)
+  local trinket = entry.trinket
+  local trinketName = trinket.name
+  local trinketColor = trinket.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[trinket.quality]
+  if trinketColor and trinketColor.hex then
+    trinketName = trinketColor.hex .. trinketName .. "|r"
+  end
+  GameTooltip:AddDoubleLine(trinketName, trinket.value and ns.Money(trinket.value) or "", 1, 1, 1, 1, 1, 1)
+  GameTooltip:AddLine(L["Shift-click to link"], 0.5, 0.5, 0.5)
+  GameTooltip:Show()
+end
+
 local function RowOnClick(self, button)
   local entry = self.item
   if not entry then
@@ -618,6 +704,10 @@ end
 local function RowOnEnter(self)
   local entry = self.item
   if not entry then
+    return
+  end
+  if entry.darkmoon then
+    DarkmoonOnEnter(self, entry)
     return
   end
   if entry.material then
@@ -740,10 +830,39 @@ local function UpdateMaterialRow(row, entry)
   row.selected:Hide()
 end
 
+-- "*" after an amount that leaves out cards without a price
+local PARTIAL = "|cffff8000*|r"
+
+local function UpdateDarkmoonRow(row, entry)
+  row.icon:SetTexture(entry.icon)
+  row.cells.name:SetText(entry.name)
+  local theme = ns.UI.ThemeOf(row)
+  local quality = entry.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[entry.quality]
+  local color = quality and { quality.r, quality.g, quality.b } or theme.bright
+  if theme.light then
+    color = ns.ReadableColor(color, ns.Ground(theme))
+  end
+  row.cells.name:SetTextColor(color[1], color[2], color[3])
+  row.cells.value:SetText(P.ShortMoney(entry.value))
+  row.cells.cards:SetText(P.ShortMoney(entry.cards) .. (entry.cardsPartial and PARTIAL or ""))
+  row.cells.gain:SetText(P.ShortMoney(entry.gain))
+  row.cells.have:SetText((entry.have == 8 and "|cff40ff40%d/8|r" or "%d/8"):format(entry.have))
+  if entry.missingCount == 0 then
+    row.cells.missing:SetText("|cff40ff40" .. L["Ready##deck"] .. "|r")
+  else
+    row.cells.missing:SetText(P.ShortMoney(entry.missing) .. (entry.missingPartial and PARTIAL or ""))
+  end
+  row.selected:Hide()
+end
+
 local function UpdateRow(row, entry)
-  local columns = entry.material and MATERIAL_COLUMNS or COLUMNS
+  local columns = entry.darkmoon and DARKMOON_COLUMNS or (entry.material and MATERIAL_COLUMNS or COLUMNS)
   if row.columns ~= columns then
     LayoutRow(row, columns)
+  end
+  if entry.darkmoon then
+    UpdateDarkmoonRow(row, entry)
+    return
   end
   if entry.material then
     UpdateMaterialRow(row, entry)
@@ -875,6 +994,7 @@ local function CreatePanel(parent)
   for _, kind in ipairs(P.Materials.KINDS) do
     tabList[#tabList + 1] = { id = kind.key, text = P.Materials.KindName(kind) }
   end
+  tabList[#tabList + 1] = { id = "darkmoon", text = P.Materials.KindName(P.Darkmoon.KIND) }
   panel.tabs = UI.Tabs(panel, tabList, function(id)
     if panel.selectingTab then
       return
@@ -896,6 +1016,9 @@ local function CreatePanel(parent)
         if not P.active then
           GameTooltip:AddLine(L["Open a profession window to see its recipes."], 1, 0.5, 0.25, true)
         end
+      elseif id == "darkmoon" then
+        GameTooltip:AddLine(L["Darkmoon Faire decks: what a deck sells for against its eight cards bought one by one, the cards you have and what the missing ones cost."],
+          1, 1, 1, true)
       else
         GameTooltip:AddLine(materialTip, 1, 1, 1, true)
       end
@@ -1142,12 +1265,37 @@ local function OnMaterialScan()
   end
 end
 
+-- The Darkmoon tab: one row per deck (Darkmoon.lua), always all of them unless Owned only is on.
+local function UpdateDarkmoon()
+  local db = P.db
+  local all, shown, priced = P.Darkmoon.Entries(), {}, 0
+  for _, entry in ipairs(all) do
+    if entry.value then
+      priced = priced + 1
+    end
+    if not db.materialsOwnedOnly or entry.owned > 0 then
+      shown[#shown + 1] = entry
+    end
+  end
+  P.Materials.Sort(shown, db.materialSort, db.materialAscending)
+  panel.list:SetItems(shown)
+  if priced == 0 then
+    panel.status:SetText("|cffff8000" .. L["No price yet - scan at the auction house."] .. "|r")
+  else
+    panel.status:SetText(L["%d / %d priced"]:format(priced, #all))
+  end
+end
+
 local function UpdateMaterials(kind)
   local db = P.db
   local M = P.Materials
   panel.title:SetText(L["Profit · %s"]:format(M.KindName(kind)))
   panel.ownedOnly:SetChecked(db.materialsOwnedOnly)
   ShowSort(db.materialSort, db.materialAscending)
+  if kind.darkmoon then
+    UpdateDarkmoon()
+    return
+  end
   if not M.Ready() then
     M.Scan(OnMaterialScan)
     local progress = M.Progress()
@@ -1197,7 +1345,7 @@ function P.UpdatePanel()
     control:SetShown(not kind)
   end
   panel.ownedOnly:SetShown(kind ~= nil)
-  LayoutHeaders(kind and MATERIAL_COLUMNS or COLUMNS)
+  LayoutHeaders(kind and (kind.darkmoon and DARKMOON_COLUMNS or MATERIAL_COLUMNS) or COLUMNS)
   local ready = P.ReadyCooldowns()
   panel.clock.count:SetText(ready > 0 and ready or "")
   if kind then
@@ -1483,7 +1631,7 @@ local function Holder()
   return holder
 end
 
--- Open a material tab (kindKey "herb", "ore" or "cloth"), or with no kind open or close the list. With a
+-- Open a material tab (kindKey "herb", "ore", "cloth", "leather" or "darkmoon"), or with no kind open or close the list. With a
 -- profession window open this is its docked list.
 function P.ShowMaterials(kindKey)
   if not P.DB() then

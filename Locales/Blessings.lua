@@ -20,6 +20,16 @@ T.Translations("deDE", {
   ["Other paladins"] = "Andere Paladine",
   ["Share my blessings"] = "Meine Segen teilen",
   ["Paladins in your group with Buff Tracker or Codex tell each other their blessing for each class and member. With \"every blessing\" on, a member's buttons leave out a blessing another paladin is giving them, and chat tells you when two of you chose the same one."] = "Paladine deiner Gruppe mit Buff Tracker oder Codex sagen einander ihren Segen für jede Klasse und jedes Mitglied. Mit „jeder Segen“ an lassen die Knöpfe eines Mitglieds einen Segen weg, den ihm ein anderer Paladin gibt, und der Chat sagt dir, wenn zwei von euch denselben gewählt haben.",
+  ["Add world buffs"] = "Weltbuffs hinzufügen",
+  ["You already track the world buffs."] = "Du verfolgst die Weltbuffs schon.",
+  ["Shown with the time left while you have one."] = "Mit der Restzeit angezeigt, solange du einen hast.",
+  ["World buff alerts"] = "Weltbuff-Warnungen",
+  ["A raid warning when a herald announces a world buff (Rend or Onyxia), also when a guild member with Buff Tracker or Codex hears it in another city, and a chat line when a tracked world buff has 5 minutes left."] = "Eine Schlachtzugswarnung, wenn ein Herold einen Weltbuff ankündigt (Rend oder Onyxia), auch wenn ein Gildenmitglied mit Buff Tracker oder Codex ihn in einer anderen Stadt hört, und eine Chatzeile, wenn ein verfolgter Weltbuff nur noch 5 Minuten hat.",
+  ["%s ends in %d min."] = "%s endet in %d Min.",
+  ["World buff"] = "Weltbuff",
+  ["%s in about %d seconds (%s)."] = "%s in etwa %d Sekunden (%s).",
+  ["%s in about %d seconds."] = "%s in etwa %d Sekunden.",
+  ["track the world buffs of your faction"] = "die Weltbuffs deiner Fraktion verfolgen",
 })
 
 T.Translations("frFR", {
@@ -37,6 +47,16 @@ T.Translations("frFR", {
   ["Other paladins"] = "Autres paladins",
   ["Share my blessings"] = "Partager mes bénédictions",
   ["Paladins in your group with Buff Tracker or Codex tell each other their blessing for each class and member. With \"every blessing\" on, a member's buttons leave out a blessing another paladin is giving them, and chat tells you when two of you chose the same one."] = "Les paladins de votre groupe avec Buff Tracker ou Codex se disent leur bénédiction pour chaque classe et chaque membre. Avec « chaque bénédiction » activé, les boutons d'un membre omettent une bénédiction qu'un autre paladin lui donne, et le chat vous prévient quand deux d'entre vous ont choisi la même.",
+  ["Add world buffs"] = "Ajouter les buffs mondiaux",
+  ["You already track the world buffs."] = "Vous suivez déjà les buffs mondiaux.",
+  ["Shown with the time left while you have one."] = "Affiché avec le temps restant tant que vous en avez un.",
+  ["World buff alerts"] = "Alertes de buffs mondiaux",
+  ["A raid warning when a herald announces a world buff (Rend or Onyxia), also when a guild member with Buff Tracker or Codex hears it in another city, and a chat line when a tracked world buff has 5 minutes left."] = "Un avertissement de raid quand un héraut annonce un buff mondial (Rend ou Onyxia), aussi quand un membre de la guilde avec Buff Tracker ou Codex l'entend dans une autre ville, et une ligne de discussion quand un buff mondial suivi n'a plus que 5 minutes.",
+  ["%s ends in %d min."] = "%s se termine dans %d min.",
+  ["World buff"] = "Buff mondial",
+  ["%s in about %d seconds (%s)."] = "%s dans environ %d secondes (%s).",
+  ["%s in about %d seconds."] = "%s dans environ %d secondes.",
+  ["track the world buffs of your faction"] = "suivre les buffs mondiaux de votre faction",
 })
 
 T.Translations("esES", {
@@ -54,6 +74,16 @@ T.Translations("esES", {
   ["Other paladins"] = "Otros paladines",
   ["Share my blessings"] = "Compartir mis bendiciones",
   ["Paladins in your group with Buff Tracker or Codex tell each other their blessing for each class and member. With \"every blessing\" on, a member's buttons leave out a blessing another paladin is giving them, and chat tells you when two of you chose the same one."] = "Los paladines de tu grupo con Buff Tracker o Codex se dicen su bendición para cada clase y miembro. Con «cada bendición» activado, los botones de un miembro omiten una bendición que otro paladín le da, y el chat te avisa cuando dos de vosotros elegís la misma.",
+  ["Add world buffs"] = "Añadir beneficios de mundo",
+  ["You already track the world buffs."] = "Ya sigues los beneficios de mundo.",
+  ["Shown with the time left while you have one."] = "Se muestra con el tiempo restante mientras tengas uno.",
+  ["World buff alerts"] = "Avisos de beneficios de mundo",
+  ["A raid warning when a herald announces a world buff (Rend or Onyxia), also when a guild member with Buff Tracker or Codex hears it in another city, and a chat line when a tracked world buff has 5 minutes left."] = "Un aviso de banda cuando un heraldo anuncia un beneficio de mundo (Rend u Onyxia), también cuando un miembro de la hermandad con Buff Tracker o Codex lo oye en otra ciudad, y una línea en el chat cuando a un beneficio de mundo seguido le quedan 5 minutos.",
+  ["%s ends in %d min."] = "%s termina en %d min.",
+  ["World buff"] = "Beneficio de mundo",
+  ["%s in about %d seconds (%s)."] = "%s en unos %d segundos (%s).",
+  ["%s in about %d seconds."] = "%s en unos %d segundos.",
+  ["track the world buffs of your faction"] = "seguir los beneficios de mundo de tu facción",
 })
 
 T.Translations("ruRU", {
@@ -71,6 +101,16 @@ T.Translations("ruRU", {
   ["Other paladins"] = "Другие паладины",
   ["Share my blessings"] = "Делиться моими благословениями",
   ["Paladins in your group with Buff Tracker or Codex tell each other their blessing for each class and member. With \"every blessing\" on, a member's buttons leave out a blessing another paladin is giving them, and chat tells you when two of you chose the same one."] = "Паладины вашей группы с Buff Tracker или Codex сообщают друг другу свои благословения для каждого класса и участника. При включённом «каждом благословении» кнопки участника не предлагают благословение, которое ему даёт другой паладин, а чат сообщает, когда двое из вас выбрали одно и то же.",
+  ["Add world buffs"] = "Добавить мировые баффы",
+  ["You already track the world buffs."] = "Вы уже отслеживаете мировые баффы.",
+  ["Shown with the time left while you have one."] = "Показывается с оставшимся временем, пока он у вас есть.",
+  ["World buff alerts"] = "Оповещения о мировых баффах",
+  ["A raid warning when a herald announces a world buff (Rend or Onyxia), also when a guild member with Buff Tracker or Codex hears it in another city, and a chat line when a tracked world buff has 5 minutes left."] = "Объявление рейду, когда глашатай объявляет мировой бафф (Ренд или Ониксия), также когда согильдиец с Buff Tracker или Codex слышит его в другом городе, и строка в чате, когда отслеживаемому мировому баффу осталось 5 минут.",
+  ["%s ends in %d min."] = "%s закончится через %d мин.",
+  ["World buff"] = "Мировой бафф",
+  ["%s in about %d seconds (%s)."] = "%s примерно через %d сек. (%s).",
+  ["%s in about %d seconds."] = "%s примерно через %d сек.",
+  ["track the world buffs of your faction"] = "отслеживать мировые баффы вашей фракции",
 })
 
 T.Translations("ptBR", {
@@ -88,4 +128,14 @@ T.Translations("ptBR", {
   ["Other paladins"] = "Outros paladinos",
   ["Share my blessings"] = "Compartilhar minhas bênçãos",
   ["Paladins in your group with Buff Tracker or Codex tell each other their blessing for each class and member. With \"every blessing\" on, a member's buttons leave out a blessing another paladin is giving them, and chat tells you when two of you chose the same one."] = "Paladinos do seu grupo com Buff Tracker ou Codex contam uns aos outros a bênção para cada classe e membro. Com “toda bênção” ligado, os botões de um membro deixam de fora uma bênção que outro paladino dá a ele, e o chat avisa quando dois de vocês escolheram a mesma.",
+  ["Add world buffs"] = "Adicionar bônus mundiais",
+  ["You already track the world buffs."] = "Você já rastreia os bônus mundiais.",
+  ["Shown with the time left while you have one."] = "Mostrado com o tempo restante enquanto você tiver um.",
+  ["World buff alerts"] = "Alertas de bônus mundiais",
+  ["A raid warning when a herald announces a world buff (Rend or Onyxia), also when a guild member with Buff Tracker or Codex hears it in another city, and a chat line when a tracked world buff has 5 minutes left."] = "Um aviso de raide quando um arauto anuncia um bônus mundial (Rend ou Onyxia), também quando um membro da guilda com Buff Tracker ou Codex o ouve em outra cidade, e uma linha no chat quando faltam 5 minutos para um bônus mundial rastreado.",
+  ["%s ends in %d min."] = "%s termina em %d min.",
+  ["World buff"] = "Bônus mundial",
+  ["%s in about %d seconds (%s)."] = "%s em cerca de %d segundos (%s).",
+  ["%s in about %d seconds."] = "%s em cerca de %d segundos.",
+  ["track the world buffs of your faction"] = "rastrear os bônus mundiais da sua facção",
 })

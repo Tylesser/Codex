@@ -60,6 +60,18 @@ C.ATTUNE = {
 
 C.WEEKS_KEPT = 6
 
+-- Blizzard's tuning of a raid, per map: the hotfix days from the running WoW: Forever hotfix post
+-- (news.blizzard.com article 24315281). Numbers from before and after such a day don't compare, so the results
+-- mark them. at = Unix time (the day's US morning), day / month / year for the game's own date text.
+C.TUNING = {
+  [3052] = { -- Barrow Deeps: enemy melee 25% less, bosses 10-20% less health and damage
+    { at = 1796914800, day = 10, month = 12, year = 2026 },
+  },
+  [2981] = { -- Hyjal Summit: the same
+    { at = 1796914800, day = 10, month = 12, year = 2026 },
+  },
+}
+
 -- Reading the game ---------------------------------------------------------------------------------------------------
 
 local function Readable(value)
@@ -128,6 +140,44 @@ function C.WeekKey()
     return nil
   end
   return math.floor((Now() + left) / 3600 + 0.5)
+end
+
+-- The newest tuning of the raid on `map` that falls in week `week` or the week before it (the two weeks the
+-- results compare), or nil.
+function C.TunedAround(map, week)
+  local list = map and C.TUNING[map]
+  if type(list) ~= "table" or type(week) ~= "number" then
+    return nil
+  end
+  local found
+  for _, tune in ipairs(list) do
+    local hour = tune.at / 3600
+    if hour > week - 336 and hour <= week and (not found or tune.at > found.at) then
+      found = tune
+    end
+  end
+  return found
+end
+
+-- The same for the raid a boss belongs to (this week unless `week` is given).
+function C.BossTuned(id, week)
+  local boss = C.Bosses()[id]
+  return C.TunedAround(type(boss) == "table" and boss.map or nil, week or C.WeekKey())
+end
+
+-- A tuning's day in the game's own short date format.
+function C.TuneDate(tune)
+  if type(FormatShortDate) == "function" then
+    local text = Ask(FormatShortDate, tune.day, tune.month, tune.year)
+    if type(text) == "string" and text ~= "" then
+      return text
+    end
+  end
+  return ("%04d-%02d-%02d"):format(tune.year, tune.month, tune.day)
+end
+
+function C.TuneText(tune)
+  return L["Blizzard tuned this raid on %s: compare with care."]:format(C.TuneDate(tune))
 end
 
 -- "3 d 4 h", "5 h 10 m", "12 m"
@@ -567,6 +617,10 @@ function C.ReadResult()
     else
       text = L["%s: %s healing per second."]:format(name, amount)
     end
+  end
+  local tune = last and last > 0 and C.BossTuned(done.id, done.week)
+  if tune then
+    text = text .. " " .. C.TuneText(tune)
   end
   C.Say(text)
   return value

@@ -840,6 +840,9 @@ Rings page's OnHide; preview;
 - `Modules/Buffs/Items.lua` (2026-12-03): Buff Tracker's file byte for byte (bag items in the picker, item rules,
   zones; see BuffTracker/CLAUDE.md); Module.lua's Enable makes `ns.itemFrame` for `ns.ITEM_EVENTS`; the window's
   `ZONES_HEIGHT` is 110; `codex_buffs_test` checks the copy.
+- `Modules/Buffs/WorldBuffs.lua` (2026-12-11): Buff Tracker's file byte for byte (world buffs and herald alerts; see
+  BuffTracker/CLAUDE.md); Module.lua's Enable makes `ns.worldFrame` for `ns.WORLD_EVENTS`, the tick calls
+  `ns.WorldTick()`; Options.lua's fourth extra row (`EXTRA` 112); `codex_buffs_test` checks the copy.
 - `Modules/Crier` (`crier`, "Trade Crier", area chat, default off; standalone = `TradeCrier`, 2026-11-26, the user's
   request): `Crier.lua` is TradeCrier's file byte for byte (`tc_test.lua` checks; see TradeCrier/CLAUDE.md for the
   design: a post only from the button's click, its override-binding key or a typed command, since channel chat needs
@@ -874,7 +877,10 @@ Rings page's OnHide; preview;
   (`P.ShowMaterials`) puts the list in `CodexMaterialsWindow`, a holder frame that is the real window
   (`ns.Scalable` "professionMaterials" = Alt-scaling + gamepad, Escape, `closeButton` = the list's close for B);
   `P.standalone`; a profession window takes the list back (Attach). Test: `codex_professions_test.lua` section 9;
-  bench `codex_materials`.
+  bench `codex_materials`. Darkmoon tab (2026-12-11, twin of Profit Sort's `Darkmoon.lua`): `Darkmoon.lua` ships
+  only item IDs (4 decks, their Ace-Eight cards, the trinket each deck's Faire quest gives; sources in
+  tools/data/README.md) and registers `P.Materials.byKey.darkmoon` (a kind with `label`, `darkmoon = true`, not
+  in `KINDS`); `DARKMOON_COLUMNS` (value, cards, gain, have, missing); `/codex darkmoon` / `decks`.
 - **2026-11-28 batch** (the user asked for competitor features; built by parallel workers, untested in game):
   - `Modules/Mail` (`mail`, area trade, sectionOrder 60, default off; `Locales/Mail.lua`): built from Blizzard's
     forever mail code. Open all / Gold only replace the game's Open All Mail button (hidden while ours show, an

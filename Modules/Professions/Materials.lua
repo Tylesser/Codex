@@ -36,6 +36,9 @@ local RequestLoad = C_Item and C_Item.RequestLoadItemDataByID
 
 -- The game's name for a kind ("Herb", "Metal & Stone", "Cloth" in the client's language).
 function M.KindName(kind)
+  if kind.label then
+    return kind.label -- a tab of its own (Darkmoon.lua), not an item subclass
+  end
   local name = GetItemSubClassInfo and GetItemSubClassInfo(TRADEGOODS, kind.subclass)
   return name or kind.key
 end

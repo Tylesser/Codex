@@ -46,7 +46,10 @@ Home shows a card for each feature with what it is doing right now; click a card
   missing; `/codex buffs group` lists your group's flasks and food; a panel at vendors restocks reagents and
   supplies; your tracked list exports and imports as a line of text (shared with Buff Tracker). **Add raid buffs**
   (or `/codex buffs raid`) adds a flask or elixir, a food buff and Fire Protection, each shown only inside the raids
-  it is for (and Fire Resistance Aura for paladins in Onyxia's Lair). Formerly the Buff Tracker addon.
+  it is for (and Fire Resistance Aura for paladins in Onyxia's Lair). **Add world buffs** (or `/codex buffs world`)
+  tracks your faction's Rend buff and Rallying Cry; **World buff alerts** give a raid warning when a herald announces
+  one (also from guild members with Codex or Buff Tracker in another city) and a chat line when one has 5 minutes
+  left. Formerly the Buff Tracker addon.
 - **Auction House**: scans the auction house and keeps a price history (up to a year: each day's lowest and highest
   price and how many were up), shows prices, the week's average and the trend in item tooltips, and shops from your
   own lists. Click an item on the Auction prices page, or type `/codex history <item>`, for its price chart. "Below vendor" in the panel beside the auction house lists items on sale for less than a vendor pays, with a Buy button (one click, one purchase). No other auction addon needed. "From Auctionator" copies Auctionator's saved
@@ -74,6 +77,8 @@ Home shows a card for each feature with what it is doing right now; click a card
   listed" filter. Herb, Metal & Stone, Cloth and Leather tabs show what every herb, ore, cloth and leather with a price (or in your
   bags) sells for at the auction house and at a vendor, how many you own and what they are worth, no crafting
   needed; `/codex herb`, `/codex ore`, `/codex cloth` or `/codex leather` opens them without a profession window.
+  The Darkmoon tab (`/codex darkmoon`) shows each Darkmoon Faire deck's price against its eight cards bought one
+  by one, how many of its cards you have and what the missing ones cost.
   The **Raid** filter keeps only recipes for raid supplies (flasks, elixirs, protection potions, buff food, weapon
   stones and oils, gear with fire resistance for Onyxia's Lair). Formerly Profit Sort.
 - **Commerce Authority**: Craftsman's Writs and Waylaid Crates for the Azeroth Commerce Authority and Durotar
@@ -189,7 +194,7 @@ Home shows a card for each feature with what it is doing right now; click a card
 - **Raids** (its own page): one window with every character's lockouts in The Barrow Deeps, Hyjal Summit and
   Onyxia's Lair and how far each is in Onyxia's attunement (the next quest, with Track), a line at the raid's door
   (saved bosses, your fire resistance in Onyxia's Lair), your damage or healing per boss against last week from the
-  game's damage meter, and your own boss notes, shown when the fight starts; the raid leader can send theirs to the
+  game's damage meter (marked when Blizzard tuned the raid in between), and your own boss notes, shown when the fight starts; the raid leader can send theirs to the
   group. A raid check for the leader (everyone's attunement, lockouts, durability, fire resistance, flask and food,
   from group members with Codex or Raid Ready), what to carry into each raid, a loot wish list with every boss's loot
   and an alert when a wished item drops, and Pull / Break timers. `/codex raids` or the info bar's **Raids** text.

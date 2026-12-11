@@ -13,13 +13,14 @@ local TRACKED_ROW_HEIGHT = 50 -- two lines: name and "when" on top, item and ale
 local LEFT_WIDTH = 300
 local RIGHT_X = 330
 local RIGHT_WIDTH = 300
-local EXTRA = 84 -- three rows: ready check / restock checks, export / import buttons, raid buffs (Group.lua, Restock.lua,
--- ListShare.lua, Items.lua)
+local EXTRA = 112 -- four rows: ready check / restock checks, export / import buttons, raid buffs, world buffs (Group.lua,
+-- Restock.lua, ListShare.lua, Items.lua, WorldBuffs.lua)
 local LIST_TOP = -148 - EXTRA
 local SHIFT = 28 + EXTRA -- the row of the next buff key (NextBuff.lua) and the two above the lists
 
 local panel, lockCheck, clickCheck, shapeButton, sizeText, searchBox, searchHint, status, presetButton
 local trackedList, pickerList, trackedEmpty, pickerEmpty, keyButton, readyCheck, restockCheck, raidButton
+local worldButton, worldCheck
 local spellbook = {}
 
 -- Shared helpers for the three tabs ---------------------------------------------------------------
@@ -309,6 +310,8 @@ local function RefreshMain()
   readyCheck:SetChecked(ns.db.readyCheck)
   restockCheck:SetChecked(ns.db.restock)
   raidButton:SetEnabled(#ns.RaidBuffsToAdd() > 0)
+  worldButton:SetEnabled(#ns.WorldBuffsToAdd() > 0)
+  worldCheck:SetChecked(ns.db.worldAlerts)
   RefreshTracked()
   RefreshPicker()
 end
@@ -344,6 +347,27 @@ local function RaidTooltip(self)
     GameTooltip:AddLine(L["You already track the raid buffs."], 1, 1, 1, true)
   end
   GameTooltip:AddLine(L["Raids: %s"]:format(table.concat(ns.RaidNames(), ", ")), 0.6, 0.6, 0.6, true)
+  GameTooltip:Show()
+end
+
+-- "Add world buffs" (WorldBuffs.lua ns.AddWorldBuffs): what it would add.
+local function WorldTooltip(self)
+  local list = ns.WorldBuffsToAdd()
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:AddLine(self:GetText())
+  if #list > 0 then
+    GameTooltip:AddLine(L["Adds: %s"]:format(table.concat(list, ", ")), 1, 1, 1, true)
+  else
+    GameTooltip:AddLine(L["You already track the world buffs."], 1, 1, 1, true)
+  end
+  GameTooltip:AddLine(L["Shown with the time left while you have one."], 0.6, 0.6, 0.6, true)
+  GameTooltip:Show()
+end
+
+local function WorldAlertTooltip(self)
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:AddLine(L["World buff alerts"])
+  GameTooltip:AddLine(L["A raid warning when a herald announces a world buff (Rend or Onyxia), also when a guild member with Buff Tracker or Codex hears it in another city, and a chat line when a tracked world buff has 5 minutes left."], 1, 1, 1, true)
   GameTooltip:Show()
 end
 
@@ -458,6 +482,21 @@ local function BuildTrackedTab(tab)
   raidButton:SetScript("OnLeave", Hide)
   local raidHelp = ns.HelpText(tab, L["A flask or elixir, a food buff and %s, each shown only inside the raids it is for."]:format(ns.RaidFireName()), RIGHT_WIDTH)
   raidHelp:SetPoint("LEFT", tab, "TOPLEFT", RIGHT_X, -155)
+  -- world buffs and their alerts (WorldBuffs.lua)
+  worldButton = UI.Button(tab, LEFT_WIDTH, 22, L["Add world buffs"])
+  worldButton:SetPoint("TOPLEFT", 0, -172)
+  worldButton:SetScript("OnClick", function()
+    ns.AddWorldBuffs()
+  end)
+  worldButton:SetScript("OnEnter", WorldTooltip)
+  worldButton:SetScript("OnLeave", Hide)
+  worldCheck = ns.TightCheck(UI.Check(tab, L["World buff alerts"]))
+  worldCheck:SetPoint("TOPLEFT", RIGHT_X, -172)
+  worldCheck:SetScript("OnClick", function(self)
+    ns.SetWorldAlerts(self:GetChecked())
+  end)
+  worldCheck:SetScript("OnEnter", WorldAlertTooltip)
+  worldCheck:SetScript("OnLeave", Hide)
 
   local trackedTitle = ns.SectionHeading(tab, L["Tracked buffs"], LEFT_WIDTH)
   trackedTitle:SetPoint("TOPLEFT", 0, -74 - SHIFT)

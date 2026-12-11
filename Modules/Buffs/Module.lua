@@ -82,6 +82,7 @@ local function CreateEventFrame()
     if sinceTick >= TICK_SECONDS and ns.db then
       ns.Tick(sinceTick)
       ns.PartyTick(sinceTick)
+      ns.WorldTick()
       sinceTick = 0
     end
   end)
@@ -130,6 +131,16 @@ local function Enable()
     ns.GroupEvent(event)
   end)
   ns.groupFrame = groupFrame
+  -- world buff alerts: heralds' yells and the guild's (WorldBuffs.lua: the same file as Buff Tracker's)
+  ns.WorldSetup()
+  local worldFrame = CreateFrame("Frame")
+  for _, event in ipairs(ns.WORLD_EVENTS) do
+    pcall(worldFrame.RegisterEvent, worldFrame, event)
+  end
+  worldFrame:SetScript("OnEvent", function(_, event, ...)
+    ns.WorldEvent(event, ...)
+  end)
+  ns.worldFrame = worldFrame
 end
 
 local function PrintList()
@@ -182,6 +193,8 @@ function ns.Slash(msg)
     ns.AddPreset()
   elseif command == "raid" then
     ns.AddRaidList()
+  elseif command == "world" then
+    ns.AddWorldBuffs()
   elseif command == "item" then
     -- item <buff> = <item name, ID or link>; without "= item" it goes back to none
     local name, item = rest:match("^(.-)%s*=%s*(.-)$")
@@ -233,6 +246,7 @@ function ns.Slash(msg)
     print("  " .. L["%s <name or spell ID>, %s <name>, %s"]:format("/codex buffs add", "/codex buffs remove", "/codex buffs list"))
     print("  /codex buffs basics: " .. L["track the basic buffs of your class"])
     print("  /codex buffs raid: " .. L["track a flask, food and %s inside the raids"]:format(ns.RaidFireName()))
+    print("  /codex buffs world: " .. L["track the world buffs of your faction"])
     print("  " .. L["%s <buff> = <item>: the item a click on that icon uses"]:format("/codex buffs item"))
     print("  /codex buffs lock, /codex buffs unlock, /codex buffs reset (" .. L["put the icons back in place"] .. ")")
     print("  /codex buffs group: " .. L["your group's flasks, elixirs and food"])

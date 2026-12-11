@@ -98,6 +98,9 @@ ns.RegisterModule({
     cloth = function() P.ShowMaterials("cloth") end,
     leather = function() P.ShowMaterials("leather") end,
     leathers = function() P.ShowMaterials("leather") end,
+    -- /codex darkmoon (or decks): the Darkmoon decks (Darkmoon.lua)
+    darkmoon = function() P.ShowMaterials("darkmoon") end,
+    decks = function() P.ShowMaterials("darkmoon") end,
     materials = function() P.ShowMaterials() end,
   },
 })
