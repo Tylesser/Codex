@@ -741,8 +741,20 @@ function B.CombineKey(link)
   return id and ("id:" .. id) or link
 end
 
+-- How many of an entry's items lie in the reagent bag (a combined entry: over all its stacks).
+-- (2026-12-12, the user's request: a mark on items kept in the reagent bag; combined buttons stand for the first
+-- stack in bag order, and the reagent bag comes after bags 0-4, so the button alone can't tell.)
+function B.ReagentCount(entry)
+  if entry.reagent ~= nil then
+    return entry.reagent
+  end
+  local reagent = B.ReagentID()
+  return (reagent ~= nil and entry.bagID == reagent) and (entry.count or 1) or 0
+end
+
 -- One entry per identical item, the first in bag order standing for the rest: .total (all slots), .stacks,
--- .combineKey; new / quest when any of its stacks is. Other entries pass through untouched.
+-- .combineKey, .reagent (items in the reagent bag); new / quest when any of its stacks is. Other entries pass
+-- through untouched.
 function B.Combine(entries)
   local out, byKey = {}, {}
   for _, entry in ipairs(entries) do
@@ -751,6 +763,7 @@ function B.Combine(entries)
     if first then
       first.total = first.total + (entry.count or 1)
       first.stacks = first.stacks + 1
+      first.reagent = first.reagent + B.ReagentCount(entry)
       first.isNew = first.isNew or entry.isNew
       first.isQuest = first.isQuest or entry.isQuest
     else
@@ -759,6 +772,7 @@ function B.Combine(entries)
         combined[field] = value
       end
       combined.total, combined.stacks, combined.combineKey = entry.count or 1, 1, key
+      combined.reagent = B.ReagentCount(entry)
       out[#out + 1] = combined
       if key then
         byKey[key] = combined
@@ -768,14 +782,15 @@ function B.Combine(entries)
   return out
 end
 
--- Totals per combine key over entries ({ [key] = { total, stacks } }), for refreshing counts in combat.
+-- Totals per combine key over entries ({ [key] = { total, stacks, reagent } }), for refreshing counts in combat.
 function B.CombineTotals(entries)
   local totals = {}
   for _, entry in ipairs(entries) do
     local key = B.CombineKey(entry.link)
     if key then
-      local t = totals[key] or { total = 0, stacks = 0 }
+      local t = totals[key] or { total = 0, stacks = 0, reagent = 0 }
       t.total, t.stacks = t.total + (entry.count or 1), t.stacks + 1
+      t.reagent = t.reagent + B.ReagentCount(entry)
       totals[key] = t
     end
   end

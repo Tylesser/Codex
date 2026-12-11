@@ -635,6 +635,12 @@ while it is loaded Codex leaves the feature to it (the player can force Codex's 
   spot while `GetCursorInfo` is an item (CURSOR_CHANGED / CURSOR_UPDATE); names in `CodexBagsCategoryName` (ours,
   never a StaticPopup). Never touches the item buttons. Tests `codex_bags_test.lua` section 5 and after the
   character menu; bench `codex_bagcategories` (wowless has no cursor: the drop itself is only in the tests).
+- Bags reagent mark (2026-12-12, the user's request): `B.ReagentCount(entry)` (Data.lua; `Combine` / `CombineTotals`
+  sum `.reagent` over the stacks, since a combined button stands for the first stack in bag order and the reagent
+  bag comes after bags 0-4); Window.lua `B.SetReagent(button, count)` = a badge frame `codexReagentMark` bottom
+  left, 40 % of the slot: `Modules/Bags/Media/ReagentMark.tga` (`branding/source/reagent-mark.py`: green disc, pouch,
+  leaf; the user rejected the reagent bag's own item icon, it didn't say "reagent bag"),
+  `button.codexReagent` feeds the tooltip line in `B.AddStacksLine`. Test in `codex_bags_test` 8b.
 - Bags in combat (2026-11-22, the user's "bags is not opening in combat"): a fight only refills placed buttons, so
   `B.PrepareForCombat` lays out the closed window at PLAYER_REGEN_DISABLED (still out of lockdown) and 3 s after the
   window is made. Test at the end of `codex_bags_test`.

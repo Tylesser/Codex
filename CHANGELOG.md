@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.41.0
+
+- Bags: items kept in your reagent bag show a small green mark (a pouch with a leaf) in the bottom-left corner, and the tooltip says how many are in there.
+
 ## 1.40.0
 
 - Buffs: **Add world buffs** (or `/codex buffs world`) tracks your faction's Rend buff and Rallying Cry with their time left. **World buff alerts** (on by default) give a raid warning when a herald announces one ("Warchief's Blessing in about 6 seconds"), also from guild members with Codex or Buff Tracker in another city, and a chat line when one has 5 minutes left.

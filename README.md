@@ -59,7 +59,7 @@ Home shows a card for each feature with what it is doing right now; click a card
   your own categories (drag an item onto a category's name to keep it there; right-click a name to make, rename,
   move or delete your own),
   identical items stacked into one button with the total (shown one by one at the bank, trade, mailbox,
-  vendors and auction house); keys shown or hidden with one click (the key button above the bags);
+  vendors and auction house); items in your reagent bag marked with a small green pouch-and-leaf mark; keys shown or hidden with one click (the key button above the bags);
   a bank window and a guild bank window in the same look (bank sort, a Deposit reagents button, guild bank
   tabs, money and log);
   look at your other characters' bags and bank, see everyone's money, and item counts from all characters in

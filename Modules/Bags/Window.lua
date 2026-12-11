@@ -203,6 +203,37 @@ local function SetQuality(button, quality)
 end
 B.SetQuality = SetQuality
 
+-- The reagent bag mark (2026-12-12, the user's request): Codex's own round mark (a pouch with a leaf,
+-- Media/ReagentMark.tga from branding/source/reagent-mark.py; the bag's item icon first used here didn't say
+-- "reagent bag") in the slot's bottom-left corner (top left is the quest corner, top right the quest "!" and Stat
+-- Delta's arrow, bottom right the count) on items with any stack in the reagent bag. Made on first use.
+local REAGENT_MARK = "Interface\\AddOns\\Codex\\Modules\\Bags\\Media\\ReagentMark"
+
+local function SetReagent(button, count)
+  count = count or 0
+  button.codexReagent = count > 0 and count or nil
+  local badge = button.codexReagentMark
+  if count <= 0 then
+    if badge then
+      badge:Hide()
+    end
+    return
+  end
+  if not badge then
+    badge = CreateFrame("Frame", nil, button)
+    badge:SetFrameLevel(button:GetFrameLevel() + 3)
+    badge:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 1, 1)
+    badge.icon = badge:CreateTexture(nil, "OVERLAY")
+    badge.icon:SetAllPoints()
+    badge.icon:SetTexture(REAGENT_MARK)
+    button.codexReagentMark = badge
+  end
+  local size = math.max(12, math.floor((button:GetWidth() or SIZE) * 0.4 + 0.5))
+  badge:SetSize(size, size)
+  badge:Show()
+end
+B.SetReagent = SetReagent
+
 -- "N in your bags (M stacks)" under a combined button's item tooltip.
 -- A Free box's tooltip: which bags its count is for (2026-11-24, the user: "can't understand which free is the
 -- real bag and which the reagent bag").
@@ -222,13 +253,23 @@ function B.FreeTooltip(button)
 end
 
 function B.AddStacksLine(button)
-  local stacks = button.codexStacks
-  if not stacks or stacks < 2 or not GameTooltip:IsOwned(button) then
+  if not GameTooltip:IsOwned(button) then
     return
   end
-  local text = button.codexSaved and L["%d here (%d stacks)"] or L["%d in your bags (%d stacks)"]
-  GameTooltip:AddLine(text:format(button.codexTotal or 0, stacks), 0.6, 0.8, 1)
-  GameTooltip:Show()
+  local stacks, reagent = button.codexStacks, button.codexReagent
+  local added = false
+  if stacks and stacks >= 2 then
+    local text = button.codexSaved and L["%d here (%d stacks)"] or L["%d in your bags (%d stacks)"]
+    GameTooltip:AddLine(text:format(button.codexTotal or 0, stacks), 0.6, 0.8, 1)
+    added = true
+  end
+  if reagent then
+    GameTooltip:AddLine(L["%d in the reagent bag"]:format(reagent), 0.6, 0.8, 1)
+    added = true
+  end
+  if added then
+    GameTooltip:Show()
+  end
 end
 
 -- Live buttons ----------------------------------------------------------------------------------------------
@@ -331,6 +372,13 @@ local function FillLive(button, bagID, slot)
   local quest = info and C_Container.GetContainerItemQuestInfo and C_Container.GetContainerItemQuestInfo(bagID, slot)
   Call(button, "UpdateQuestItem", quest and quest.isQuestItem, quest and quest.questID, quest and quest.isActive)
   SetQuality(button, info and info.quality)
+  -- a combined button: its stacks' count in the reagent bag; else this slot's
+  local reagent = B.ReagentID()
+  if button.codexCombineKey then
+    SetReagent(button, info and button.codexReagentTotal)
+  else
+    SetReagent(button, info and reagent ~= nil and bagID == reagent and (info.stackCount or 1) or 0)
+  end
   local freeCount = button.codexFreeCount
   local showFree = freeCount ~= nil and not info
   button.codexFree:SetShown(showFree)
@@ -609,6 +657,7 @@ function B.RefillSet(set, bags)
         local t = totals[key]
         button.codexTotal = t and t.total or nil
         button.codexStacks = t and t.stacks or nil
+        button.codexReagentTotal = t and t.reagent or nil
       end
     end
   end
@@ -671,6 +720,7 @@ function B.PlaceLive(set, packed, pool, content)
       button.codexTotal = combined and entry.total or nil
       button.codexStacks = combined and entry.stacks or nil
       button.codexCombineKey = combined and entry.combineKey or nil
+      button.codexReagentTotal = combined and entry.reagent or nil
       button:ClearAllPoints()
       button:SetSize(SIZE, SIZE)
       button:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
@@ -682,6 +732,8 @@ function B.PlaceLive(set, packed, pool, content)
     for _, button in pairs(list) do
       if not shown[button] then
         button.codexFreeCount, button.codexTotal, button.codexStacks, button.codexCombineKey = nil, nil, nil, nil
+        button.codexReagentTotal = nil
+        SetReagent(button, 0)
         button:Hide()
       end
     end
@@ -751,6 +803,8 @@ local function LayoutSaved(containers)
     button.codexTotal = entry.total
     button.codexStacks = entry.stacks
     SetQuality(button, entry.quality)
+    button:SetSize(SIZE, SIZE)
+    SetReagent(button, B.ReagentCount(entry))
     button:SetSize(SIZE, SIZE)
     button:ClearAllPoints()
     button:SetPoint("TOPLEFT", frame.content, "TOPLEFT", x, -y)
