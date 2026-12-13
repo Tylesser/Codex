@@ -635,6 +635,50 @@ while it is loaded Codex leaves the feature to it (the player can force Codex's 
   spot while `GetCursorInfo` is an item (CURSOR_CHANGED / CURSOR_UPDATE); names in `CodexBagsCategoryName` (ours,
   never a StaticPopup). Never touches the item buttons. Tests `codex_bags_test.lua` section 5 and after the
   character menu; bench `codex_bagcategories` (wowless has no cursor: the drop itself is only in the tests).
+- **Twins (2026-12-13):** Styles.lua, FX.lua, CastBars.lua, Gallery.lua (+ Locales/CastLocales.lua) are Tylesser - Spellweave's
+  files byte for byte, XPBar.lua (+ Locales/XPLocales.lua) Tylesser - Brimful's (`sw_test.lua`, `bf_test.lua`
+  check). They reach Codex only through their hosts, CastHost.lua / XPHost.lua (fields in each shared file's
+  header); Codex-only texts stay in Locales/Bars.lua. The modules have `standalone = "Spellweave"` / `"Brimful"`;
+  `TylesserCodex.CastBarsModuleOn()` / `XPBarModuleOn()` tell the twins Codex's copy was forced on.
+- **Cast bars** (`Modules/Bars`, module `castbars`, off by default, Unit frames > Bars tab with Personal bars;
+  2026-12-13, the user's "add all" after the design canvas https://claude.ai/artifact/PVPwKkQXBCrHoDcqzVigMe and
+  Opulent Casting Bars as an idea only: it is All Rights Reserved, nothing of it is used). Styles.lua: `CB.STYLES`
+  (29 looks: schools, activities, ornate; fields documented at the top), `CB.SPELLS` reference spell IDs
+  ("simple" or "simple/ornate"; other ranks match through `C_Spell.GetSpellName` of the reference IDs, never an
+  English name), `CB.Classify(spellID, name, isTradeSkill)` (craft from the flag, mounts from `CB.MOUNTS` and
+  `C_MountJournal.GetMountFromSpell`, unknown or secret = "theme"), `CB.Pick(mode, ...)` (`simple` / `ornate` /
+  `plain` / a look key), `CB.TICKS` seconds per tick. FX.lua: `CB.NewFX(bar)` lays our layers over any horizontal
+  StatusBar (opaque track and fill, anchored to its `GetStatusBarTexture()` right end, never resizing the bar),
+  one driver OnUpdate for all shown looks (`CB.Update`: gradient halves, pattern `SetTexCoord` scroll on "REPEAT"
+  textures, edge sprite motions, particles `CB.MOTIONS`, ticks, latency, pushback, flash, shake), `CB.LiftText`
+  moves the bar's own Text / CastTimeText over our layers. CastBars.lua: post hooks on PlayerCastingBarFrame's
+  HandleCastStart / HandleCastDelayed / HandleInterruptOrSpellFailed / PlayFinishAnim / UpdateBarFillTexture (forever
+  Shared/CastingBarFrame.lua); its art hidden like Skins' `CastBar.ART`; craft queue from a hook on
+  `C_TradeSkillUI.CraftRecipe(id, numCasts)` + `GetRemainingRecasts`. Enemy bars (nameplate `CastBarsContainer.castBar`,
+  TargetFrameSpellBar, FocusFrameSpellBar; Codex's own unit frames call `TylesserCodex.CastEnemy(bar, locked, unit)`
+  from UnitFrames.lua `UpdateCast`): `CB.Enemy` / `CB.EnemyInterruptible` set alphas with `SetAlphaFromBoolean`
+  from the possibly secret flag (barType and IsInterruptable are secret-wrapped for restricted units). Art:
+  `branding/source/bar-art.py <codexDir> [sheet.png]` writes `Modules/Bars/Media` (pat_* tiles, spr_* sprites,
+  cap_* end caps); particles also use QoL's `ProcArt/Dust_spark`. Test `codex_bars_test.lua`, bench `codex_bars`.
+  Gallery.lua (same day, the user's "a panel like show art in ProcGlow"): `CB.Gallery()` toggles a window with
+  every look casting on its own StatusBar (all effects on, staggered phases, one OnUpdate only while shown), from the
+  page's Show all looks button; window and texts from the host (`CB.GALLERY_NAME` CodexCastBarGallery, `CB.NewWindow`,
+  `CB.Text` in CastHost.lua). Bench `codex_bars` dump `gallery`.
+- **Experience bar** (`Modules/Bars/XPBar.lua` + `XPPage.lua`, module `xpbar`, off by default, Info bars >
+  Experience bar tab; same day, design https://claude.ai/artifact/BpbziVzmiFbqF8UAgSVddo, Smooth Experience Bar as
+  an idea only): `CodexXPBar`, data from InfoBar/Data.lua (`I.Experience`, `I.XPRate`, `I.Watched`, `I.Duration`)
+  plus `X.QuestXP(trackedOnly)`; `X.Kind()` = xp / rep / played / nil (show auto, xp or rep; maxLevel rep, played or
+  hide). The liquid: a spring (`X.Step`, k 70, damping 9) towards the target; a level or standing change pours to 1,
+  flashes, then jumps to the new value (`st.pending`); the first value of a kind never sloshes. Place "own" (Edit
+  Mode mover, `T.LayoutGet(db, "pos")`) or "game" (anchored over `MainStatusTrackingBarContainer`, follows its
+  OnShow / OnHide, never touches it). Played time only from TIME_PLAYED_MSG after the player's own /played: Codex
+  never calls RequestTimePlayed (it would print in chat, and chat frames are never touched). Font element
+  `xpbar.text` (Info bars > Fonts). Not a window: no T.Scalable / gamepad.
+  Idle (same day, the user's "player should be able to hide bar when nothing changes"): `idle` show / fade / hide
+  after `idleTime` (`X.IDLE_DELAYS`), `hideCombat` (PLAYER_REGEN_*), `X.WantedAlpha`; only real changes (fill,
+  quests, rested, stage, kind, rep value) reset `st.lastChange`, settings changes `X.Poke()`; under 5 % alpha the
+  bar stops taking the mouse (`st.mouse`) but `IsMouseOver` still shows it. The old `fade` check migrates in
+  `X.DB()`. Over the game's bar, a hidden one shows the game's bar under it.
 - Bags reagent mark (2026-12-12, the user's request): `B.ReagentCount(entry)` (Data.lua; `Combine` / `CombineTotals`
   sum `.reagent` over the stacks, since a combined button stands for the first stack in bag order and the reagent
   bag comes after bags 0-4); Window.lua `B.SetReagent(button, count)` = a badge frame `codexReagentMark` bottom

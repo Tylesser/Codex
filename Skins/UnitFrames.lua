@@ -1222,6 +1222,10 @@ local function UpdateCast(f)
     end
   end
   holder:Show()
+  -- Codex's Cast bars module (when on): the interrupt glow / stripes over an enemy's cast (locked may be secret)
+  if f.unit ~= "player" and TylesserCodex and TylesserCodex.CastEnemy then
+    pcall(TylesserCodex.CastEnemy, bar, locked, f.unit)
+  end
 end
 
 local function UpdateCasting(f)

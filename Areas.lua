@@ -80,7 +80,7 @@ ns.AREA_TABS = {
   units = {
     { "Player and target", { "part-unitframes" }, L["Player and target"] }, { "Party", { "part-partyframes" }, L["Party"] },
     { "Raid", { "part-raidframes", "qol-raidScale" }, L["Raid"] }, { "Nameplates", { "part-nameplates" }, L["Nameplates"] },
-    { "Personal bars", { "resource" }, L["Personal bars"] }, { "Skull mark", { "qol-skullMark" }, L["Skull mark"] },
+    { "Bars", { "castbars", "resource" }, L["Bars"] }, { "Skull mark", { "qol-skullMark" }, L["Skull mark"] },
   },
   auras = {
     { "Buff tracker", { "buffs" }, L["Buff tracker"] },
@@ -104,6 +104,9 @@ ns.AREA_TABS = {
   chat = {
     { "Chat", { "part-chat", "part-raidwarning" }, L["Chat"] }, { "Damage meter", { "part-damagemeter" }, L["Damage meter"] },
     { "Trade Crier", { "crier" } },
+  },
+  info = {
+    { "Info bars", { "infobar" }, L["Info bars"] }, { "Experience bar", { "xpbar" }, L["Experience bar"] },
   },
   tooltips = {
     { "Look", { "part-tooltips" }, L["Look"] },

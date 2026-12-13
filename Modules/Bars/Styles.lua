@@ -1,0 +1,414 @@
+local addonName, ns = ...
+local L = ns.L
+
+-- Cast bar looks (2026-12-13, the user's "add all" after the cast bar design canvas
+-- https://claude.ai/artifact/PVPwKkQXBCrHoDcqzVigMe), part 1: the looks and which spell gets which. No frames here
+-- (FX.lua draws a look on a bar, CastBars.lua puts it on the game's cast bars).
+-- Shared byte for byte by Codex (Modules/Bars, module "castbars") and Tylesser - Spellweave: change one, copy it to
+-- the other. The host sets ns.castbars before these files load: MEDIA (the art folder), HostDB(defaults),
+-- Accent() (r, g, b), Font(fontString, size), and optional Changed() / OnEnabled().
+--
+-- A look: fill (three colours, dark to bright towards the moving edge; vertical = top to bottom), pattern (a tiling
+-- picture over the fill, scrolled), edge (pictures riding the fill's moving end), line (a bright line there),
+-- particles (where: the edge, along the fill, or under the bar), track (pictures on the empty part), and for the
+-- ornate looks frame (a coloured ring, a glow and end caps). light: the finish flash's colour.
+-- Spells are matched by ID: a table of reference spells (first ranks, Classic's IDs) whose names the game gives
+-- (C_Spell.GetSpellName), so every rank and every client language matches; a spell no table knows gets the
+-- "theme" look. Crafts come from the cast's own trade skill flag.
+
+local CB = ns.castbars or {}
+ns.castbars = CB
+
+local MEDIA = assert(CB.MEDIA, "cast bar looks: the host sets ns.castbars.MEDIA first")
+local SPARK = MEDIA .. "spr_spark"
+
+local function C(r, g, b)
+  return { r / 255, g / 255, b / 255 }
+end
+CB.C = C
+
+-- Particle defaults: file, size range, period range (seconds), motion (FX.lua MOTIONS).
+local function Embers(colors, count, glow)
+  return { where = "edge", file = MEDIA .. "spr_ember", count = count or 12, size = { 2, 4 }, period = { 0.7, 1.4 },
+    motion = "rise", colors = colors, glow = glow }
+end
+local function Twinkles(colors, count, size)
+  return { where = "fill", file = SPARK, count = count or 8, size = size or { 4, 6 }, period = { 1, 2.2 },
+    motion = "twinkle", colors = colors, add = true }
+end
+
+CB.STYLES = {
+  -- Spell schools (simple) ---------------------------------------------------------------------------------
+  fire = { group = "school", name = L["Fire"],
+    fill = { C(74, 16, 3), C(184, 54, 10), C(245, 158, 11) },
+    pattern = { file = "pat_embers", tile = { 32, 16 }, rise = -14, alpha = 0.85, color = C(255, 226, 140), add = true },
+    edge = { { file = MEDIA .. "spr_flame", w = 12, h = 30, y = 6, motion = "flicker", speed = 6, color = C(255, 214, 120), add = true } },
+    light = C(255, 247, 214) },
+  frost = { group = "school", name = L["Frost"],
+    fill = { C(12, 47, 77), C(43, 143, 209), C(207, 238, 255) },
+    pattern = { file = "pat_facets", tile = { 48, 24 }, alpha = 0.22 },
+    line = C(224, 247, 255),
+    edge = { { file = MEDIA .. "spr_shard", w = 20, h = 20, motion = "spin", speed = 0.4, color = C(240, 251, 255) } },
+    light = C(224, 247, 255) },
+  arcane = { group = "school", name = L["Arcane"],
+    fill = { C(46, 10, 82), C(139, 63, 217), C(240, 179, 255) },
+    pattern = { file = "pat_runes", tile = { 20, 10 }, band = 8, scroll = 20, alpha = 0.5 },
+    edge = { { file = MEDIA .. "spr_diamond", w = 16, h = 16, motion = "spin", speed = 0.6, color = C(253, 244, 255) } },
+    light = C(250, 232, 255) },
+  shadow = { group = "school", name = L["Shadow"],
+    fill = { C(13, 4, 20), C(63, 19, 102), C(124, 47, 192) },
+    pattern = { file = "pat_smoke", tile = { 48, 24 }, scroll = 7, alpha = 0.55, color = { 0, 0, 0 } },
+    edge = { { file = MEDIA .. "spr_glow", w = 20, h = 32, motion = "pulse", speed = 0.8, color = C(216, 180, 254), add = true } },
+    light = C(216, 180, 254) },
+  holy = { group = "school", name = L["Holy"],
+    fill = { C(107, 58, 6), C(224, 168, 32), C(255, 244, 194) },
+    pattern = { file = "pat_sheen", tile = { 80, 24 }, scroll = 50, alpha = 0.6, add = true },
+    edge = { { file = MEDIA .. "spr_star4", w = 24, h = 24, motion = "pulse", speed = 1.1, color = C(255, 251, 230), add = true } },
+    light = C(255, 251, 230) },
+  nature = { group = "school", name = L["Nature"],
+    fill = { C(15, 61, 31), C(47, 158, 79), C(197, 240, 107) },
+    pattern = { file = "pat_veins", tile = { 48, 24 }, alpha = 0.22 },
+    edge = { { file = MEDIA .. "spr_leaf", w = 16, h = 16, motion = "sway", speed = 0.7, color = C(187, 247, 208) } },
+    light = C(236, 252, 203) },
+  physical = { group = "school", name = L["Physical"],
+    fill = { C(43, 47, 54), C(125, 133, 144), C(229, 231, 235) },
+    pattern = { file = "pat_brushed", tile = { 48, 24 }, alpha = 0.12 },
+    line = C(255, 255, 255), lineWidth = 3,
+    light = C(255, 255, 255) },
+  theme = { group = "school", name = L["Theme colour"], theme = true,
+    pattern = { file = "pat_sheen", tile = { 80, 24 }, scroll = 30, alpha = 0.25, add = true },
+    line = C(255, 255, 255), lineWidth = 2 },
+
+  -- What you are doing ------------------------------------------------------------------------------------------
+  hearth = { group = "activity", name = L["Hearthstone"],
+    fill = { C(8, 52, 61), C(18, 127, 143), C(126, 232, 245) },
+    pattern = { file = "pat_smoke", tile = { 32, 16 }, scroll = 25, alpha = 0.3, add = true },
+    track = { { file = MEDIA .. "spr_house", w = 14, h = 14, right = 5, color = C(165, 243, 252), alpha = 0.8 } },
+    edge = { { file = MEDIA .. "spr_swirl", w = 22, h = 22, motion = "spin", speed = 0.8, color = C(236, 254, 255) } },
+    light = C(207, 250, 254) },
+  mount = { group = "activity", name = L["Mount"],
+    fill = { C(58, 36, 18), C(138, 90, 43), C(231, 197, 143) },
+    pattern = { file = "pat_hoof", tile = { 40, 20 }, alpha = 0.7, color = C(40, 22, 8) },
+    edge = { { file = MEDIA .. "spr_puff", w = 22, h = 22, motion = "puff", speed = 1.4, color = C(245, 222, 179) } },
+    light = C(245, 222, 179) },
+  fishing = { group = "activity", name = L["Fishing"], vertical = true,
+    fill = { C(42, 106, 168), C(22, 62, 107), C(11, 35, 64) },
+    pattern = { file = "pat_ripple", tile = { 20, 5 }, band = 5, top = 3, scroll = 6, alpha = 0.8, color = C(191, 219, 254) },
+    edge = { { file = MEDIA .. "spr_bobber", w = 12, h = 26, y = 4, motion = "bob", speed = 0.9, tinted = false } },
+    light = C(191, 219, 254) },
+  craft = { group = "activity", name = L["Crafting"],
+    fill = { C(59, 42, 18), C(154, 106, 34), C(242, 198, 109) },
+    pattern = { file = "pat_sheen", tile = { 80, 24 }, scroll = 25, alpha = 0.2, add = true },
+    particles = { { where = "edge", file = SPARK, count = 8, size = { 3, 6 }, period = { 0.25, 0.5 },
+      motion = "burst", colors = { C(255, 247, 214), C(253, 230, 138), C(251, 191, 36) }, add = true } },
+    light = C(253, 230, 138) },
+  mining = { group = "activity", name = L["Mining"],
+    fill = { C(38, 38, 43), C(90, 90, 99), C(154, 154, 166) },
+    pattern = { file = "pat_cracks", tile = { 48, 24 }, alpha = 0.5, color = C(242, 198, 109) },
+    line = C(253, 230, 138), lineWidth = 4, linePulse = true,
+    light = C(253, 230, 138) },
+  herb = { group = "activity", name = L["Herb gathering"],
+    fill = { C(28, 58, 18), C(79, 138, 42), C(167, 208, 106) },
+    pattern = { file = "pat_veins", tile = { 48, 24 }, alpha = 0.2 },
+    edge = { { file = MEDIA .. "spr_leaf", w = 16, h = 16, motion = "sway", speed = 0.8, color = C(190, 242, 100) } },
+    light = C(236, 252, 203) },
+  skinning = { group = "activity", name = L["Skinning"],
+    fill = { C(54, 32, 18), C(122, 78, 44), C(196, 150, 104) },
+    pattern = { file = "pat_brushed", tile = { 48, 24 }, alpha = 0.18 },
+    line = C(255, 236, 210), lineWidth = 3,
+    light = C(255, 236, 210) },
+  opening = { group = "activity", name = L["Opening"],
+    fill = { C(31, 26, 20), C(75, 61, 40), C(138, 112, 68) },
+    marks = { 0.2, 0.4, 0.6, 0.8 }, markColor = C(240, 194, 79),
+    edge = { { file = MEDIA .. "spr_keyring", w = 16, h = 16, motion = "none", color = C(240, 194, 79) },
+      { file = MEDIA .. "spr_glow", w = 26, h = 26, motion = "pulse", speed = 1, color = C(240, 194, 79), add = true, alpha = 0.5 } },
+    light = C(253, 230, 138) },
+  firstaid = { group = "activity", name = L["First Aid"], vertical = true,
+    fill = { C(245, 236, 217), C(232, 220, 196), C(216, 200, 166) },
+    pattern = { file = "pat_stitch", tile = { 10, 3 }, band = 2, alpha = 1, color = C(185, 28, 28) },
+    light = C(254, 202, 202) },
+
+  -- Ornate (frame, end caps, particles) -------------------------------------------------------------------------
+  inferno = { group = "ornate", name = L["Inferno"],
+    fill = { C(61, 10, 2), C(168, 48, 10), C(255, 160, 50) },
+    pattern = { file = "pat_sheen", tile = { 80, 22 }, scroll = 66, alpha = 0.35, add = true, color = C(255, 230, 160) },
+    edge = { { file = MEDIA .. "spr_flame", w = 16, h = 40, y = 8, motion = "flicker", speed = 7, color = C(255, 214, 120), add = true } },
+    particles = { Embers({ C(255, 227, 161), C(255, 169, 77), C(255, 244, 214), C(255, 122, 26) }, 14),
+      Twinkles({ C(255, 207, 112) }, 8, { 3, 5 }) },
+    frame = { ring = C(163, 65, 15), glow = C(255, 110, 20), caps = "cap_flame", capColor = C(194, 65, 12) },
+    light = C(255, 247, 214) },
+  glacier = { group = "ornate", name = L["Glacier"],
+    fill = { C(7, 28, 51), C(30, 111, 176), C(191, 232, 255) },
+    pattern = { file = "pat_facets", tile = { 48, 24 }, alpha = 0.22 },
+    line = C(240, 251, 255),
+    particles = { { where = "edge", file = MEDIA .. "spr_puff", count = 7, size = { 10, 18 }, period = { 1.4, 2.2 },
+      motion = "drift", colors = { C(224, 242, 255) }, alpha = 0.45 },
+      { where = "fill", file = MEDIA .. "spr_ember", count = 12, size = { 2, 3 }, period = { 1.8, 3 }, motion = "fall",
+        colors = { C(240, 249, 255) } } },
+    frame = { ring = C(124, 196, 238), glow = C(125, 211, 252), caps = "cap_crystal", capColor = C(186, 230, 253) },
+    light = C(224, 247, 255) },
+  void = { group = "ornate", name = L["Void Maw"],
+    fill = { C(5, 2, 8), C(42, 11, 69), C(107, 33, 168) },
+    pattern = { file = "pat_smoke", tile = { 40, 20 }, scroll = 10, alpha = 0.6, color = { 0, 0, 0 } },
+    edge = { { file = MEDIA .. "spr_hole", w = 22, h = 22, motion = "spin", speed = 0.25, tinted = false } },
+    particles = { { where = "edge", file = MEDIA .. "spr_ember", count = 12, size = { 2, 3 }, period = { 0.8, 1.4 },
+      motion = "suck", colors = { C(216, 180, 254), C(192, 132, 252), C(245, 208, 254) } } },
+    frame = { ring = C(76, 29, 149), glow = C(147, 51, 234), glowPulse = true, caps = "cap_thorn", capColor = C(59, 7, 100) },
+    light = C(216, 180, 254) },
+  radiance = { group = "ornate", name = L["Radiance"],
+    fill = { C(90, 49, 4), C(217, 162, 27), C(255, 246, 207) },
+    pattern = { file = "pat_sheen", tile = { 80, 22 }, scroll = 50, alpha = 0.55, add = true },
+    edge = { { file = MEDIA .. "spr_rays", w = 64, h = 64, motion = "spin", speed = 0.16, color = C(255, 243, 196), add = true, alpha = 0.55 },
+      { file = MEDIA .. "spr_ring_dash", w = 18, h = 18, motion = "spin", speed = 0.33, color = C(255, 247, 214) } },
+    particles = { { where = "edge", file = MEDIA .. "spr_ember", count = 8, size = { 2, 4 }, period = { 1.4, 2.2 },
+      motion = "rise", colors = { C(255, 243, 196) }, glow = true } },
+    frame = { ring = C(212, 167, 44), glow = C(253, 230, 138), caps = "cap_star", capColor = C(253, 230, 138) },
+    light = C(255, 251, 230) },
+  storm = { group = "ornate", name = L["Stormcaller"],
+    fill = { C(10, 20, 48), C(29, 78, 216), C(147, 197, 253) },
+    pattern = { file = "pat_lightning", tile = { 64, 22 }, alpha = 1, flicker = true, add = true, color = C(239, 246, 255) },
+    edge = { { file = MEDIA .. "spr_bolt", w = 14, h = 40, motion = "zap", speed = 1.3, color = C(224, 242, 254), add = true },
+      { file = MEDIA .. "spr_bolt", w = 16, h = 36, x = -4, motion = "zap", speed = 1.1, phase = 0.4, color = C(147, 197, 253), add = true } },
+    particles = { Twinkles({ C(224, 242, 254), C(255, 255, 255) }, 8, { 3, 5 }) },
+    frame = { ring = C(59, 130, 246), glow = C(96, 165, 250), caps = "cap_bolt", capColor = C(147, 197, 253) },
+    light = C(239, 246, 255) },
+  magma = { group = "ornate", name = L["Magma"],
+    fill = { C(42, 13, 4), C(60, 18, 6), C(74, 22, 6) },
+    pattern = { file = "pat_seams", tile = { 40, 20 }, alpha = 1, pulse = true, add = true, color = C(255, 120, 0) },
+    edge = { { file = MEDIA .. "spr_glow", w = 18, h = 26, motion = "pulse", speed = 1.4, color = C(255, 138, 0), add = true } },
+    particles = { { where = "below", file = MEDIA .. "spr_drop", count = 7, size = { 3, 5 }, ratio = 1.5, period = { 1, 1.8 },
+      motion = "drip", colors = { C(255, 138, 0), C(255, 179, 0) } } },
+    frame = { ring = C(87, 83, 78), glow = C(234, 88, 12), caps = "cap_rock", capColor = C(68, 64, 60) },
+    light = C(255, 220, 160) },
+  tide = { group = "ornate", name = L["Tidecaller"], vertical = true,
+    fill = { C(34, 163, 196), C(14, 95, 122), C(6, 40, 58) },
+    pattern = { file = "pat_ripple", tile = { 20, 5 }, band = 5, top = 2, scroll = 7, alpha = 0.9, color = C(207, 250, 254) },
+    edge = { { file = MEDIA .. "spr_meniscus", w = 10, h = 26, motion = "pulse", speed = 1.2, color = C(255, 255, 255), add = true } },
+    particles = { { where = "fill", file = MEDIA .. "spr_bubble", count = 12, size = { 3, 5 }, period = { 1.2, 2.2 },
+      motion = "bubble", colors = { C(219, 234, 254) } } },
+    frame = { ring = C(20, 184, 166), glow = C(45, 212, 191), caps = "cap_drop", capColor = C(14, 116, 144) },
+    light = C(207, 250, 254) },
+  starfall = { group = "ornate", name = L["Starfall"],
+    fill = { C(11, 16, 48), C(49, 46, 129), C(165, 180, 252) },
+    edge = { { file = MEDIA .. "spr_crescent", w = 16, h = 16, motion = "none", color = C(238, 242, 255) },
+      { file = MEDIA .. "spr_ember", w = 4, h = 4, motion = "orbit", speed = 0.45, radius = 14, color = C(224, 231, 255) },
+      { file = MEDIA .. "spr_ember", w = 3, h = 3, motion = "orbit", speed = 0.45, radius = 14, phase = 0.5, color = C(255, 255, 255) } },
+    particles = { Twinkles({ C(255, 255, 255), C(224, 231, 255), C(199, 210, 254) }, 16, { 3, 5 }) },
+    frame = { ring = C(165, 180, 252), glow = C(165, 180, 252), caps = "cap_crescent", capColor = C(199, 210, 254) },
+    light = C(238, 242, 255) },
+  fel = { group = "ornate", name = L["Felblaze"],
+    fill = { C(6, 43, 10), C(31, 143, 42), C(182, 255, 92) },
+    pattern = { file = "pat_smoke", tile = { 40, 20 }, scroll = 20, alpha = 0.45, color = { 0, 0, 0 } },
+    edge = { { file = MEDIA .. "spr_flame", w = 16, h = 40, y = 8, motion = "flicker", speed = 8, color = C(190, 255, 120), add = true } },
+    particles = { Embers({ C(236, 252, 203), C(163, 230, 53), C(74, 222, 128) }, 10),
+      { where = "edge", file = MEDIA .. "spr_puff", count = 4, size = { 10, 14 }, period = { 1.4, 2 }, motion = "drift",
+        colors = { C(10, 20, 8) }, alpha = 0.6, dark = true } },
+    frame = { ring = C(63, 98, 18), glow = C(132, 204, 22), caps = "cap_flame", capColor = C(22, 101, 52) },
+    light = C(236, 252, 203) },
+  orrery = { group = "ornate", name = L["Orrery"],
+    fill = { C(34, 6, 63), C(126, 34, 206), C(240, 171, 252) },
+    pattern = { file = "pat_runes", tile = { 20, 10 }, band = 8, scroll = 20, alpha = 0.5 },
+    edge = { { file = MEDIA .. "spr_ring_dash", w = 34, h = 34, motion = "spin", speed = 0.25, color = C(245, 208, 254) },
+      { file = MEDIA .. "spr_ring_dot", w = 22, h = 22, motion = "spin", speed = -0.4, color = C(240, 171, 252) },
+      { file = MEDIA .. "spr_glow", w = 12, h = 12, motion = "pulse", speed = 1.2, color = C(255, 255, 255), add = true } },
+    particles = { Twinkles({ C(245, 208, 254), C(255, 255, 255) }, 8, { 3, 5 }) },
+    frame = { ring = C(168, 85, 247), glow = C(232, 121, 249), caps = "cap_ring", capColor = C(240, 171, 252) },
+    light = C(250, 232, 255) },
+  wild = { group = "ornate", name = L["Wildgrowth"],
+    fill = { C(15, 61, 31), C(47, 158, 79), C(197, 240, 107) },
+    pattern = { file = "pat_veins", tile = { 48, 24 }, alpha = 0.18 },
+    vine = C(77, 124, 15),
+    edge = { { file = MEDIA .. "spr_flower", w = 18, h = 18, y = 8, motion = "pulse", speed = 0.7, tinted = false } },
+    particles = { { where = "vine", file = MEDIA .. "spr_leaf", count = 9, size = { 7, 9 }, period = { 1.4, 2.4 },
+      motion = "sway", colors = { C(132, 204, 22), C(163, 230, 53) } } },
+    frame = { ring = C(101, 163, 13), glow = C(163, 230, 53), caps = "cap_leaf", capColor = C(63, 98, 18) },
+    light = C(236, 252, 203) },
+  blossom = { group = "ornate", name = L["Blossom"],
+    fill = { C(28, 58, 18), C(79, 138, 42), C(167, 208, 106) },
+    pattern = { file = "pat_veins", tile = { 48, 24 }, alpha = 0.16 },
+    particles = { { where = "edge", file = MEDIA .. "spr_petal", count = 10, size = { 5, 6 }, ratio = 0.5, period = { 1.4, 2.4 },
+      motion = "tumble", colors = { C(251, 207, 232), C(249, 168, 212), C(252, 231, 243) } } },
+    frame = { ring = C(157, 122, 82), glow = C(249, 168, 212), caps = "cap_flower", capColor = false },
+    light = C(252, 231, 243) },
+}
+
+-- The page's order.
+CB.ORDER = {
+  "fire", "frost", "arcane", "shadow", "holy", "nature", "physical", "theme",
+  "hearth", "mount", "fishing", "craft", "mining", "herb", "skinning", "opening", "firstaid",
+  "inferno", "glacier", "void", "radiance", "storm", "magma", "tide", "starfall", "fel", "orrery", "wild", "blossom",
+}
+
+-- The ornate look for each simple one (CB.Pick with the "ornate" mode). A spell's own entry may name another
+-- ornate look (heals, lightning, the moon).
+CB.ORNATE_OF = { fire = "inferno", frost = "glacier", arcane = "orrery", shadow = "void", holy = "radiance",
+  nature = "wild", herb = "blossom" }
+
+-- Reference spells: [spellID] = "simple" or "simple/ornate" (first ranks; every rank matches through the name).
+CB.SPELLS = {
+  -- mage
+  [133] = "fire", [11366] = "fire", [2948] = "fire", [2120] = "fire", [116] = "frost", [10] = "frost",
+  [5143] = "arcane", [118] = "arcane", [12051] = "arcane", [5504] = "arcane", [587] = "arcane", [759] = "arcane",
+  [3561] = "arcane", [3562] = "arcane", [3563] = "arcane", [3565] = "arcane", [3566] = "arcane", [3567] = "arcane",
+  [10059] = "arcane", [11416] = "arcane", [11417] = "arcane", [11418] = "arcane", [11419] = "arcane", [11420] = "arcane",
+  -- warlock (fire in fel green)
+  [686] = "shadow", [348] = "fire/fel", [6353] = "fire/fel", [5676] = "fire/fel", [5740] = "fire/fel",
+  [1949] = "fire/fel", [1122] = "fire/fel", [689] = "shadow", [1120] = "shadow", [5138] = "shadow", [755] = "shadow",
+  [5782] = "shadow", [5484] = "shadow", [710] = "shadow", [1098] = "shadow", [688] = "shadow", [697] = "shadow",
+  [712] = "shadow", [691] = "shadow", [698] = "shadow", [18540] = "shadow", [6201] = "shadow", [693] = "shadow",
+  [6366] = "fire/fel", [2362] = "shadow", [126] = "shadow",
+  -- priest
+  [585] = "holy", [14914] = "holy", [2050] = "holy", [2054] = "holy", [2061] = "holy", [2060] = "holy", [596] = "holy",
+  [2006] = "holy", [9484] = "holy", [724] = "holy", [8092] = "shadow", [15407] = "shadow", [8129] = "shadow",
+  [605] = "shadow", [2096] = "shadow",
+  -- paladin
+  [635] = "holy", [19750] = "holy", [7328] = "holy", [24275] = "holy", [2878] = "holy", [2812] = "holy",
+  -- druid (healing grows, Wrath and Starfire are the moon's)
+  [5176] = "nature/starfall", [2912] = "arcane/starfall", [5185] = "nature", [8936] = "nature", [20484] = "nature",
+  [740] = "nature", [16914] = "nature/starfall", [339] = "nature", [2637] = "nature", [2908] = "nature",
+  [18960] = "nature/starfall",
+  -- shaman (lightning, water heals)
+  [403] = "nature/storm", [421] = "nature/storm", [331] = "nature/tide", [8004] = "nature/tide", [1064] = "nature/tide",
+  [2008] = "nature/tide", [2645] = "nature/storm", [6196] = "nature/tide",
+  -- hunter
+  [19434] = "physical", [1510] = "arcane", [982] = "nature", [136] = "nature", [1513] = "nature", [1515] = "nature",
+  [1002] = "nature",
+  -- what you are doing
+  [8690] = "hearth", [556] = "hearth", [7620] = "fishing", [2366] = "herb", [2575] = "mining", [8613] = "skinning",
+  [3365] = "opening", [1804] = "opening", [746] = "firstaid", [13262] = "craft",
+}
+-- Spells that open the class mounts (Summon Warhorse and friends; other mounts come from C_MountJournal).
+CB.MOUNTS = { [13819] = true, [23214] = true, [5784] = true, [23161] = true }
+
+-- Channels: seconds between ticks, by reference spell (the tick marks; ticks = duration / this).
+CB.TICKS = {
+  [689] = 1, [1120] = 3, [5138] = 1, [755] = 1, [5740] = 2, [1949] = 1, [15407] = 1, [5143] = 1, [10] = 1,
+  [12051] = 2, [740] = 2, [16914] = 1, [1510] = 1, [136] = 1, [746] = 1,
+}
+
+local function Readable(value)
+  if type(value) == "nil" then
+    return nil
+  end
+  if type(canaccessvalue) ~= "function" or canaccessvalue(value) then
+    return value
+  end
+end
+CB.Readable = Readable
+
+local function SpellName(id)
+  local fn = C_Spell and C_Spell.GetSpellName or GetSpellInfo
+  if type(fn) ~= "function" then
+    return nil
+  end
+  local ok, name = pcall(fn, id)
+  name = ok and Readable(name)
+  if type(name) == "string" and name ~= "" then
+    return name
+  end
+end
+CB.SpellName = SpellName
+
+-- name -> entry and name -> tick seconds, built once from the reference IDs (the client's own names).
+local byName, ticksByName
+local function Names()
+  if byName then
+    return
+  end
+  byName, ticksByName = {}, {}
+  for id, entry in pairs(CB.SPELLS) do
+    local name = SpellName(id)
+    if name and not byName[name] then
+      byName[name] = entry
+    end
+  end
+  for id, seconds in pairs(CB.TICKS) do
+    local name = SpellName(id)
+    if name then
+      ticksByName[name] = seconds
+    end
+  end
+end
+function CB.ResetNames() -- (tests)
+  byName, ticksByName = nil, nil
+end
+
+local function Split(entry)
+  local simple, ornate = entry:match("^([^/]+)/(.+)$")
+  if simple then
+    return simple, ornate
+  end
+  return entry, CB.ORNATE_OF[entry]
+end
+
+local function IsMount(spellID)
+  if CB.MOUNTS[spellID] then
+    return true
+  end
+  local journal = C_MountJournal
+  if type(journal) == "table" and type(journal.GetMountFromSpell) == "function" then
+    local ok, mountID = pcall(journal.GetMountFromSpell, spellID)
+    return ok and type(Readable(mountID)) == "number"
+  end
+  return false
+end
+
+-- What a cast is: its simple look and its ornate look (nil when the simple one has none). spellID and name may be
+-- secret (then nil here: "theme").
+function CB.Classify(spellID, name, isTradeSkill)
+  if Readable(isTradeSkill) == true then
+    return "craft"
+  end
+  spellID, name = Readable(spellID), Readable(name)
+  if type(spellID) == "number" then
+    local entry = CB.SPELLS[spellID]
+    if entry then
+      return Split(entry)
+    end
+    if IsMount(spellID) then
+      return "mount"
+    end
+    if type(name) ~= "string" then
+      name = SpellName(spellID)
+    end
+  end
+  if type(name) == "string" then
+    Names()
+    local entry = byName[name]
+    if entry then
+      return Split(entry)
+    end
+  end
+  return "theme"
+end
+
+-- Seconds between a channel's ticks (nil: no marks).
+function CB.TickSeconds(spellID, name)
+  Names()
+  spellID, name = Readable(spellID), Readable(name)
+  if type(spellID) == "number" and CB.TICKS[spellID] then
+    return CB.TICKS[spellID]
+  end
+  if type(name) ~= "string" and type(spellID) == "number" then
+    name = SpellName(spellID)
+  end
+  return type(name) == "string" and ticksByName[name] or nil
+end
+
+-- The look a cast gets under the page's choice: "simple" (match the spell), "ornate" (match the spell, the rich
+-- looks where there are), "plain" (no look of ours: nil) or a look's key (every cast in that look).
+function CB.Pick(mode, simple, ornate)
+  if mode == "plain" then
+    return nil
+  end
+  if mode == "simple" then
+    return simple
+  end
+  if mode == "ornate" then
+    return ornate or simple
+  end
+  if CB.STYLES[mode] then
+    return mode
+  end
+  return simple
+end

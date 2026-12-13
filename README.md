@@ -262,6 +262,17 @@ Home shows a card for each feature with what it is doing right now; click a card
   upright beside it, or as arcs beside it; always, only in combat, or each bar only while it isn't full. With
   "Health bars in class colours" the health bar takes your class colour. While you cast, the end of the power bar
   darkens by what the spell will cost.
+- **Cast bars** (off until you switch it on): your cast bar in the look of what you cast: a fill, a moving texture
+  and an edge per spell school (fire, frost, arcane, shadow, holy, nature, physical) and for what you are doing
+  (hearthstone, mount, fishing, crafting, mining, herbs, skinning, opening, bandages); ornate looks with a frame,
+  end caps and particles, or one look for every cast. Tick marks on channels, a latency zone, the time lost to
+  pushback, a red shake when interrupted, a flash when done, a craft queue count. Enemy casts glow when you can
+  interrupt them and show grey stripes when you can't. Spells are known by ID, in every language.
+- **Experience bar** (off until you switch it on): a liquid experience bar. Completed quests wait ahead of the fill
+  as an orange striped part, rested experience as a pale band, a level up pours to the end and flashes. Follows
+  your watched faction in the standing's colour if you like (always, or at max level). Its tooltip has this
+  session's numbers. Its own bar (Edit Mode moves it) or laid over the game's experience bar. While nothing
+  changes it can stay, fade or hide, and it can hide in combat; pointing at its place brings it back.
 - **Bigger or smaller windows**: every Codex window scales: hold Alt and drag one of its corners (the opposite
   corner stays where it is); Alt + right-click a corner for the normal size.
 - **What's new**: after an update, a window lists what changed since your version, once per version.

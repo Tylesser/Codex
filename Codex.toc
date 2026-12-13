@@ -26,6 +26,9 @@ Locales\VendorSearch.lua
 Locales\Blessings.lua
 Locales\RaidLocales.lua
 Locales\Raid.lua
+Locales\CastLocales.lua
+Locales\XPLocales.lua
+Locales\Bars.lua
 Locales\Core.lua
 Core.lua
 Gathering.lua
@@ -64,6 +67,7 @@ Modules\QoL\QoL.xml
 Modules\Highlight\Highlight.xml
 Modules\InfoBar\InfoBar.xml
 Modules\Resource\Resource.xml
+Modules\Bars\Bars.xml
 Modules\Rings\Rings.xml
 Modules\Crier\Crier.xml
 Modules\Mail\Mail.xml
