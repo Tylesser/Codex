@@ -664,6 +664,22 @@ while it is loaded Codex leaves the feature to it (the player can force Codex's 
   every look casting on its own StatusBar (all effects on, staggered phases, one OnUpdate only while shown), from the
   page's Show all looks button; window and texts from the host (`CB.GALLERY_NAME` CodexCastBarGallery, `CB.NewWindow`,
   `CB.Text` in CastHost.lua). Bench `codex_bars` dump `gallery`.
+- **Realistic looks** (2026-12-13, the user's "add all" after the gallery https://claude.ai/artifact/CS8zAcdnuA9wXFwiNxkpsN,
+  sources `tools/bars-gallery`): 16 cast looks (Styles.lua group "real", fields `real` / `realFrame` / `tex` / `tex2`
+  / `trackColor` / `glowColor`; mode "real" = `CB.REAL_OF`, a spell entry's third part "simple/ornate/real";
+  `CB.Classify` returns three looks, `CB.Pick(mode, simple, ornate, real)`) and 14 liquids (Liquids.lua,
+  `X.REAL_LOOKS`, appended to `X.LOOKS` after a `{ title = true }` heading). Real.lua = the engine (`ns.barsreal`:
+  particle systems, sprites, lines, lightning, one-shot effects, `PlaceFrame` three-piece frames, `FillCoords`),
+  units = a bar 22 tall (tube 20), y down. RealCast.lua (`CB.REAL`) = what moves per cast look, ported from
+  `tools/bars-gallery/cast.js`; FX.lua `CB.RealShow` / `RealUpdate` / `RealHide` (fill textures on root, hosts behind
+  the bar, clipped to the fill and in front) and `CB.Finish` (the look's finish, with or without the flash option).
+  XPBar.lua calls `X.RealPaint()` from Paint and `X.RealStep()` from Step and takes the liquid's spring.
+  Textures `Media/Real/*.tga`: `tools/bars-gallery/export/export-bars.js` in the served gallery page -> bars.json ->
+  `write_bars.py` (also writes Spellweave's and Brimful's sets). Real.lua is in all three addons, RealCast.lua in
+  Spellweave, Liquids.lua and XPGallery.lua in Brimful, byte for byte. Liquids.lua draws per instance
+  (`X.NewLiquid` / `PaintLiquid` / `StepLiquid`; the bar's is `X.liquid`); XPGallery.lua = `X.Gallery()` (every liquid
+  filling, Show all liquids on the page; window from XPHost's `NewGalleryWindow` / `GalleryText`, Scalable
+  "xpBarGallery"). Tests in `codex_bars_test`, bench `bars_real`. Untested in game.
 - **Experience bar** (`Modules/Bars/XPBar.lua` + `XPPage.lua`, module `xpbar`, off by default, Info bars >
   Experience bar tab; same day, design https://claude.ai/artifact/BpbziVzmiFbqF8UAgSVddo, Smooth Experience Bar as
   an idea only): `CodexXPBar`, data from InfoBar/Data.lua (`I.Experience`, `I.XPRate`, `I.Watched`, `I.Duration`)

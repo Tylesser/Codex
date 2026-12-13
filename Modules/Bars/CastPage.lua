@@ -15,6 +15,7 @@ local COLUMN_GAP, ROW = 30, 26
 CB.MODES = {
   { key = "simple", name = L["Match the spell"] },
   { key = "ornate", name = L["Match the spell, ornate"] },
+  { key = "real", name = L["Match the spell, realistic"] },
   { key = "plain", name = L["Codex's plain bar"] },
 }
 
@@ -32,7 +33,7 @@ local CHECKS = {
 }
 CB.PAGE_CHECKS = CHECKS
 
-local GROUPS = { school = L["Spell schools"], activity = L["What you are doing"], ornate = L["Ornate"] }
+local GROUPS = { school = L["Spell schools"], activity = L["What you are doing"], ornate = L["Ornate"], real = L["Realistic"] }
 
 function CB.StatusText()
   local state = ns.ModuleState("castbars")
@@ -67,6 +68,10 @@ local function SampleKey()
   local sample = view.sample or "fire"
   if mode == "ornate" then
     return CB.ORNATE_OF[sample] or sample
+  end
+  if mode == "real" then
+    local ornate = CB.ORNATE_OF[sample]
+    return (ornate and CB.REAL_OF[ornate]) or CB.REAL_OF[sample] or ornate or sample
   end
   if mode == "plain" then
     return nil
@@ -127,7 +132,7 @@ function CB.RefreshPage()
     check:SetChecked(db[check.key] and true or false)
   end
   view.mode:SetText(ModeName(db.mode))
-  local matching = db.mode == "simple" or db.mode == "ornate"
+  local matching = db.mode == "simple" or db.mode == "ornate" or db.mode == "real"
   view.samplePicker:SetEnabled(matching)
   view.samplePicker:SetAlpha(matching and 1 or 0.5)
   view.samplePicker:SetText(CB.STYLES[view.sample or "fire"].name)
@@ -157,7 +162,8 @@ function CB.BuildPage(page)
   about:SetPoint("RIGHT", 0, 0)
   about:SetJustifyH("LEFT")
   about:SetSpacing(2)
-  about:SetText(L["Your cast bar takes the look of what you cast: fire, frost, shadow and the other schools, or what you are doing (your hearthstone, a mount, fishing, crafting, gathering, opening a lock, a bandage). The ornate looks add a frame, end caps and particles. Spells are known by their ID, in every language."])
+  about:SetText(L["Your cast bar takes the look of what you cast: fire, frost, shadow and the other schools, or what you are doing (your hearthstone, a mount, fishing, crafting, gathering, opening a lock, a bandage). The ornate looks add a frame, end caps and particles. Spells are known by their ID, in every language."]
+    .. " " .. L["The realistic looks add simulated fire, smoke, ice, lightning and water, and a frame of their own."])
 
   -- left: the look and the sample
   local look = UI.Section(page, L["Look"])
@@ -199,7 +205,7 @@ function CB.BuildPage(page)
     local items = {}
     for _, key in ipairs(CB.ORDER) do
       local style = CB.STYLES[key]
-      if style.group ~= "ornate" then
+      if style.group ~= "ornate" and style.group ~= "real" then
         items[#items + 1] = { text = style.name, checked = (view.sample or "fire") == key, func = function()
           view.sample = key
           CB.RefreshPage()

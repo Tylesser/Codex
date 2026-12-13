@@ -230,6 +230,49 @@ CB.STYLES = {
       motion = "tumble", colors = { C(251, 207, 232), C(249, 168, 212), C(252, 231, 243) } } },
     frame = { ring = C(157, 122, 82), glow = C(249, 168, 212), caps = "cap_flower", capColor = false },
     light = C(252, 231, 243) },
+
+  -- Realistic (2026-12-13, the gallery https://claude.ai/artifact/CS8zAcdnuA9wXFwiNxkpsN): a fill baked from the
+  -- gallery (Real/fill_<tex>, tiling, moved `scroll` units a second; tex2 a second layer over it), a frame of its own
+  -- (Real/frame_<kind>), and what moves over the bar in RealCast.lua (CB.REAL[real]). trackColor = the empty part,
+  -- glowColor = the light round the fill and its moving edge, line = a bright line at the edge.
+  wildfire = { group = "real", name = L["Wildfire"], real = "wildfire", realFrame = "iron",
+    tex = "coals_fire", scroll = 10, tex2 = "coals_fire", scroll2 = -16, tex2Flicker = true,
+    trackColor = C(24, 12, 8), glowColor = C(255, 140, 40), light = C(255, 220, 160) },
+  felpyre = { group = "real", name = L["Fel Pyre"], real = "felpyre", realFrame = "stone",
+    tex = "coals_fel", scroll = 12, tex2 = "coals_fel", scroll2 = -20, tex2Flicker = true,
+    trackColor = C(8, 18, 8), glowColor = C(110, 255, 60), light = C(210, 255, 160) },
+  frostbite = { group = "real", name = L["Frostbite"], real = "frostbite", realFrame = "silver",
+    tex = "ice", scroll = 3, line = C(230, 248, 255),
+    trackColor = C(8, 16, 28), glowColor = C(150, 210, 255), light = C(224, 247, 255) },
+  torrent = { group = "real", name = L["Arcane Torrent"], real = "arcane", realFrame = "gold",
+    tex = "arcane", scroll = 30, trackColor = C(16, 6, 28), glowColor = C(190, 120, 255), light = C(240, 210, 255) },
+  umbral = { group = "real", name = L["Umbral"], real = "umbral", realFrame = "iron",
+    tex = "shadow", scroll = 8, tex2 = "shadow", scroll2 = -14, tex2Alpha = 0.35,
+    trackColor = C(6, 3, 10), glowColor = C(150, 80, 230), light = C(216, 180, 254) },
+  dawnlight = { group = "real", name = L["Dawnlight"], real = "dawn", realFrame = "gold", line = C(255, 250, 230),
+    tex = "holy", scroll = 18, trackColor = C(30, 20, 8), glowColor = C(255, 210, 110), light = C(255, 248, 220) },
+  overgrowth = { group = "real", name = L["Overgrowth"], real = "overgrowth", realFrame = "wood",
+    tex = "moss", scroll = 0, trackColor = C(10, 16, 8), glowColor = C(170, 230, 110), light = C(230, 250, 200) },
+  thunderhead = { group = "real", name = L["Thunderhead"], real = "thunderhead", realFrame = "iron", line = C(220, 240, 255),
+    tex = "storm", scroll = 50, trackColor = C(6, 10, 20), glowColor = C(140, 200, 255), light = C(220, 240, 255) },
+  lavaflow = { group = "real", name = L["Lava Flow"], real = "lavaflow", realFrame = "stone",
+    tex = "lava", scroll = 5, tex2 = "lavaglow", scroll2 = 5, tex2Pulse = true,
+    trackColor = C(18, 8, 6), glowColor = C(255, 110, 30), light = C(255, 200, 140) },
+  breaker = { group = "real", name = L["Breaking Wave"], real = "wave", realFrame = "silver",
+    tex = "water", scroll = 8, tex2 = "caustic", scroll2 = -22, tex2Alpha = 0.5,
+    trackColor = C(4, 14, 24), glowColor = C(110, 200, 255), light = C(207, 250, 254) },
+  plague = { group = "real", name = L["Plague"], real = "plague", realFrame = "iron",
+    tex = "ooze", scroll = 4, trackColor = C(10, 12, 4), glowColor = C(150, 200, 60), light = C(210, 240, 150) },
+  comet = { group = "real", name = L["Comet"], real = "comet", realFrame = "silver",
+    tex = "nebula", scroll = 6, trackColor = C(4, 4, 16), glowColor = C(170, 190, 255), light = C(225, 232, 255) },
+  homecoming = { group = "real", name = L["Homecoming"], real = "homecoming", realFrame = "gold", accent = C(70, 140, 255),
+    tex = "hearth", scroll = 14, trackColor = C(6, 10, 22), glowColor = C(130, 180, 255), light = C(215, 235, 255) },
+  forge = { group = "real", name = L["Forge"], real = "forge", realFrame = "iron",
+    tex = "steel", scroll = 0, trackColor = C(14, 12, 12), glowColor = C(255, 160, 60), light = C(255, 230, 190) },
+  sands = { group = "real", name = L["Sands of Time"], real = "sands", realFrame = "wood",
+    tex = "sand", scroll = 0, trackColor = C(18, 12, 6), glowColor = C(240, 200, 130), light = C(250, 232, 190) },
+  wisps = { group = "real", name = L["Spirit Wisps"], real = "wisps", realFrame = "stone",
+    tex = "spirit", scroll = 12, trackColor = C(4, 14, 14), glowColor = C(120, 255, 220), light = C(200, 255, 240) },
 }
 
 -- The page's order.
@@ -237,6 +280,8 @@ CB.ORDER = {
   "fire", "frost", "arcane", "shadow", "holy", "nature", "physical", "theme",
   "hearth", "mount", "fishing", "craft", "mining", "herb", "skinning", "opening", "firstaid",
   "inferno", "glacier", "void", "radiance", "storm", "magma", "tide", "starfall", "fel", "orrery", "wild", "blossom",
+  "wildfire", "felpyre", "frostbite", "torrent", "umbral", "dawnlight", "overgrowth", "thunderhead", "lavaflow", "breaker",
+  "plague", "comet", "homecoming", "forge", "sands", "wisps",
 }
 
 -- The ornate look for each simple one (CB.Pick with the "ornate" mode). A spell's own entry may name another
@@ -244,32 +289,41 @@ CB.ORDER = {
 CB.ORNATE_OF = { fire = "inferno", frost = "glacier", arcane = "orrery", shadow = "void", holy = "radiance",
   nature = "wild", herb = "blossom" }
 
--- Reference spells: [spellID] = "simple" or "simple/ornate" (first ranks; every rank matches through the name).
+-- The realistic look for a simple or ornate one (CB.Pick with the "real" mode); a spell's own entry may name one
+-- (its third part: drains, summons, resurrections, portals).
+CB.REAL_OF = { fire = "wildfire", inferno = "wildfire", fel = "felpyre", frost = "frostbite", glacier = "frostbite",
+  arcane = "torrent", orrery = "torrent", shadow = "umbral", void = "umbral", holy = "dawnlight", radiance = "dawnlight",
+  nature = "overgrowth", wild = "overgrowth", herb = "overgrowth", blossom = "overgrowth", storm = "thunderhead",
+  magma = "lavaflow", tide = "breaker", starfall = "comet", hearth = "homecoming", craft = "forge", mining = "forge" }
+
+-- Reference spells: [spellID] = "simple", "simple/ornate" or "simple/ornate/realistic" (an empty ornate part = the
+-- simple look's own; first ranks; every rank matches through the name).
 CB.SPELLS = {
   -- mage
   [133] = "fire", [11366] = "fire", [2948] = "fire", [2120] = "fire", [116] = "frost", [10] = "frost",
   [5143] = "arcane", [118] = "arcane", [12051] = "arcane", [5504] = "arcane", [587] = "arcane", [759] = "arcane",
-  [3561] = "arcane", [3562] = "arcane", [3563] = "arcane", [3565] = "arcane", [3566] = "arcane", [3567] = "arcane",
-  [10059] = "arcane", [11416] = "arcane", [11417] = "arcane", [11418] = "arcane", [11419] = "arcane", [11420] = "arcane",
+  [3561] = "arcane//homecoming", [3562] = "arcane//homecoming", [3563] = "arcane//homecoming", [3565] = "arcane//homecoming",
+  [3566] = "arcane//homecoming", [3567] = "arcane//homecoming", [10059] = "arcane//homecoming", [11416] = "arcane//homecoming",
+  [11417] = "arcane//homecoming", [11418] = "arcane//homecoming", [11419] = "arcane//homecoming", [11420] = "arcane//homecoming",
   -- warlock (fire in fel green)
   [686] = "shadow", [348] = "fire/fel", [6353] = "fire/fel", [5676] = "fire/fel", [5740] = "fire/fel",
-  [1949] = "fire/fel", [1122] = "fire/fel", [689] = "shadow", [1120] = "shadow", [5138] = "shadow", [755] = "shadow",
-  [5782] = "shadow", [5484] = "shadow", [710] = "shadow", [1098] = "shadow", [688] = "shadow", [697] = "shadow",
-  [712] = "shadow", [691] = "shadow", [698] = "shadow", [18540] = "shadow", [6201] = "shadow", [693] = "shadow",
+  [1949] = "fire/fel", [1122] = "fire/fel/sands", [689] = "shadow//plague", [1120] = "shadow//plague", [5138] = "shadow//plague", [755] = "shadow",
+  [5782] = "shadow", [5484] = "shadow", [710] = "shadow", [1098] = "shadow", [688] = "shadow//sands", [697] = "shadow//sands",
+  [712] = "shadow//sands", [691] = "shadow//sands", [698] = "shadow//sands", [18540] = "shadow", [6201] = "shadow", [693] = "shadow",
   [6366] = "fire/fel", [2362] = "shadow", [126] = "shadow",
   -- priest
   [585] = "holy", [14914] = "holy", [2050] = "holy", [2054] = "holy", [2061] = "holy", [2060] = "holy", [596] = "holy",
-  [2006] = "holy", [9484] = "holy", [724] = "holy", [8092] = "shadow", [15407] = "shadow", [8129] = "shadow",
+  [2006] = "holy//wisps", [9484] = "holy", [724] = "holy", [8092] = "shadow", [15407] = "shadow", [8129] = "shadow",
   [605] = "shadow", [2096] = "shadow",
   -- paladin
-  [635] = "holy", [19750] = "holy", [7328] = "holy", [24275] = "holy", [2878] = "holy", [2812] = "holy",
+  [635] = "holy", [19750] = "holy", [7328] = "holy//wisps", [24275] = "holy", [2878] = "holy", [2812] = "holy",
   -- druid (healing grows, Wrath and Starfire are the moon's)
-  [5176] = "nature/starfall", [2912] = "arcane/starfall", [5185] = "nature", [8936] = "nature", [20484] = "nature",
+  [5176] = "nature/starfall", [2912] = "arcane/starfall", [5185] = "nature", [8936] = "nature", [20484] = "nature//wisps",
   [740] = "nature", [16914] = "nature/starfall", [339] = "nature", [2637] = "nature", [2908] = "nature",
   [18960] = "nature/starfall",
   -- shaman (lightning, water heals)
   [403] = "nature/storm", [421] = "nature/storm", [331] = "nature/tide", [8004] = "nature/tide", [1064] = "nature/tide",
-  [2008] = "nature/tide", [2645] = "nature/storm", [6196] = "nature/tide",
+  [2008] = "nature/tide/wisps", [2645] = "nature/storm", [6196] = "nature/tide",
   -- hunter
   [19434] = "physical", [1510] = "arcane", [982] = "nature", [136] = "nature", [1513] = "nature", [1515] = "nature",
   [1002] = "nature",
@@ -333,12 +387,17 @@ function CB.ResetNames() -- (tests)
   byName, ticksByName = nil, nil
 end
 
+-- An entry's simple, ornate and realistic looks (the last two from CB.ORNATE_OF / CB.REAL_OF when not named).
 local function Split(entry)
-  local simple, ornate = entry:match("^([^/]+)/(.+)$")
-  if simple then
-    return simple, ornate
+  local simple, ornate, real = entry:match("^([^/]+)/([^/]*)/(.+)$")
+  if not simple then
+    simple, ornate = entry:match("^([^/]+)/(.+)$")
   end
-  return entry, CB.ORNATE_OF[entry]
+  simple = simple or entry
+  if not ornate or ornate == "" then
+    ornate = CB.ORNATE_OF[simple]
+  end
+  return simple, ornate, real or (ornate and CB.REAL_OF[ornate]) or CB.REAL_OF[simple]
 end
 
 local function IsMount(spellID)
@@ -353,11 +412,11 @@ local function IsMount(spellID)
   return false
 end
 
--- What a cast is: its simple look and its ornate look (nil when the simple one has none). spellID and name may be
--- secret (then nil here: "theme").
+-- What a cast is: its simple look, its ornate look and its realistic look (nil when it has none). spellID and name
+-- may be secret (then nil here: "theme").
 function CB.Classify(spellID, name, isTradeSkill)
   if Readable(isTradeSkill) == true then
-    return "craft"
+    return "craft", nil, CB.REAL_OF.craft
   end
   spellID, name = Readable(spellID), Readable(name)
   if type(spellID) == "number" then
@@ -396,8 +455,12 @@ function CB.TickSeconds(spellID, name)
 end
 
 -- The look a cast gets under the page's choice: "simple" (match the spell), "ornate" (match the spell, the rich
--- looks where there are), "plain" (no look of ours: nil) or a look's key (every cast in that look).
-function CB.Pick(mode, simple, ornate)
+-- looks where there are), "real" (match the spell, the realistic looks where there are, else the ornate),
+-- "plain" (no look of ours: nil) or a look's key (every cast in that look).
+function CB.Pick(mode, simple, ornate, real)
+  if mode == "real" then
+    return real or ornate or simple
+  end
   if mode == "plain" then
     return nil
   end

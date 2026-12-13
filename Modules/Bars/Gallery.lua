@@ -17,8 +17,9 @@ local BAR_W, BAR_H = 150, 18
 local HEADING_H = 28
 local CAST_TIME, CHANNEL_TIME, REST = 2.4, 3, 0.7
 
-local GROUP_NAMES = { school = L["Spell schools"], activity = L["What you are doing"], ornate = L["Ornate"] }
-local GROUP_ORDER = { "school", "activity", "ornate" }
+local GROUP_NAMES = { school = L["Spell schools"], activity = L["What you are doing"], ornate = L["Ornate"],
+  real = L["Realistic"] }
+local GROUP_ORDER = { "school", "activity", "ornate", "real" }
 
 local function IsChannel(key)
   return key == "fishing" or key == "firstaid" or key == "tide"
@@ -84,6 +85,10 @@ end
 
 local function Build()
   local frame = CB.NewWindow(CB.GALLERY_NAME, L["Cast bar looks"])
+  local backing = frame:CreateTexture(nil, "BACKGROUND", nil, -8) -- (opaque under a see-through theme's panel)
+  backing:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, -4)
+  backing:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -4, 4)
+  backing:SetColorTexture(0.035, 0.03, 0.045, 0.94)
   local top = frame.contentTop or 40
   local note = CB.Text(frame, 11, "muted")
   note:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -top)
@@ -116,9 +121,15 @@ local function Build()
       StepCell(cell, now)
     end
     self:SetScript("OnUpdate", OnUpdate)
+    if ns.barsreal then
+      ns.barsreal.detail = 0.5 -- (sixteen realistic bars at once: half their particles)
+    end
   end)
   frame:HookScript("OnHide", function(self)
     self:SetScript("OnUpdate", nil)
+    if ns.barsreal then
+      ns.barsreal.detail = 1
+    end
   end)
   return frame
 end

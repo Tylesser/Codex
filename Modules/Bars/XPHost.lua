@@ -58,3 +58,35 @@ end
 ns.API.XPBarModuleOn = function()
   return ns.ModuleState("xpbar") == "on"
 end
+
+-- The liquids' gallery window (XPGallery.lua): a Codex panel with a title and a close button, Escape, Alt-scaling,
+-- gamepad.
+X.GALLERY_NAME = "CodexXPBarGallery"
+
+function X.NewGalleryWindow(name, title)
+  local UI = ns.UI
+  local frame = CreateFrame("Frame", name, UIParent)
+  frame:SetFrameStrata("DIALOG")
+  frame:SetClampedToScreen(true)
+  frame:SetMovable(true)
+  frame:EnableMouse(true)
+  frame:RegisterForDrag("LeftButton")
+  frame:SetScript("OnDragStart", frame.StartMoving)
+  frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+  frame:SetPoint("CENTER")
+  frame:SetSize(400, 300)
+  UI.Panel(frame, { cornerSize = 14 })
+  local heading = UI.Text(frame, "head", 15, "accent")
+  heading:SetPoint("TOPLEFT", 16, -14)
+  heading:SetText(title)
+  local close = UI.CloseButton(frame)
+  close:SetPoint("TOPRIGHT", -10, -10)
+  table.insert(UISpecialFrames, name)
+  frame.contentTop = 42
+  ns.Scalable(frame, "xpBarGallery")
+  return frame
+end
+
+function X.GalleryText(parent, size, kind)
+  return ns.UI.Text(parent, "body", size, kind == "bright" and "bright" or kind == "accent" and "accent" or "muted")
+end

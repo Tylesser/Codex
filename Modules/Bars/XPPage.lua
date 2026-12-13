@@ -124,9 +124,13 @@ function X.BuildPage(page)
     picker:SetScript("OnClick", function(self)
       local items = {}
       for _, item in ipairs(list) do
-        items[#items + 1] = { text = item.name, checked = X.DB()[key] == item.key, func = function()
-          X.Set(key, item.key)
-        end }
+        if item.title then
+          items[#items + 1] = { text = item.name, title = true }
+        else
+          items[#items + 1] = { text = item.name, checked = X.DB()[key] == item.key, func = function()
+            X.Set(key, item.key)
+          end }
+        end
       end
       UI.ShowMenu(self, items)
     end)
@@ -189,6 +193,12 @@ function X.BuildPage(page)
   played:SetWidth(columnWidth)
   played:SetJustifyH("LEFT")
   played:SetText(L["Time at this level and in total show in the tooltip once you have typed /played (Codex never asks the game for it by itself, so nothing new appears in your chat)."])
+  view.gallery = UI.Button(page, 170, 24, L["Show all liquids"])
+  view.gallery:SetPoint("TOPLEFT", played, "BOTTOMLEFT", 0, -10)
+  view.gallery:SetScript("OnClick", function()
+    X.Gallery()
+  end)
+  UI.Describe(view.gallery, L["A window with every liquid filling side by side."])
 
   ns.On("XPBAR_CHANGED", function()
     if view.page:IsVisible() then

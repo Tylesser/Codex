@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.44.0
+
+- Cast bars: **realistic looks** (sixteen new looks, made like Proc Glow's realistic shows): Wildfire, Fel Pyre, Frostbite, Arcane Torrent, Umbral, Dawnlight, Overgrowth, Thunderhead, Lava Flow, Breaking Wave, Plague, Comet, Homecoming, Forge, Sands of Time and Spirit Wisps. Each has a moving fill (burning coals, cracked ice, lava with a glowing crust, water with caustic light...), a frame of its own (forged iron, gold, elven silver, carved stone, bound wood) and effects that leave the bar: flames licking up with embers and smoke, ice crystals growing on the frame and shattering when the cast ends, lightning running along it, a vine with leaves and flowers, molten drops, a breaking wave, a comet with shooting stars, wisps with trails. **Match the spell, realistic** gives each spell its realistic look (drains get Plague, summons Sands of Time, resurrections Spirit Wisps, portals Homecoming), or pick one for every cast. They show in the Show all looks window too.
+- Experience bar: **realistic liquids** (fourteen new looks, in a glass tube with a housing of brass, iron, silver, stone or wood): Mana with moving caustic light, Quicksilver, Molten Gold, Lava, Healing Draught (fizzing), Arcane Plasma, Fel Ooze, Starlight, Amber Honey (slow, with specks), Frost Slush (floating ice, frosted glass), Shadow Smoke, Hourglass Sand, Spirit and Standing Colours (your reputation standing's colour). Each sloshes at its own pace: honey and lava ooze, quicksilver bounces.
+- Experience bar: **Show all liquids** opens a window with every liquid filling side by side.
+
 ## 1.43.0
 
 - Commerce Authority, Crates tab: a **Cheapest / Per Favor** button sorts the crate ranking by the total cost or by what each Merchant's Favor costs, so the most Favor for your gold comes first. The Buy list takes the first crate of the order you chose.

@@ -265,10 +265,12 @@ Home shows a card for each feature with what it is doing right now; click a card
 - **Cast bars** (off until you switch it on): your cast bar in the look of what you cast: a fill, a moving texture
   and an edge per spell school (fire, frost, arcane, shadow, holy, nature, physical) and for what you are doing
   (hearthstone, mount, fishing, crafting, mining, herbs, skinning, opening, bandages); ornate looks with a frame,
-  end caps and particles, or one look for every cast. Tick marks on channels, a latency zone, the time lost to
+  end caps and particles, sixteen realistic looks (simulated flames, ice crystals, lightning, lava, water, a vine,
+  a comet, each in a frame of its own), or one look for every cast. Tick marks on channels, a latency zone, the time lost to
   pushback, a red shake when interrupted, a flash when done, a craft queue count. Enemy casts glow when you can
   interrupt them and show grey stripes when you can't. Spells are known by ID, in every language.
-- **Experience bar** (off until you switch it on): a liquid experience bar. Completed quests wait ahead of the fill
+- **Experience bar** (off until you switch it on): a liquid experience bar (plain colours or fourteen realistic
+  liquids in a glass tube: mana, quicksilver, molten gold, lava, honey, slush, sand and more). Completed quests wait ahead of the fill
   as an orange striped part, rested experience as a pale band, a level up pours to the end and flashes. Follows
   your watched faction in the standing's colour if you like (always, or at max level). Its tooltip has this
   session's numbers. Its own bar (Edit Mode moves it) or laid over the game's experience bar. While nothing

@@ -701,6 +701,9 @@ local function Paint(colors)
     s.tex:SetVertexColor(colors[3][1], colors[3][2], colors[3][3], 1)
   end
   parts.flash:SetVertexColor(colors[3][1], colors[3][2], colors[3][3], 1)
+  if X.RealPaint then
+    X.RealPaint() -- a realistic liquid (Liquids.lua) replaces the plain one
+  end
 end
 
 local function TargetColors(data)
@@ -810,7 +813,8 @@ local function Step(now, dt)
   end
   -- the spring: the liquid sloshes past its place and settles
   local target = st.target or 0
-  local k, damping = 70, 9
+  local spring = st.real and st.real.spring
+  local k, damping = spring and spring[1] or 70, spring and spring[2] or 9
   st.vel = (st.vel + (target - st.shown) * k * dt) * math.exp(-damping * dt)
   st.shown = st.shown + st.vel * dt
   if math.abs(target - st.shown) < 0.0005 and math.abs(st.vel) < 0.001 then
@@ -864,7 +868,7 @@ local function Step(now, dt)
     end
     b.last = f
     local x = b.u * fillW
-    local on = db.bubbles and x < fillW - 3
+    local on = db.bubbles and not st.real and x < fillW - 3
     b.tex:SetShown(on)
     if on then
       b.tex:ClearAllPoints()
@@ -880,7 +884,7 @@ local function Step(now, dt)
     end
     s.last = f
     local x = s.u * fillW
-    local on = db.sparkles and x < fillW - 3
+    local on = db.sparkles and not st.real and x < fillW - 3
     s.tex:SetShown(on)
     if on then
       local v = math.sin(f * math.pi)
@@ -898,7 +902,10 @@ local function Step(now, dt)
     seg:SetShown(db.segments)
   end
   parts.glass:SetHeight(math.max(2, h * 0.42))
-  parts.glass:SetShown(db.glass)
+  parts.glass:SetShown(db.glass and not st.real)
+  if X.RealStep then
+    X.RealStep(now, dt, fillW, w, h)
+  end
   -- the level up flash: a bright band runs along the bar, the frame glows
   local flashing = false
   if st.flashAt then
@@ -917,7 +924,7 @@ local function Step(now, dt)
       parts.flash:SetPoint("BOTTOM", holder, "BOTTOMLEFT", w * (t * 1.3 - 0.15), 0)
       parts.flash:SetAlpha(t < 0.25 and t / 0.25 or 1 - (t - 0.25) / 0.75)
       for _, g in ipairs(parts.glow) do
-        g:SetAlpha(1 - t)
+        g:SetAlpha(st.real and 0 or 1 - t)
       end
     end
   end

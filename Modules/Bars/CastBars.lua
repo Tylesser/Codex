@@ -122,8 +122,8 @@ function CB.OnStart(bar)
   local db = CB.DB()
   local spellID, name, isTrade, channel = CastInfo(bar)
   CB.lastTrade = isTrade == true
-  local simple, ornate = CB.Classify(spellID, name, isTrade)
-  local key = CB.Pick(db.mode, simple, ornate)
+  local simple, ornate, real = CB.Classify(spellID, name, isTrade)
+  local key = CB.Pick(db.mode, simple, ornate, real)
   CB.Reset(fx)
   CB.SetLook(fx, key, LookOpts())
   if not key then
@@ -181,8 +181,12 @@ end
 
 function CB.OnFinish(bar)
   local fx = player and player.fx
-  if fx and fx.style and CB.DB().flash and not fx.failed then
-    CB.Flash(fx)
+  if fx and fx.style and not fx.failed then
+    if CB.DB().flash then
+      CB.Flash(fx)
+    else
+      CB.Finish(fx) -- (a realistic look's finish plays either way)
+    end
   end
 end
 

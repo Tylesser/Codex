@@ -1,11 +1,15 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
   <Script file="CastHost.lua"/>
+  <Script file="Real.lua"/>
   <Script file="Styles.lua"/>
+  <Script file="RealCast.lua"/>
   <Script file="FX.lua"/>
   <Script file="CastBars.lua"/>
   <Script file="Gallery.lua"/>
   <Script file="CastPage.lua"/>
   <Script file="XPHost.lua"/>
   <Script file="XPBar.lua"/>
+  <Script file="Liquids.lua"/>
+  <Script file="XPGallery.lua"/>
   <Script file="XPPage.lua"/>
 </Ui>

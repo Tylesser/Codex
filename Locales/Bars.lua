@@ -59,6 +59,8 @@ T.Translations("deDE", {
   ["Hide in combat"] = "Im Kampf verstecken",
   ["While idle"] = "Ohne Änderung",
   ["Idle after"] = "Untätig nach",
+  ["Match the spell, realistic"] = "Passend zum Zauber, realistisch",
+  ["The realistic looks add simulated fire, smoke, ice, lightning and water, and a frame of their own."] = "Die realistischen Looks bringen simuliertes Feuer, Rauch, Eis, Blitze und Wasser und einen eigenen Rahmen.",
 })
 
 T.Translations("frFR", {
@@ -116,6 +118,8 @@ T.Translations("frFR", {
   ["Hide in combat"] = "Cacher en combat",
   ["While idle"] = "Sans changement",
   ["Idle after"] = "Inactive après",
+  ["Match the spell, realistic"] = "Selon le sort, réaliste",
+  ["The realistic looks add simulated fire, smoke, ice, lightning and water, and a frame of their own."] = "Les aspects réalistes ajoutent du feu, de la fumée, de la glace, des éclairs et de l'eau simulés, et leur propre cadre.",
 })
 
 T.Translations("esES", {
@@ -173,6 +177,8 @@ T.Translations("esES", {
   ["Hide in combat"] = "Ocultar en combate",
   ["While idle"] = "Sin cambios",
   ["Idle after"] = "Inactiva tras",
+  ["Match the spell, realistic"] = "Según el hechizo, realista",
+  ["The realistic looks add simulated fire, smoke, ice, lightning and water, and a frame of their own."] = "Los aspectos realistas añaden fuego, humo, hielo, rayos y agua simulados, y un marco propio.",
 })
 
 T.Translations("ruRU", {
@@ -230,6 +236,8 @@ T.Translations("ruRU", {
   ["Hide in combat"] = "Скрывать в бою",
   ["While idle"] = "Без изменений",
   ["Idle after"] = "Простой через",
+  ["Match the spell, realistic"] = "По заклинанию, реалистично",
+  ["The realistic looks add simulated fire, smoke, ice, lightning and water, and a frame of their own."] = "Реалистичные стили добавляют имитацию огня, дыма, льда, молний и воды и собственную рамку.",
 })
 
 T.Translations("ptBR", {
@@ -287,4 +295,6 @@ T.Translations("ptBR", {
   ["Hide in combat"] = "Ocultar em combate",
   ["While idle"] = "Sem mudanças",
   ["Idle after"] = "Inativa após",
+  ["Match the spell, realistic"] = "Conforme o feitiço, realista",
+  ["The realistic looks add simulated fire, smoke, ice, lightning and water, and a frame of their own."] = "Os visuais realistas adicionam fogo, fumaça, gelo, raios e água simulados, e uma moldura própria.",
 })

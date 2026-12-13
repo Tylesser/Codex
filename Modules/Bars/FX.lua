@@ -344,10 +344,17 @@ function CB.SetLook(fx, key, opts)
   Release(fx.fillParts)
   Release(fx.decor)
   fx.sprites, fx.parts = {}, {}
+  if not (style and style.real) then
+    CB.RealHide(fx)
+  end
   if not style then
     fx.root:Hide()
     fx.flash:SetAlpha(0)
     active[fx] = nil
+    return
+  end
+  if style.real then
+    CB.RealShow(fx, key, style, opts)
     return
   end
   local scale = Scale(fx)
@@ -564,6 +571,14 @@ end
 function CB.Fail(fx, shake)
   fx.failed = true
   fx.red:Show()
+  local S = fx.real
+  if S and S.on and S.st == "cast" then
+    S.st, S.st0 = "fail", GetTime()
+    S.B.on = false
+    if S.look.fail and S.particles then
+      S.look.fail(S, S.st0)
+    end
+  end
   fx.shakeAt = shake and GetTime() or nil
   CB.Wake(fx)
 end
@@ -572,8 +587,22 @@ function CB.Flash(fx)
   if not fx.style then
     return
   end
+  CB.Finish(fx)
   fx.flashAt = GetTime()
   CB.Wake(fx)
+end
+
+-- A cast finished: a realistic look plays its finish (with or without the flash).
+function CB.Finish(fx)
+  local S = fx.real
+  if S and S.on and S.st == "cast" then
+    S.st, S.st0 = "done", GetTime()
+    S.B.on = false
+    if S.look.finish and S.particles then
+      S.look.finish(S, S.st0)
+    end
+    S.flashAt = S.st0
+  end
 end
 
 -- A craft queue: done of total under the bar (total under 2: none).
@@ -735,14 +764,22 @@ local function Update(fx, now)
   local frac = math.max(0, math.min(1, fillWidth / width))
   fx.frac = frac
   local show = fillWidth >= 1
+  if fx.real and fx.real.on then
+    CB.RealUpdate(fx, now, fillWidth, width)
+  end
   -- the two gradient halves
-  if fx.vertical then
+  if fx.real and fx.real.on then
+    fx.fillA:Hide()
+    fx.fillB:Hide()
+  elseif fx.vertical then
     fx.fillA:SetWidth(math.max(0.01, fillWidth))
   else
     fx.fillA:SetWidth(math.max(0.01, fillWidth * 0.6))
   end
-  fx.fillA:SetShown(show)
-  fx.fillB:SetShown(show and not fx.vertical)
+  if not (fx.real and fx.real.on) then
+    fx.fillA:SetShown(show)
+    fx.fillB:SetShown(show and not fx.vertical)
+  end
   -- the pattern scrolls
   local pat = fx.pat
   if pat and show then
@@ -875,6 +912,270 @@ function CB.Wake(fx)
     CB.driver = driver
   end
   driver:SetScript("OnUpdate", OnUpdate)
+end
+
+-- Realistic looks ------------------------------------------------------------------------------------------------
+-- (Styles.lua group "real", RealCast.lua, the engine Real.lua): a fill texture baked from the gallery that tiles
+-- and moves, a second one over it, shading, a light at the moving edge, the look's frame in three pieces, and three
+-- drawing hosts: behind the bar, clipped to the fill, in front. fx.real (S) is the look's state (RealCast.lua's
+-- header). Built the first time a bar shows a realistic look.
+
+local RL = ns.barsreal
+local UNITS = 22
+
+local function GradientA(texture, orientation, color, from, to)
+  texture:SetColorTexture(1, 1, 1, 1)
+  if texture.SetGradient and CreateColor then
+    local ok = pcall(texture.SetGradient, texture, orientation, CreateColor(color[1], color[2], color[3], from),
+      CreateColor(color[1], color[2], color[3], to))
+    if ok then
+      return
+    end
+  end
+  texture:SetColorTexture(color[1], color[2], color[3], (from + to) / 2)
+end
+
+local function RealParts(fx)
+  if fx.rp then
+    return fx.rp
+  end
+  local root, bar = fx.root, fx.bar
+  local level = bar:GetFrameLevel() or 1
+  local edge = Edge(fx)
+  local rp = {}
+  rp.fill = Texture(root, "ARTWORK", 0)
+  rp.fill2 = Texture(root, "ARTWORK", 1)
+  rp.shadeTop = Texture(root, "ARTWORK", 4)
+  rp.shadeBottom = Texture(root, "ARTWORK", 4)
+  for _, t in ipairs({ rp.fill, rp.fill2 }) do
+    t:SetPoint("TOPLEFT", root, "TOPLEFT", 0, 0)
+    t:SetPoint("BOTTOMLEFT", root, "BOTTOMLEFT", 0, 0)
+    t:SetPoint("RIGHT", edge, "RIGHT", 0, 0)
+  end
+  rp.shadeTop:SetPoint("TOPLEFT", root, "TOPLEFT", 0, 0)
+  rp.shadeTop:SetPoint("RIGHT", edge, "RIGHT", 0, 0)
+  GradientA(rp.shadeTop, "VERTICAL", { 1, 1, 1 }, 0, 0.3)
+  rp.shadeBottom:SetPoint("BOTTOMLEFT", root, "BOTTOMLEFT", 0, 0)
+  rp.shadeBottom:SetPoint("RIGHT", edge, "RIGHT", 0, 0)
+  GradientA(rp.shadeBottom, "VERTICAL", { 0, 0, 0 }, 0.45, 0)
+  rp.edgeLight = Texture(root, "ARTWORK", 5)
+  rp.edgeLight:SetPoint("TOPRIGHT", edge, "TOPRIGHT", 0, 0)
+  rp.edgeLight:SetPoint("BOTTOMRIGHT", edge, "BOTTOMRIGHT", 0, 0)
+  rp.bloom = Texture(root, "BACKGROUND", -7, RL.DIR .. "soft")
+  Blend(rp.bloom, true)
+  rp.inset = Texture(root, "BACKGROUND", -1)
+  rp.inset:SetPoint("TOPLEFT", root, "TOPLEFT", 0, 0)
+  rp.inset:SetPoint("TOPRIGHT", root, "TOPRIGHT", 0, 0)
+  GradientA(rp.inset, "VERTICAL", { 0, 0, 0 }, 0, 0.65)
+  rp.frame = { Texture(root, "OVERLAY", -8), Texture(root, "OVERLAY", -8), Texture(root, "OVERLAY", -8) }
+  rp.back = CreateFrame("Frame", nil, bar)
+  rp.back:SetAllPoints(bar)
+  rp.back:SetFrameLevel(level + 1)
+  rp.clip = CreateFrame("Frame", nil, root)
+  rp.clip:SetPoint("TOPLEFT", root, "TOPLEFT", 0, 0)
+  rp.clip:SetPoint("BOTTOMLEFT", root, "BOTTOMLEFT", 0, 0)
+  rp.clip:SetPoint("RIGHT", edge, "RIGHT", 0, 0)
+  rp.clip:SetFrameLevel(level + 3)
+  if rp.clip.SetClipsChildren then
+    rp.clip:SetClipsChildren(true)
+  end
+  rp.front = CreateFrame("Frame", nil, root)
+  rp.front:SetAllPoints(root)
+  rp.front:SetFrameLevel(level + 5)
+  rp.views = { RL.NewView(rp.back), RL.NewView(rp.clip), RL.NewView(rp.front) }
+  rp.all = { rp.fill, rp.fill2, rp.shadeTop, rp.shadeBottom, rp.edgeLight, rp.bloom, rp.inset, rp.frame[1], rp.frame[2], rp.frame[3] }
+  fx.rp = rp
+  return rp
+end
+
+-- The bar in units (22 tall) from its size in px.
+local function Geometry(S, width, height, fillWidth)
+  local k = (height and height > 0 and height or UNITS) / UNITS
+  local B = S.B
+  B.x1, B.ex, B.k = (width or 0) / k, (fillWidth or 0) / k, k
+  return k
+end
+
+function CB.RealShow(fx, key, style, opts)
+  local rp = RealParts(fx)
+  fx.pat = nil
+  fx.pattern:Hide()
+  fx.vine:Hide()
+  ShowList(fx.outer, false)
+  ShowList(fx.ring, false)
+  fx.glow:Hide()
+  fx.capL:Hide()
+  fx.capR:Hide()
+  fx.fillA:Hide()
+  fx.fillB:Hide()
+  fx.vertical = false
+  fx.scale = Scale(fx)
+  fx.colors = { style.trackColor, style.glowColor, style.light }
+  if style.line then
+    fx.line:SetWidth(math.max(1, 1.5 * fx.scale))
+    fx.line:SetVertexColor(style.line[1], style.line[2], style.line[3], 1)
+    fx.line:Show()
+  else
+    fx.line:Hide()
+  end
+  rp.fill:SetTexture(RL.DIR .. "fill_" .. style.tex, "REPEAT", "CLAMP")
+  rp.fill:SetVertexColor(1, 1, 1, 1)
+  if style.tex2 then
+    rp.fill2:SetTexture(RL.DIR .. "fill_" .. style.tex2, "REPEAT", "CLAMP")
+    Blend(rp.fill2, true)
+  end
+  local tc, gc = style.trackColor, style.glowColor
+  fx.track:SetColorTexture(tc[1], tc[2], tc[3], 0.96)
+  rp.bloom:SetVertexColor(gc[1], gc[2], gc[3], 0.35)
+  GradientA(rp.edgeLight, "HORIZONTAL", gc, 0, 0.55)
+  Blend(rp.edgeLight, true)
+  for _, t in ipairs(rp.all) do
+    t:Show()
+  end
+  rp.fill2:SetShown(style.tex2 ~= nil)
+  local S = fx.real or {}
+  fx.real = S
+  S.frame = opts.frame ~= false and style.realFrame or nil
+  S.frameKey = nil
+  for _, t in ipairs(rp.frame) do
+    t:SetShown(S.frame ~= nil)
+  end
+  local look = CB.REAL[style.real] or {}
+  local particles = opts.particles ~= false
+  if S.key ~= key or S.particles ~= particles then
+    for _, view in ipairs(rp.views) do
+      RL.Clear(view)
+    end
+    S.key, S.look, S.style, S.particles = key, look, style, particles
+    S.B = { x0 = 0, x1 = 200, y0 = 0, y1 = UNITS, h = UNITS, yc = UNITS / 2, ex = 0, on = true }
+    S.sys = particles and look.sys and look.sys(S) or {}
+    S.fxl = {}
+  end
+  S.on, S.st, S.st0, S.flashAt, S.last = true, "cast", GetTime(), nil, nil
+  S.B.on = true
+  S.data = {}
+  local width = Num(fx.bar:GetWidth()) or 0
+  Geometry(S, width, Num(fx.bar:GetHeight()), 0)
+  S.inited = width > 0
+  if S.inited and particles and look.init then
+    look.init(S)
+  end
+  S.k = nil
+  Tint(fx.flash, style.light or { 1, 1, 1 }, 1)
+  fx.flash:SetAlpha(0)
+  fx.root:Show()
+  CB.Wake(fx)
+end
+
+function CB.RealHide(fx)
+  local rp, S = fx.rp, fx.real
+  if S then
+    S.on, S.key = false, nil
+  end
+  if not rp then
+    return
+  end
+  for _, t in ipairs(rp.all) do
+    t:Hide()
+  end
+  for _, view in ipairs(rp.views) do
+    RL.Clear(view)
+  end
+  fx.track:SetColorTexture(TRACK[1], TRACK[2], TRACK[3], TRACK[4])
+end
+
+local function Tex2Alpha(style, now)
+  if style.tex2Flicker then
+    return 0.25 + 0.2 * math.sin(now * 7) * math.sin(now * 3.1)
+  elseif style.tex2Pulse then
+    return 0.35 + 0.3 * (0.5 + 0.5 * math.sin(now * 2.3))
+  end
+  return style.tex2Alpha or 0.4
+end
+
+function CB.RealUpdate(fx, now, fillWidth, width)
+  local S, rp = fx.real, fx.rp
+  local style = S.style
+  local h = Num(fx.bar:GetHeight()) or UNITS
+  local k = Geometry(S, width, h, fillWidth)
+  local B = S.B
+  B.on = S.st == "cast"
+  if not S.inited and width > 0 then
+    S.inited = true
+    if S.particles and S.look.init then
+      S.look.init(S)
+    end
+  end
+  local show = fillWidth >= 1
+  RL.FillCoords(rp.fill, fillWidth, h, UNITS, now * (style.scroll or 0))
+  rp.fill:SetShown(show)
+  if style.tex2 then
+    RL.FillCoords(rp.fill2, fillWidth, h, UNITS, now * (style.scroll2 or 0) + 97)
+    rp.fill2:SetAlpha(math.max(0, Tex2Alpha(style, now)))
+    rp.fill2:SetShown(show)
+  end
+  rp.shadeTop:SetHeight(h * 0.4)
+  rp.shadeBottom:SetHeight(h * 0.55)
+  rp.shadeTop:SetShown(show)
+  rp.shadeBottom:SetShown(show)
+  rp.edgeLight:SetWidth(math.max(0.01, math.min(fillWidth, 60 * k)))
+  rp.edgeLight:SetAlpha(B.on and 1 or 0.3)
+  rp.edgeLight:SetShown(show)
+  rp.bloom:SetShown(show)
+  if S.k ~= k then
+    S.k = k
+    rp.bloom:ClearAllPoints()
+    rp.bloom:SetPoint("TOPLEFT", fx.root, "TOPLEFT", 0, 14 * k)
+    rp.bloom:SetPoint("BOTTOMRIGHT", Edge(fx), "BOTTOMRIGHT", 0, -14 * k)
+    rp.inset:SetHeight(7 * k)
+  end
+  if S.frame then
+    local key = S.frame .. ":" .. math.floor(width + 0.5) .. ":" .. math.floor(h * 10 + 0.5)
+    if S.frameKey ~= key then
+      S.frameKey = key
+      RL.PlaceFrame(rp.frame, fx.root, "frame_" .. S.frame, UNITS, width, h)
+    end
+  end
+  if not S.particles then
+    return
+  end
+  local dt = S.last and math.min(0.1, math.max(0, now - S.last)) or 0.016
+  S.last = now
+  local look = S.look
+  if look.tick then
+    look.tick(S, dt, now)
+  end
+  for _, sys in ipairs(S.sys) do
+    sys:update(dt, now)
+  end
+  local back, clip, front = rp.views[1], rp.views[2], rp.views[3]
+  for _, view in ipairs(rp.views) do
+    view.k = k
+    RL.Begin(view)
+  end
+  for _, sys in ipairs(S.sys) do
+    if sys.o.layer == "back" then
+      sys:draw(back, -4)
+    end
+  end
+  if look.fill and show then
+    look.fill(clip, S, now, dt)
+  end
+  if look.over then
+    look.over(front, S, now)
+  end
+  for _, sys in ipairs(S.sys) do
+    if sys.o.layer ~= "back" then
+      sys:draw(front, 0)
+    end
+  end
+  if look.top then
+    look.top(front, S, now)
+  end
+  RL.Effects(S.fxl, front, now, 6)
+  for _, view in ipairs(rp.views) do
+    RL.Finish(view)
+  end
 end
 
 -- Enemy casts ------------------------------------------------------------------------------------------------------
