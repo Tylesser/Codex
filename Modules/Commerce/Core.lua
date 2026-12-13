@@ -776,8 +776,10 @@ end
 -- and what filling it costs, sorted by both together): a Waylaid Crate's price plus its cheapest priced fill, a
 -- Sealed crate's price alone (already filled). Only crates with an auction price, and Waylaid Crates with a priced
 -- fill. { { itemID, name, info, favor, price, fill (CrateFillOptions entry or nil), fillCost, total, perFavor } },
--- cheapest total first, at most `max`. (Commerce Authority's twin.)
-function C.CheapestCrates(max)
+-- cheapest total first (or least per Favor first, `by` "favor"; nil = the window's choice, C.CrateSort), at most
+-- `max`. (Commerce Authority's twin.)
+function C.CheapestCrates(max, by)
+  local perFavorFirst = (by or C.CrateSort()) == "favor"
   local list = {}
   local function Add(itemID, fallback)
     local price = C.Price(itemID)
@@ -808,6 +810,9 @@ function C.CheapestCrates(max)
     Add(itemID, ("Sealed %s Crate"):format(level))
   end
   table.sort(list, function(a, b)
+    if perFavorFirst and a.perFavor ~= b.perFavor then
+      return a.perFavor < b.perFavor
+    end
     if a.total ~= b.total then
       return a.total < b.total
     end
@@ -820,6 +825,18 @@ function C.CheapestCrates(max)
     list[index] = nil
   end
   return list
+end
+
+-- How the Crates tab ranks the crates (2026-12-13, the user's request: the most Favor for the gold): "total"
+-- (cheapest to turn in first) or "favor" (least per Merchant's Favor first).
+function C.CrateSort()
+  return DB().crateSort == "favor" and "favor" or "total"
+end
+
+function C.SetCrateSort(by)
+  if C.db then
+    C.db.crateSort = by
+  end
 end
 
 -- Which ranking the window's cheapest list shows: "writ", "npc", "zone" or "crate". (Before zones it was the
@@ -911,7 +928,7 @@ function C.CheckCrateAlert()
     return {}
   end
   local found = {}
-  for _, entry in ipairs(C.CheapestCrates()) do
+  for _, entry in ipairs(C.CheapestCrates(nil, "total")) do
     if entry.total > below then
       break -- cheapest first
     end

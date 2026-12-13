@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.43.0
+
+- Commerce Authority, Crates tab: a **Cheapest / Per Favor** button sorts the crate ranking by the total cost or by what each Merchant's Favor costs, so the most Favor for your gold comes first. The Buy list takes the first crate of the order you chose.
+
 ## 1.42.0
 
 - **Cast bars** (new, off until you switch it on; Unit frames > Bars): your cast bar takes the look of what you cast. Fire, frost, arcane, shadow, holy, nature and physical spells each get their own fill, moving texture and edge (a flame, a frost shard, a star, a leaf). Your hearthstone, a mount, fishing, crafting, mining, herbs, skinning, opening a lock and bandages get a picture of the task. **Match the spell, ornate** adds a frame, end caps and particles (Inferno, Glacier, Void Maw, Radiance, Stormcaller, Magma, Tidecaller, Starfall, Felblaze, Orrery, Wildgrowth, Blossom), or pick one look for every cast. Channels show a mark per tick, casts a latency zone at the end, pushback marks the time lost, an interrupt turns the bar red with a shake, a finished cast flashes, and a craft queue counts its items ("3 / 20"). Enemy casts on nameplates, the target and focus glow gold while you can interrupt them and get grey stripes and a shield when you can't. **Show all looks** opens a window with every look casting side by side.

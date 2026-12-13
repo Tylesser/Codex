@@ -21,6 +21,7 @@ C.DEFAULTS = {
   vendorMarks = true,        -- at the Commerce Authority vendors: what you can afford
   onlyMyProfessions = false, -- the window's cheapest list: only writs your professions make
   cheapestBy = nil,          -- the window's cheapest list: "writ", "npc" or "zone" (nil: writ; C.CheapestMode)
+  crateSort = nil,           -- the Crates tab's ranking: "total" (nil) or "favor" (least per Favor; C.CrateSort)
   windowTab = nil,           -- the window's tab: "writs" (nil) or "crates" (C.SelectWindowTab)
   position = nil,            -- the window's place
   auctionDock = false,       -- the window opens by itself beside the auction house (Dock.lua; else its tab opens it)
@@ -45,7 +46,7 @@ C.DEFAULTS = {
 
 -- The standalone addon's saved data, copied once (the first time Codex's copy runs while it is around: the
 -- player forced Codex's copy). What turn-ins taught is worth keeping; positions are not.
-local IMPORT = { "writTooltips", "crateTooltips", "vendorMarks", "auctionDock", "onlyMyProfessions", "npcTier", "npcMine", "npcNotDone", "npcFolded", "cheapestBy", "windowTab", "learned", "factionIDs", "mapPins", "crateAlert", "crateAlertBelow", "crateAlertSound", "characters" }
+local IMPORT = { "writTooltips", "crateTooltips", "vendorMarks", "auctionDock", "onlyMyProfessions", "npcTier", "npcMine", "npcNotDone", "npcFolded", "cheapestBy", "crateSort", "windowTab", "learned", "factionIDs", "mapPins", "crateAlert", "crateAlertBelow", "crateAlertSound", "characters" }
 
 local function Copy(value)
   if type(value) ~= "table" then

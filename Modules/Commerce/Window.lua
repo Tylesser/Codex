@@ -32,6 +32,20 @@ local MODE_HELP = {
   npc = L["The NPCs who take writs, by what buying all their priced writs costs per 100 reputation: one shopping list, one trip."],
   zone = L["Zones, by what buying all the priced writs their NPCs take costs per 100 reputation: one shopping list, one trip around the zone."],
 }
+-- the crate ranking's order, switched by one button (C.CrateSort)
+local SORT_LABELS = { total = L["Cheapest"], favor = L["Per Favor"] }
+local SORT_HELP = {
+  total = L["Crates by what turning one in costs (the crate and its cheapest fill), cheapest first."],
+  favor = L["Crates by what each Merchant's Favor costs (the crate and its cheapest fill over the Favor it gives): the most Favor for your gold first."],
+}
+local SORT_HINT = {
+  total = L["Crate price + its cheapest fill, cheapest first"],
+  favor = L["Crate price + cheapest fill, least per Favor first"],
+}
+local SORT_HINT_SCROLL = {
+  total = L["Crate price + its cheapest fill, cheapest first (%d-%d of %d, scroll for more)"],
+  favor = L["Crate price + cheapest fill, least per Favor first (%d-%d of %d, scroll for more)"],
+}
 local crateOffset = 0 -- the crate ranking scrolls (with the mouse wheel)
 local charOffset = 0 -- so does the character list
 local window
@@ -508,12 +522,12 @@ local function BuyTooltip(self)
   GameTooltip:Show()
 end
 
--- The Crates tab's Buy list: the cheapest crate and what fills it.
+-- The Crates tab's Buy list: the ranking's first crate and what fills it.
 local function RankBuyTooltip(self)
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   GameTooltip:AddLine(L["Buy list"])
   local entry = C.CheapestCrates(1)[1]
-  GameTooltip:AddLine(L["Makes the Codex shopping list \"%s\" with the cheapest crate and what fills it. Click a crate's row for that crate."]:format(C.SHOPPING_LIST), 1, 1, 1, true)
+  GameTooltip:AddLine(L["Makes the Codex shopping list \"%s\" with the list's first crate and what fills it. Click a crate's row for that crate."]:format(C.SHOPPING_LIST), 1, 1, 1, true)
   if entry then
     GameTooltip:AddLine(L["%s: about %s for %s Favor"]:format(entry.name, C.Money(entry.total),
       C.Number(entry.favor)), 0.25, 1, 0.25)
@@ -711,12 +725,32 @@ local function Create()
   window.noFills:SetPoint("RIGHT", -PAD, 0)
   window.noFills:SetWordWrap(true)
 
-  Heading(-276, L["Cheapest Merchant's Favor"], nil, crates)
+  Heading(-276, L["Cheapest Merchant's Favor"], 94, crates) -- (room for the sort button)
+  local sort = UI.Button(crates, 86, 18, SORT_LABELS[C.CrateSort()])
+  sort:SetPoint("TOPRIGHT", -PAD, -272)
+  sort:SetScript("OnClick", function(self)
+    C.SetCrateSort(C.CrateSort() == "favor" and "total" or "favor")
+    self:SetText(SORT_LABELS[C.CrateSort()])
+    crateOffset = 0
+    C.RefreshWindow()
+    if GameTooltip.IsOwned and GameTooltip:IsOwned(self) then
+      self:GetScript("OnEnter")(self) -- the tooltip follows the new order
+    end
+  end)
+  sort:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(SORT_LABELS[C.CrateSort()])
+    GameTooltip:AddLine(SORT_HELP[C.CrateSort()], 1, 1, 1, true)
+    GameTooltip:AddLine(L["Click to switch: cheapest, per Favor."], 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+  end)
+  sort:SetScript("OnLeave", HideTooltip)
+  window.crateSort = sort
   window.rankHint = Text(crates, 10, "muted")
   window.rankHint:SetPoint("TOPLEFT", PAD + 2, -298)
   window.rankHint:SetPoint("RIGHT", -PAD - 104, 0)
   window.rankHint:SetWordWrap(false)
-  window.rankHint:SetText(L["Crate price + its cheapest fill, cheapest first"])
+  window.rankHint:SetText(SORT_HINT[C.CrateSort()])
   local rankBuy = UI.Button(crates, 96, 20, L["Buy list"])
   rankBuy:SetPoint("TOPRIGHT", -PAD, -293)
   rankBuy:SetScript("OnClick", function()
@@ -1054,10 +1088,10 @@ local function CrateRanking()
     end
   end
   window.rankEmpty:SetText(#crates > 0 and "" or C.EmptyCheapestText("crate"))
+  local sort = C.CrateSort()
   window.rankHint:SetText(#crates > RANK_ROWS
-    and L["Crate price + its cheapest fill, cheapest first (%d-%d of %d, scroll for more)"]:format(crateOffset + 1,
-      math.min(crateOffset + RANK_ROWS, #crates), #crates)
-    or L["Crate price + its cheapest fill, cheapest first"])
+    and SORT_HINT_SCROLL[sort]:format(crateOffset + 1, math.min(crateOffset + RANK_ROWS, #crates), #crates)
+    or SORT_HINT[sort])
 end
 
 -- The Characters tab: every saved character, the one you play first (saved again before it is shown).

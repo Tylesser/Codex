@@ -1036,7 +1036,8 @@ Rings page's OnHide; preview;
   `C.SelectWindowTab(key)`, saved in `windowTab`. Writs: faction, bar, writ bags, deliveries (writs only), next
   standings, cheapest reputation by writ / NPC / zone (`C.CheapestMode` maps anything else to writ). Crates:
   Favor, `C.CrateBagsText`, `window.fills` (crates to fill), `window.rankRows` (the ranking, `rankList` rows scroll
-  with the wheel; `window.rankHint` "%d-%d of %d"), `window.rankBuy`.
+  with the wheel; `window.rankHint` "%d-%d of %d"), `window.rankBuy`, `window.crateSort` (Cheapest / Per Favor, `C.CrateSort`,
+  `crateSort` in IMPORT; 2026-12-13).
 - **Read Blizzard's Forever code before naming a frame.** `forever` branch of Gethe/wow-ui-source (see the workspace
   CLAUDE.md). Guessed names failed twice in a row on the quest log's count box (real: `QuestScrollFrame.SearchBox`,
   `QuestLogCount` with `.Left/.Middle/.Right` border, `QuestLogQuestCount` text, `QuestScrollFrame.SettingsDropdown`)
