@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.45.0
+
+- Cast bars: every class cast and channel now has its look, including Forever's talents and runes (Arcane Blast, Arcane Wrath, Frostfire and Spellfrost Bolt, Mind Sear, Mind Spike, Penance, Vampiric Touch, Chaos Bolt, Incinerate, Shadowflame, Healing Rain, Nourish, Wild Growth, Revive, Slam, Sniper Shot and more). Channels like Mind Sear and Arcane Wrath show their ticks.
+
 ## 1.44.1
 
 - Commerce: on non-English clients the window, the Writ NPCs window, map pins and the "also takes" tooltip line now show the items writs ask for in your game's language (they showed the English names). The search box finds writs by either name.

@@ -330,6 +330,29 @@ CB.SPELLS = {
   -- what you are doing
   [8690] = "hearth", [556] = "hearth", [7620] = "fishing", [2366] = "herb", [2575] = "mining", [8613] = "skinning",
   [3365] = "opening", [1804] = "opening", [746] = "firstaid", [13262] = "craft",
+  -- every other cast and channel of the classes (tools/data/cast_spells.py, build 1.60.1.71346)
+  -- warrior: Slam
+  [1464] = "physical",
+  -- paladin: Divine Light, Light's Vigil
+  [458856] = "holy", [1310911] = "holy",
+  -- hunter: Dismiss Pet, Eagle Eye, Sniper Shot
+  [2641] = "physical", [6197] = "arcane", [1310687] = "physical",
+  -- rogue: Disarm Trap
+  [1842] = "physical",
+  -- priest: Confounding Flash, Mind Sear, Mind Spike, Penance, Starshards, Vampiric Touch
+  [1277455] = "holy", [413259] = "shadow", [431655] = "shadow", [402174] = "holy", [10797] = "arcane",
+  [402668] = "shadow",
+  -- shaman: Call of the Ancestors, Call of the Elements, Call of the Spirits, Healing Rain
+  [66843] = "fire", [66842] = "fire", [66844] = "fire", [415236] = "nature",
+  -- mage: Arcane Blast, Arcane Wrath, Balefire Bolt, Conjure Mana Citrine, Conjure Mana Jade, Conjure Mana Ruby, Frostfire Bolt, Mass Regeneration, Polymorph: Cow, Regeneration, Spellfrost Bolt, Teleport: Dalaran
+  [400574] = "arcane", [1326079] = "arcane", [428878] = "fire", [10053] = "arcane", [3552] = "arcane",
+  [10054] = "arcane", [401502] = "fire", [412510] = "arcane", [28270] = "arcane", [401417] = "arcane",
+  [412532] = "frost", [1297659] = "arcane//homecoming",
+  -- warlock: Chaos Bolt, Corruption, Incinerate, Portal of Summoning, Ritual of Doom Effect, Shadowflame, Summon Incubus, Wrack
+  [403629] = "fire/fel", [172] = "shadow", [412758] = "fire/fel", [437169] = "shadow", [18541] = "physical",
+  [426320] = "fire/fel", [713] = "shadow//sands", [1316697] = "shadow",
+  -- druid: Nourish, Revive, Wild Growth
+  [408247] = "nature", [437138] = "nature//wisps", [408120] = "nature",
 }
 -- Spells that open the class mounts (Summon Warhorse and friends; other mounts come from C_MountJournal).
 CB.MOUNTS = { [13819] = true, [23214] = true, [5784] = true, [23161] = true }
@@ -338,6 +361,8 @@ CB.MOUNTS = { [13819] = true, [23214] = true, [5784] = true, [23161] = true }
 CB.TICKS = {
   [689] = 1, [1120] = 3, [5138] = 1, [755] = 1, [5740] = 2, [1949] = 1, [15407] = 1, [5143] = 1, [10] = 1,
   [12051] = 2, [740] = 2, [16914] = 1, [1510] = 1, [136] = 1, [746] = 1,
+  -- generated with the block above
+  [10797] = 1, [401417] = 1, [412510] = 1, [413259] = 1, [1316697] = 1,
 }
 
 local function Readable(value)
