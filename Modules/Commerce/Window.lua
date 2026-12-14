@@ -189,7 +189,7 @@ local function CustomerTooltip(row)
   for _, entry in ipairs(group.writs) do
     local writ = C.WRITS[entry.writID]
     local tier = C.WritTier(entry.writID)
-    GameTooltip:AddDoubleLine(("%s |cff999999(%s, %d)|r"):format(writ[3], C.TierName(tier.name), entry.rep),
+    GameTooltip:AddDoubleLine(("%s |cff999999(%s, %d)|r"):format(C.WritItemName(entry.writID, writ), C.TierName(tier.name), entry.rep),
       C.Money(entry.total), 1, 1, 1, 1, 1, 1)
   end
   GameTooltip:AddLine(L["All %d: %s for %s reputation, %s per 100"]:format(#group.writs, C.Money(group.total),
@@ -219,7 +219,7 @@ local function ZoneTooltip(row)
     for _, entry in ipairs(group.writs) do
       local writ = C.WRITS[entry.writID]
       local tier = C.WritTier(entry.writID)
-      GameTooltip:AddDoubleLine(("  %s |cff999999(%s, %d)|r"):format(writ[3], C.TierName(tier.name), entry.rep),
+      GameTooltip:AddDoubleLine(("  %s |cff999999(%s, %d)|r"):format(C.WritItemName(entry.writID, writ), C.TierName(tier.name), entry.rep),
         C.Money(entry.total), 1, 1, 1, 1, 1, 1)
     end
   end
@@ -338,8 +338,7 @@ end
 -- Delivery rows: one per customer, with the writs you hold for them ------------------------------------
 
 local function WritName(writID)
-  local writ = C.Writ(writID)
-  return writ and writ[3] or L["item %d"]:format(writID)
+  return C.WritItemName(writID)
 end
 C.WritName = WritName
 
@@ -1152,7 +1151,7 @@ local function Cheapest(counts)
       CheapLayout(row, false)
       row.group, row.zone = nil, nil
       row.writID = entry.writID
-      SetText(row.name, ("%s |cff999999(%s, %d)|r"):format(writ[3], C.TierName(tier.name), entry.rep))
+      SetText(row.name, ("%s |cff999999(%s, %d)|r"):format(C.WritItemName(entry.writID, writ), C.TierName(tier.name), entry.rep))
       SetText(row.cost, ("%s |cff999999/ 100|r"):format(C.Money(entry.per100)))
       row:Show()
     else

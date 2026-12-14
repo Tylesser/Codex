@@ -203,7 +203,7 @@ function C.MapPinLines(group)
     { ("%s %.1f, %.1f"):format(C.MapName(customer.mapID), customer.x, customer.y), 0.6, 0.6, 0.6 } }
   for _, entry in ipairs(group.writs) do
     local writ = C.WRITS[entry.writID]
-    local name = writ and writ[3] or L["item %d"]:format(entry.writID)
+    local name = C.WritItemName(entry.writID, writ)
     local state
     if entry.ready then
       state = "|cff40ff40" .. L["ready"] .. "|r"

@@ -297,6 +297,46 @@ function C.Writ(writID)
   return C.WRITS[writID] or WritByName(writID)
 end
 
+-- The name of the item a writ asks for, in the client's language (2026-12-14, CommerceAuthority issue #2: lists
+-- showed Data.lua's English name on a French client). Until the client has the item it gives the English name,
+-- asks the game for the item and redraws the windows when it arrives; only items asked for here are watched (an AH
+-- scan loads thousands).
+local namePending, nameFrame = {}, nil
+local function NameArrived(_, _, itemID)
+  if not (itemID and namePending[itemID]) then
+    return
+  end
+  namePending[itemID] = nil
+  if next(namePending) == nil then
+    nameFrame:UnregisterEvent("GET_ITEM_INFO_RECEIVED")
+  end
+  if C.RequestRefresh then
+    C.RequestRefresh()
+  end
+end
+
+function C.WritItemName(writID, writ)
+  writ = writ or C.Writ(writID)
+  if not writ then
+    return L["item %d"]:format(writID or 0)
+  end
+  local itemID = writ[1]
+  local name = itemID and C.ItemName(itemID)
+  if name then
+    return name
+  end
+  if itemID and not namePending[itemID] and C_Item and C_Item.RequestLoadItemDataByID and CreateFrame then
+    namePending[itemID] = true
+    if not nameFrame then
+      nameFrame = CreateFrame("Frame")
+      nameFrame:SetScript("OnEvent", NameArrived)
+    end
+    nameFrame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+    pcall(C_Item.RequestLoadItemDataByID, itemID)
+  end
+  return writ[3] or L["item %d"]:format(writID or 0)
+end
+
 -- The item a writ asks for: its ID, else (until the client knows it) found by name.
 function C.WantedItem(writ)
   if writ[1] then

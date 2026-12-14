@@ -55,7 +55,7 @@ local function WritLabel(writID)
   local writ = C.WRITS[writID]
   local tier = C.WritTier(writID)
   local rep = C.WritReputation(writID)
-  return ("%s |cff999999(%s, %s)|r"):format(writ and writ[3] or L["item %d"]:format(writID), C.TierName(tier and tier.name),
+  return ("%s |cff999999(%s, %s)|r"):format(C.WritItemName(writID, writ), C.TierName(tier and tier.name),
     rep and C.Number(rep) or "?")
 end
 

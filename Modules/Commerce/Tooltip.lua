@@ -132,7 +132,7 @@ function C.CustomerTooltipLines(writID, Add)
   for _, otherID in ipairs(C.CustomerWrits(customer)) do
     if otherID ~= writID then
       counts = counts or C.BagCounts()
-      local name = C.Writ(otherID)[3]
+      local name = C.WritItemName(otherID)
       others[#others + 1] = (counts[otherID] or 0) > 0 and (name .. " |cff40ff40" .. L["(you have it)"] .. "|r") or name
     end
   end
