@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.45.1
+
+- Raids: the "tuned" mark on your numbers per boss now knows Blizzard's later raid changes too: Hyjal Summit on 2026-12-11, Barrow Deeps and Hyjal Summit on 2026-12-15.
+
 ## 1.45.0
 
 - Cast bars: every class cast and channel now has its look, including Forever's talents and runes (Arcane Blast, Arcane Wrath, Frostfire and Spellfrost Bolt, Mind Sear, Mind Spike, Penance, Vampiric Touch, Chaos Bolt, Incinerate, Shadowflame, Healing Rain, Nourish, Wild Growth, Revive, Slam, Sniper Shot and more). Channels like Mind Sear and Arcane Wrath show their ticks.

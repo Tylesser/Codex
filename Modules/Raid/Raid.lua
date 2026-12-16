@@ -64,11 +64,14 @@ C.WEEKS_KEPT = 6
 -- (news.blizzard.com article 24315281). Numbers from before and after such a day don't compare, so the results
 -- mark them. at = Unix time (the day's US morning), day / month / year for the game's own date text.
 C.TUNING = {
-  [3052] = { -- Barrow Deeps: enemy melee 25% less, bosses 10-20% less health and damage
-    { at = 1796914800, day = 10, month = 12, year = 2026 },
+  [3052] = { -- Barrow Deeps
+    { at = 1796914800, day = 10, month = 12, year = 2026 }, -- enemy melee 25% less, bosses 10-20% less health and damage
+    { at = 1797346800, day = 15, month = 12, year = 2026 }, -- other enemies 15% less health, bosses 9-15% less damage
   },
-  [2981] = { -- Hyjal Summit: the same
-    { at = 1796914800, day = 10, month = 12, year = 2026 },
+  [2981] = { -- Hyjal Summit
+    { at = 1796914800, day = 10, month = 12, year = 2026 }, -- the same as Barrow Deeps
+    { at = 1797001200, day = 11, month = 12, year = 2026 }, -- Anara Chillwind: 35% less damage from most spells
+    { at = 1797346800, day = 15, month = 12, year = 2026 }, -- other enemies 15% less health, bosses 10-33% less damage
   },
 }
 
