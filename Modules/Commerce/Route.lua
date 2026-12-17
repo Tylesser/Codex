@@ -15,6 +15,8 @@ local L = ns.L
 -- click for a waypoint. Our own data provider on WorldMapFrame (MapCanvas AddDataProvider), frames of ours on
 -- the map canvas: a holder at the spot and the pin on it, scaled against the canvas zoom so it keeps its size.
 -- Option mapPins (on by default).
+-- On OpenMap's map (every zone on one map; its public API is the global OpenMapAPI) the spots come from OpenMap's
+-- geometry, also those on the zones round the one underneath, and the pins sit above its art (2026-12-17).
 
 local PIN_SIZE = 18
 
@@ -168,19 +170,50 @@ end
 local pins = { list = {}, used = 0, points = {} }
 C.mapPins = pins
 
--- The pins for a map: { { group, u, v (0-1 on that map) }, ... }.
+-- OpenMap's API while the world map shows its map, else nil.
+local function Stitched()
+  local api = _G.OpenMapAPI
+  if type(api) ~= "table" or type(api.IsStitched) ~= "function" or type(api.WorldFromMap) ~= "function"
+    or type(api.MapFromWorld) ~= "function" then
+    return nil
+  end
+  local ok, on = pcall(api.IsStitched)
+  return ok and on == true and api or nil
+end
+
+-- A spot (0-1) of a map on the map underneath OpenMap's (0-1 on it, past that beyond its edge), or nil.
+local function Project(api, fromMap, x, y, mapID)
+  local ok, u, v = pcall(api.WorldFromMap, fromMap, x, y)
+  if not (ok and Num(u) and Num(v)) then
+    return nil
+  end
+  ok, u, v = pcall(api.MapFromWorld, mapID, u, v)
+  if not (ok and Num(u) and Num(v)) then
+    return nil
+  end
+  return u, v
+end
+
+local NEAR = 0.85 -- how far past the map underneath OpenMap's view can reach (in its widths and heights)
+
+-- The pins for a map: { { group, u, v (0-1 on that map, on OpenMap's also a little past it) }, ... }.
 function C.MapPinPoints(mapID)
   local points = {}
   if not mapID then
     return points
   end
+  local api = Stitched()
+  local edge = api and NEAR or 0
   for _, group in ipairs(C.Deliveries()) do
     local customer = group.customer
     if customer then
       local u, v
-      if customer.mapID == mapID then
+      if api then
+        u, v = Project(api, customer.mapID, customer.x / 100, customer.y / 100, mapID)
+      end
+      if not u and customer.mapID == mapID then
         u, v = customer.x / 100, customer.y / 100
-      elseif C_Map and C_Map.GetMapRectOnMap then
+      elseif not u and C_Map and C_Map.GetMapRectOnMap then
         local ok, minX, maxX, minY, maxY = pcall(C_Map.GetMapRectOnMap, customer.mapID, mapID)
         minX, maxX, minY, maxY = Num(minX), Num(maxX), Num(minY), Num(maxY)
         if ok and minX and maxX and minY and maxY and maxX > minX and maxY > minY then
@@ -188,7 +221,7 @@ function C.MapPinPoints(mapID)
           v = minY + customer.y / 100 * (maxY - minY)
         end
       end
-      if u and v and u >= 0 and u <= 1 and v >= 0 and v <= 1 then
+      if u and v and u >= -edge and u <= 1 + edge and v >= -edge and v <= 1 + edge then
         points[#points + 1] = { group = group, u = u, v = v }
       end
     end
@@ -354,8 +387,22 @@ local function PinLevel(map, canvas)
   return (Num(canvas:GetFrameLevel()) or 0) + 2100
 end
 
+-- OpenMap's map came or went with the window open: placed again, once the game's own map change is through. Asked for at
+-- the first drawing, not when the provider is added: OpenMap may load after this addon.
+local function WatchOpenMap()
+  local api = _G.OpenMapAPI
+  if pins.watching or type(api) ~= "table" or type(api.RegisterCallback) ~= "function" then
+    return
+  end
+  pins.watching = true
+  pcall(api.RegisterCallback, pins, "OpenMap_StitchedChanged", function()
+    C_Timer.After(0, C.RefreshMapPins)
+  end)
+end
+
 -- Draws the pins for the map shown (none while the option is off or the map is hidden).
 function C.DrawMapPins()
+  WatchOpenMap()
   C.HideMapPins()
   local map = Map()
   if not (map and pins.provider and DB().mapPins and map:IsShown()) then

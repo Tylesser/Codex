@@ -135,7 +135,8 @@ Home shows a card for each feature with what it is doing right now; click a card
   weapon masters, riding trainers, barbers) can be switched on. A small funnel button at the top of the world map
   picks what shows. The icons never take a click, so quest pins and the map work as before. If OpenMap or Leatrix
   Maps already shows a group (dungeons, flight masters, spirit healers, OpenMap's townsfolk), Codex leaves that
-  group to it. Glow on proc abilities: action buttons glow
+  group to it. On OpenMap's map of the whole world the icons, your quests and Commerce's writ NPCs show as well, also
+  in the zones around the one you are looking at (in a fight OpenMap shows only its own icons). Glow on proc abilities: action buttons glow
   while Overpower, Revenge, Execute, Riposte, Counterattack, Mongoose Bite or Hammer of Wrath can be used, and
   Shadow Bolt with Shadow Trance, Arcane Missiles with Missile Barrage, Pyroblast at 3 stacks of Heating Up;
   Clearcasting shows only its art. What the game already lights keeps its own glow. Pick the glow's style (the game's spell alert, pulsing border, marching sparkles, soft glow, flash or

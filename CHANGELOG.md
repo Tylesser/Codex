@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.46.0
+
+- Codex now works with **OpenMap** (the addon that draws every zone as one map you zoom and drag). Your quests and the dungeon entrances on its zoomed-out map were hidden under its art: they show again. Zoomed in on a zone, the innkeepers, flight masters, mailboxes, dungeons and Commerce's writ NPCs of the zones around it have their icons too.
+- The zone levels line on OpenMap's map names the zone under your cursor (it could show the zone next to it) and no longer repeats the levels and fishing skill OpenMap writes itself; the Mining and Herbalism ranges are added below.
+- Town services on the map: with OpenMap's own town icons switched on but no Questie data for them, the map showed neither. Codex shows its own then, and leaves out only the professions' trainers OpenMap shows.
+
 ## 1.45.1
 
 - Raids: the "tuned" mark on your numbers per boss now knows Blizzard's later raid changes too: Hyjal Summit on 2026-12-11, Barrow Deeps and Hyjal Summit on 2026-12-15.

@@ -35,6 +35,9 @@ local S = ns.S
 -- failed"): Blizzard's quest pins made while addon code drove the map stay tainted for the session, and the game
 -- then blocks their SetPassThroughButtons each time the map opens in combat.
 --
+-- On OpenMap's map (Codex's OpenMap.lua) the pins are placed by OpenMap's geometry and sit above its art: 60 levels
+-- over the canvas is under it (2026-12-17, a player's request).
+--
 -- On the flight map the pins must never get in the way of choosing a flight: they sit just above the canvas
 -- (below the flight-point pins), take no clicks (SetMouseClickEnabled(false): hover only, for the tooltip,
 -- with a hit rect inset), and are a little smaller (FLIGHT_PIN).
@@ -140,8 +143,11 @@ local function ZoneAt(mapID, u, v)
 end
 S.QuestZoneAt = ZoneAt
 
+-- OpenMap's side of things (nil in a Codex without it).
+local O = TylesserCodex.openMap
+
 -- Every quest of the log on the zones of `mapID`: { questID, u, v, complete } in the shown map's coords.
-local function Quests(mapID)
+local function Quests(mapID, stitched)
   local list, seen = {}, {}
   local zone = Enum and Enum.UIMapType and Enum.UIMapType.Zone or 3
   if not (C_Map.GetMapChildrenInfo and C_Map.GetMapRectOnMap and C_QuestLog and C_QuestLog.GetQuestsOnMap) then
@@ -169,7 +175,13 @@ local function Quests(mapID)
             complete = false
           end
           local u, v = left + x * (right - left), top + y * (bottom - top)
-          local atZone, atName = ZoneAt(mapID, u, v)
+          local atZone, atName = ZoneAt(mapID, u, v) -- (the game's own coords)
+          if stitched then
+            local su, sv = O.Project(childID, x, y, mapID)
+            if su then
+              u, v = su, sv
+            end
+          end
           list[#list + 1] = { questID = questID, u = u, v = v, complete = complete and true or false,
             zone = atZone or childID, zoneName = atZone and (atName or zoneName) or zoneName }
         end
@@ -289,6 +301,21 @@ local function Overlay(host)
   overlay:EnableMouse(false)
   host.overlay = overlay
   return overlay
+end
+
+-- The overlay above OpenMap's art while its map shows, else where it always was (a plain frame of ours: in a fight too).
+local function SetLevel(host, overlay)
+  if host.flight then
+    return
+  end
+  local level = O and O.FrameLevel(Map(host), "PIN_FRAME_LEVEL_FLIGHT_POINT")
+  if not level then
+    local ok, base = pcall(Canvas(host).GetFrameLevel, Canvas(host))
+    level = (ok and Num(base) or 0) + LEVELS
+  end
+  if overlay:GetFrameLevel() ~= level then
+    overlay:SetFrameLevel(level)
+  end
 end
 
 -- The art for a kind: { atlas = name } or { texture = path }, looked up once.
@@ -513,7 +540,8 @@ local function Refresh(host)
   if not overlay then
     return -- in combat before the overlay exists: nothing yet
   end
-  local quests = Quests(mapID)
+  SetLevel(host, overlay)
+  local quests = Quests(mapID, O and not host.flight and O.On() or false)
   local focus = Focused()
   for _, quest in ipairs(quests) do
     quest.focus = quest.questID == focus
@@ -545,6 +573,7 @@ local function Refresh(host)
     SetArt(entry, quest.complete and "turnin" or "progress")
     entry.ring:SetShown(quest.tracked)
     entry.glow:SetShown(quest.focus)
+    entry.holder:SetFrameLevel(overlay:GetFrameLevel() + 1)
     entry.pin:SetFrameLevel(entry.holder:GetFrameLevel() + 1 + index)
     entry.holder:Show()
     shown[index] = quest
@@ -603,6 +632,11 @@ local function Setup(host)
     end)
     S.HookScript(map, "OnShow", provider.OnShow)
     S.HookScript(map, "OnHide", provider.OnHide)
+  end
+  if O and not host.flight then
+    O.OnChange(host, function()
+      S.Run(part, Refresh, host)
+    end)
   end
   local overlay = Overlay(host)
   if overlay then

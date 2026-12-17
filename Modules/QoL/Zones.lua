@@ -161,12 +161,13 @@ function Z.LevelText(zone)
   return Paint(Range(zone.min, zone.max), Z.LevelColor(level, zone.min, zone.max))
 end
 
--- "Fishing 330 · Mining 155-275 · Herbalism 230-300": only the professions you have; nil when none applies.
-function Z.ProfessionText(zone, mapID)
+-- "Fishing 330 · Mining 155-275 · Herbalism 230-300": only the professions you have; nil when none applies. `said`:
+-- what the label says under the name already (OpenMap writes a zone's fishing there).
+function Z.ProfessionText(zone, mapID, said)
   local G = Q.gather
   local parts = {}
   local fishing = G.Rank("fishing")
-  if fishing and zone.fish then
+  if fishing and zone.fish and not (said and said:find(G.SkillName("fishing"), 1, true)) then
     parts[#parts + 1] = Paint(G.SkillName("fishing") .. " " .. zone.fish, fishing < zone.fish and RED or NORMAL)
   end
   for _, skill in ipairs({ "mining", "herbalism" }) do
@@ -215,7 +216,14 @@ function Z.Target(map, label)
   if not mapID then
     return nil
   end
-  if Ask(map.IsCanvasMouseFocus, map) and LabelState(label) == "area" then
+  if ns.openMap.On() and LabelState(label) == "area" then
+    -- OpenMap's map: the map underneath ends at its own edge, the zone under the cursor is OpenMap's to tell
+    local hovered = ns.openMap.CursorMap()
+    if hovered and hovered ~= mapID then
+      local _, id = Z.Zone(hovered)
+      return id, id and "hover" or nil
+    end
+  elseif Ask(map.IsCanvasMouseFocus, map) and LabelState(label) == "area" then
     local x, y = Ask(map.GetNormalizedCursorPosition, map)
     local info = C_Map and Num(x) and Num(y) and Ask(C_Map.GetMapInfoAtPosition, mapID, x, y)
     local hovered = type(info) == "table" and Num(info.mapID)
@@ -295,10 +303,12 @@ function Z.Update(view)
     local info = C_Map and Ask(C_Map.GetMapInfo, mapID)
     local name = type(info) == "table" and Str(info.name) or zone.name
     level = level and (name .. "  " .. level) or name
+  elseif level and (Text(label.Name) or ""):find("%(%d+[%d%-]*%)") then
+    level = nil -- the label's name has its levels already: OpenMap writes "Elwynn Forest (1-10)"
   end
   Place(view, label, onTop and "top" or nil)
   view.level:SetText(level or "")
-  view.prof:SetText(Z.ProfessionText(zone, mapID) or "")
+  view.prof:SetText(Z.ProfessionText(zone, mapID, not onTop and Text(label.Description) or nil) or "")
   view.shown = mapID
 end
 

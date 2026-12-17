@@ -22,7 +22,11 @@ local L = ns.L
 -- encounter journal data for Classic instances today, so it returns none), flight masters where the game draws its
 -- flight points on that map (C_TaxiMap.ShouldMapShowTaxiNodes with nodes), and every group another map addon shows:
 -- Leatrix Maps (its "Show points of interest" with dungeons / flight points / spirit healers) and OpenMap (its world
--- map's dungeons, flight masters and townsfolk kinds). Only their saved-variable flags are read.
+-- map's dungeons, flight masters and townsfolk kinds; the townsfolk only with Questie's data loaded, OpenMap has none
+-- of its own). Only their saved-variable flags are read.
+--
+-- On OpenMap's map (../../OpenMap.lua) the zones round the one underneath are in view too: their dungeons and services
+-- get pins as well, placed by OpenMap's API, and every pin sits above its art (2026-12-17).
 
 local Q = ns.qol
 local M = {}
@@ -206,8 +210,25 @@ end
 -- Who else shows a group ---------------------------------------------------------------------------------------------
 
 local OPENMAP_TOWNSFOLK = { inns = "innkeeper", banks = "banker", auction = "auctioneer", mail = "mailbox",
-  stable = "stable", classTrainers = "classTrainer", profTrainers = "profTrainer", repair = "repair",
-  vendors = "vendor", spirit = "spirit" }
+  stable = "stable", classTrainers = "classTrainer", repair = "repair", vendors = "vendor", spirit = "spirit" }
+
+-- OpenMap's townsfolk switches, or nil when it can't draw any: they come from Questie's database (Questie, or
+-- QuestieDB on its own); without it a switch that is on shows nothing.
+local function OpenMapTownsfolk()
+  if not ns.IsAddOnLoaded("OpenMap") or not (_G.QuestieLoader or _G.LibQuestieDB) then
+    return nil
+  end
+  local db = Field(_G.OpenMapDB, "worldmap")
+  if type(db) ~= "table" or db.enabled == false then
+    return nil
+  end
+  return type(db.townsfolk) == "table" and db.townsfolk or nil
+end
+
+-- Whether OpenMap shows this profession's trainers (a switch per profession, "prof_alchemy" ...).
+local function OpenMapTrains(profession)
+  return Field(OpenMapTownsfolk(), "prof_" .. tostring(profession)) == true
+end
 
 -- The map addon showing a group (or the kind "spirit") everywhere, or nil.
 function M.Addon(group)
@@ -230,7 +251,16 @@ function M.Addon(group)
         return "OpenMap"
       end
       local kind = OPENMAP_TOWNSFOLK[group]
-      if kind and Field(db.townsfolk, kind) == true then
+      if kind and Field(OpenMapTownsfolk(), kind) == true then
+        return "OpenMap"
+      end
+      if group == "profTrainers" then
+        -- only when it shows every profession's; the ones it shows are left out one by one in ServicePoints
+        for profession in pairs(M.PROFESSIONS) do
+          if not OpenMapTrains(profession) then
+            return nil
+          end
+        end
         return "OpenMap"
       end
     end
@@ -386,12 +416,34 @@ function M.InstancePoints(mapID)
         end
       end
     end
+    if ns.openMap.On() then
+      -- the zones round it, in view on OpenMap's map. An instance listed on several maps (Blackrock Mountain's, on both
+      -- its zones) shows from one: this map, else the first in reach
+      for _, inst in ipairs(ns.MAP_INSTANCES or {}) do
+        local from
+        for _, at in ipairs(inst.at) do
+          from = from or at[1] == mapID and mapID or nil
+        end
+        for _, at in ipairs(inst.at) do
+          if from ~= mapID and (not from or from == at[1]) then
+            local u, v = ns.openMap.Project(at[1], at[2] / 100, at[3] / 100, mapID)
+            if u and ns.openMap.Near(u, v) then
+              from = at[1]
+              Add(inst, inst.home or at[1], u, v)
+            end
+          end
+        end
+      end
+    end
   elseif kind == ContinentType() and C_Map and C_Map.GetMapChildrenInfo and C_Map.GetMapRectOnMap then
     local rects = {}
     for _, child in ipairs(Ask(C_Map.GetMapChildrenInfo, mapID, ZoneType(), true) or {}) do
       local childID = Num(Field(child, "mapID"))
       if childID then
-        local left, right, top, bottom = Ask(C_Map.GetMapRectOnMap, childID, mapID)
+        local left, right, top, bottom = ns.openMap.Rect(childID, mapID)
+        if not left then
+          left, right, top, bottom = Ask(C_Map.GetMapRectOnMap, childID, mapID)
+        end
         left, right, top, bottom = Num(left), Num(right), Num(top), Num(bottom)
         if left and right and top and bottom then
           rects[childID] = { left, right, top, bottom }
@@ -410,7 +462,42 @@ function M.InstancePoints(mapID)
   return points
 end
 
--- The service pins for a zone map (only the player's faction and the groups wanted there).
+-- The zones drawn round `mapID` on OpenMap's map, with their rectangles on it ({ id, left, right, top, bottom }).
+-- Cities are left out: from their zone their dozens of pins would be one heap; they come when the view is on them, as on
+-- the game's map.
+local function Neighbours(mapID)
+  local O = ns.openMap
+  local list = {}
+  if not O.On() then
+    return list
+  end
+  for id in pairs(ns.MAP_SERVICES or {}) do
+    local zone = ns.ZONE_LEVELS and ns.ZONE_LEVELS[id]
+    if id ~= mapID and not (zone and zone.city) then
+      local left, right, top, bottom = O.Rect(id, mapID)
+      if left and right >= -O.NEAR and left <= 1 + O.NEAR and bottom >= -O.NEAR and top <= 1 + O.NEAR then
+        list[#list + 1] = { id = id, left = left, right = right, top = top, bottom = bottom }
+      end
+    end
+  end
+  table.sort(list, function(a, b) return a.id < b.id end)
+  return list
+end
+
+-- An NPC standing on two maps' lists (near their border) gets one pin: the one already there.
+local SAME_SPOT = 0.02
+local function AlreadyThere(points, spot, u, v)
+  for _, point in ipairs(points) do
+    if point.spot.kind == spot.kind and point.spot.detail == spot.detail and math.abs(point.u - u) < SAME_SPOT
+      and math.abs(point.v - v) < SAME_SPOT and (point.spot.ids[1] == spot.ids[1]) then
+      return true
+    end
+  end
+  return false
+end
+
+-- The service pins for a zone map (only the player's faction and the groups wanted there), on OpenMap's map those of
+-- the zones round it too.
 function M.ServicePoints(mapID)
   if MapType(mapID) ~= ZoneType() then
     return {}
@@ -420,13 +507,13 @@ function M.ServicePoints(mapID)
   local allClasses = Q.DB()[CLASS_KEY] == "all"
   local allProfs = Q.DB()[PROF_KEY] ~= "mine"
   local mine = not allProfs and M.PlayerProfessions() or nil
-  local wanted = {}
-  local points = {}
-  for _, spot in ipairs(M.Spots(mapID)) do
+  local wanted
+  local function Wants(spot, beside)
     local group = GROUP_OF[spot.kind]
     if group and (spot.faction == "B" or spot.faction == faction) then
       if wanted[group] == nil then
-        wanted[group] = M.Wanted(group, mapID)
+        -- (the game draws its own pins only on the map underneath, not on the zones beside it)
+        wanted[group] = beside and M.Shown(group) and not M.Addon(group) or not beside and M.Wanted(group, mapID)
       end
       local ok = wanted[group]
       if ok and spot.kind == "spirit" and M.Addon("spirit") then
@@ -435,11 +522,27 @@ function M.ServicePoints(mapID)
       if ok and spot.kind == "ct" and not allClasses then
         ok = spot.detail == class
       end
-      if ok and spot.kind == "pt" and mine then
-        ok = mine[spot.detail] or false
+      if ok and spot.kind == "pt" then
+        ok = (not mine or mine[spot.detail] or false) and not OpenMapTrains(spot.detail)
       end
-      if ok then
-        points[#points + 1] = { u = spot.x, v = spot.y, spot = spot }
+      return ok
+    end
+    return false
+  end
+  local points = {}
+  wanted = {}
+  for _, spot in ipairs(M.Spots(mapID)) do
+    if Wants(spot) then
+      points[#points + 1] = { u = spot.x, v = spot.y, spot = spot }
+    end
+  end
+  for _, zone in ipairs(Neighbours(mapID)) do
+    wanted = {}
+    for _, spot in ipairs(M.Spots(zone.id)) do
+      local u = zone.left + spot.x * (zone.right - zone.left)
+      local v = zone.top + spot.y * (zone.bottom - zone.top)
+      if ns.openMap.Near(u, v) and Wants(spot, true) and not AlreadyThere(points, spot, u, v) then
+        points[#points + 1] = { u = u, v = v, spot = spot }
       end
     end
   end
@@ -680,8 +783,12 @@ local function Overlay(map)
 end
 
 -- Our frame's level for the map shown: zone maps at the game's dungeon entrance level, continents under Codex's
--- quest pins.
+-- quest pins. On OpenMap's map always the dungeon entrance level: 58 above the canvas is under its art.
 function M.FrameLevel(map, continent)
+  local above = ns.openMap.FrameLevel(map, "PIN_FRAME_LEVEL_DUNGEON_ENTRANCE")
+  if above then
+    return above
+  end
   local canvas = Canvas(map)
   local base = canvas and Num(Ask(canvas.GetFrameLevel, canvas)) or 0
   if continent then
@@ -1100,6 +1207,7 @@ function M.Attach()
     return false
   end
   host.provider = provider
+  ns.openMap.OnChange(M, M.Refresh)
   M.MakeButton(map)
   M.UpdateButton()
   if map:IsShown() then

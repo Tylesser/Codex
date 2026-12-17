@@ -31,6 +31,7 @@ Locales\XPLocales.lua
 Locales\Bars.lua
 Locales\Core.lua
 Core.lua
+OpenMap.lua
 Gathering.lua
 QuestOrder.lua
 Theme.lua
