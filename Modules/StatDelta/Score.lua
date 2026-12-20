@@ -165,6 +165,34 @@ function S.ActiveWeights()
   return nil
 end
 
+-- A second score the auction house's upgrades follow too (a preset of your class, e.g. your other role; per
+-- character, CodexCharDB.statdelta.secondPreset): its id, label and weights, or nil when off or the same preset
+-- as the score in use.
+function S.SecondPreset()
+  local char = S.char
+  local id = char and char.secondPreset
+  if not id or id == char.preset then
+    return nil
+  end
+  for _, preset in ipairs(S.GetPresets()) do
+    if preset.id == id then
+      return preset
+    end
+  end
+  return nil
+end
+
+-- id: a preset of this class, or nil for off.
+function S.SetSecondPreset(id)
+  local char = S.char
+  if not char then
+    return false
+  end
+  char.secondPreset = id
+  S.ScoreChanged() -- (defined below)
+  return true
+end
+
 function S.ScoreShown()
   return S.db and S.db.showScore and S.ActiveWeights() ~= nil
 end

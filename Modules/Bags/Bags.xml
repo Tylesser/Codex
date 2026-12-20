@@ -2,6 +2,9 @@
   <Script file="Data.lua"/>
   <Script file="Tooltip.lua"/>
   <Script file="Window.lua"/>
+  <Script file="FullBags.lua"/>
+  <Script file="Ammo.lua"/>
+  <Script file="Alts.lua"/>
   <Script file="Categories.lua"/>
   <Script file="Blizzard.lua"/>
   <Script file="Bank.lua"/>

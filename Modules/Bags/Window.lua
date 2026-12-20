@@ -323,6 +323,11 @@ local function LiveButton(set, bagID, slot)
   button.codexFreeLabel:Hide()
   button:HookScript("OnEnter", B.AddStacksLine)
   button:HookScript("OnEnter", B.FreeTooltip)
+  button:HookScript("OnEnter", function(self)
+    if B.full then
+      B.full.Tooltip(self) -- the full bags helper's line (FullBags.lua)
+    end
+  end)
   button:Hide()
   list[slot] = button
   return button
@@ -389,6 +394,10 @@ local function FillLive(button, bagID, slot)
     button.codexFreeLabel:SetText(button.codexFreeKind == "reagent" and "reagent" or "bags")
   end
   button.codexEntry = info and { link = info.hyperlink } or nil
+  -- the full bags helper's mark on the least valuable item (FullBags.lua)
+  if B.full then
+    B.full.MarkButton(button, bagID, slot, info)
+  end
   -- Stat Delta's upgrade arrow, when that module runs
   local statdelta = ns.statdelta
   if statdelta and statdelta.running and statdelta.SetArrow then
@@ -734,6 +743,9 @@ function B.PlaceLive(set, packed, pool, content)
         button.codexFreeCount, button.codexTotal, button.codexStacks, button.codexCombineKey = nil, nil, nil, nil
         button.codexReagentTotal = nil
         SetReagent(button, 0)
+        if B.full then
+          B.full.MarkButton(button, nil)
+        end
         button:Hide()
       end
     end
@@ -905,6 +917,9 @@ function B.Refresh()
   end
   B.refreshQueued = false
   UpdateHeader()
+  if B.full then
+    B.full.UpdateStrips() -- the full bags strip shows under your own bags only
+  end
   local isLive = not view.key and not view.bank
   if isLive then
     local free, size
@@ -1007,6 +1022,10 @@ function B.ShowCharacterMenu(anchor)
       B.View(key, false)
     end }
   end
+  -- every character side by side (Alts.lua)
+  items[#items + 1] = { text = L["All characters..."], func = function()
+    B.alts.Toggle()
+  end }
   UI.ShowMenu(anchor, items)
 end
 

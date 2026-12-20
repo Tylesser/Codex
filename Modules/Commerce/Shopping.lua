@@ -300,6 +300,375 @@ function C.CreateRankedCrateBuyList(entry)
   return true
 end
 
+-- The goals' buy lists in the Codex shopping list (replaced): writs (cheapest-list entries) with the items they ask
+-- for, or items { { name, quantity } }. Return true when the list was made. (Commerce Authority's are Auctionator's.)
+local function GoalWritList(picks)
+  return MakeList(picks) and true or false
+end
+
+local function GoalItemList(items)
+  local A = Auction()
+  if not A then
+    ns.Say(L["the buy list needs Codex's Auction House module; switch it on in the Codex window."])
+    return false
+  end
+  local list
+  for _, existing in ipairs(A.Lists()) do
+    if existing.name == C.SHOPPING_LIST then
+      list = existing
+      break
+    end
+  end
+  list = list or A.NewList(C.SHOPPING_LIST)
+  for index = #list.terms, 1, -1 do
+    list.terms[index] = nil
+  end
+  for _, item in ipairs(items) do
+    local term = A.AddTerm(list, item.name, true, nil)
+    if term then
+      term.noRecipes, term.quantity = true, item.quantity
+    end
+  end
+  A.Changed("lists")
+  return true
+end
+
+-- Goals (2026-12-20, like WaylaidCost's progress goals) --------------------------------------------------
+-- One goal per tab and character: on the Writs tab a standing with your side's Commerce faction or "+N reputation"
+-- from when it was picked, on the Crates tab an amount of Merchant's Favor. Saved in
+-- CodexDB.commerce.goals.characters["Realm-Name"] = { writs = { standing = 8 } or { plus = 5000, start = value },
+-- crates = { favor = 500 } } (under a "characters" key: Codex's profiles never copy those).
+
+local GOAL_PLUS = { 1000, 2500, 5000, 10000 }
+local GOAL_FAVOR = { 100, 250, 500, 1000, 2500, 5000 }
+local GOAL_LIST_WRITS = 50 -- a goal's buy list holds at most this many writs
+C.GOAL_LIST_WRITS = GOAL_LIST_WRITS
+-- where each standing starts, in the game's reputation value (0 = the start of Neutral): without any reputation yet
+local STANDING_START = { [5] = 3000, [6] = 9000, [7] = 21000, [8] = 42000 }
+local EXALTED_TOP = 42999 -- the most reputation a faction holds
+
+local function GoalStore(create)
+  local db = C.DB()
+  local key = C.CharacterKey and C.CharacterKey()
+  if not (db and key) then
+    return nil
+  end
+  if create then
+    db.goals = db.goals or {}
+    db.goals.characters = db.goals.characters or {}
+    db.goals.characters[key] = db.goals.characters[key] or {}
+  end
+  return db.goals and db.goals.characters and db.goals.characters[key]
+end
+
+-- This character's goal for a tab ("writs" or "crates"), or nil.
+function C.Goal(kind)
+  local mine = GoalStore()
+  local goal = mine and mine[kind]
+  return type(goal) == "table" and goal or nil
+end
+
+function C.SetGoal(kind, goal)
+  local mine = GoalStore(goal ~= nil)
+  if mine then
+    mine[kind] = goal
+  end
+end
+
+-- Your reputation with the faction in the game's value (0 at the start of Neutral), or nil while the game doesn't
+-- give it (no reputation yet, or the faction under a folded header before its ID was saved).
+local function RepValue(faction)
+  return faction and tonumber(faction.value) or nil
+end
+
+-- The goals the tab's button steps through: false (none) first, then the standings above yours and "+N
+-- reputation" (Writs), or amounts of Merchant's Favor (Crates). "+N" counts from your reputation now: offered only
+-- while the game gives it, and not at Exalted.
+function C.GoalOptions(kind)
+  local list = { false }
+  if kind == "crates" then
+    for _, amount in ipairs(GOAL_FAVOR) do
+      list[#list + 1] = { favor = amount }
+    end
+    return list
+  end
+  local faction = C.Faction()
+  local standing = faction and faction.standingID or 4
+  for standingID = 5, 8 do
+    if standingID > standing then
+      list[#list + 1] = { standing = standingID }
+    end
+  end
+  if RepValue(faction) and standing < 8 then
+    for _, amount in ipairs(GOAL_PLUS) do
+      list[#list + 1] = { plus = amount }
+    end
+  end
+  return list
+end
+
+local function SameGoal(option, goal)
+  if not (option and goal) then
+    return not option and not goal
+  end
+  return option.standing == goal.standing and option.plus == goal.plus and option.favor == goal.favor
+end
+
+-- Picks the next goal (step 1) or the one before (step -1) for a tab and saves it. Returns it (nil = none).
+function C.StepGoal(kind, step)
+  local options = C.GoalOptions(kind)
+  local current = C.Goal(kind)
+  local index = 1
+  for i, option in ipairs(options) do
+    if SameGoal(option, current) then
+      index = i
+      break
+    end
+  end
+  local option = options[(index - 1 + (step or 1)) % #options + 1]
+  local goal
+  if option then
+    goal = { standing = option.standing, plus = option.plus, favor = option.favor }
+    if goal.plus then
+      goal.start = RepValue(C.Faction()) -- "+N" counts from now (GoalOptions offers it only with a value)
+      if not goal.start then
+        goal = nil
+      end
+    end
+  end
+  C.SetGoal(kind, goal)
+  return goal
+end
+
+-- "Exalted" (the game's own standing name), "+5,000 reputation" ("+5,000" short) or "500 Favor"; "No goal".
+function C.GoalLabel(goal, short)
+  if not goal then
+    return L["No goal"]
+  elseif goal.standing then
+    return C.StandingName(goal.standing)
+  elseif goal.plus then
+    return short and ("+" .. C.Number(goal.plus)) or L["+%s reputation"]:format(C.Number(goal.plus))
+  end
+  return L["%s Favor"]:format(C.Number(goal.favor or 0))
+end
+
+-- The writs a reputation goal takes, in the window's ranking (C.CheapestMode): By writ the cheapest writs per 100
+-- reputation, By NPC / By zone every priced writ of the cheapest NPCs / zones in turn, until `needed` is reached.
+-- Writs in your bags are left out (their reputation is counted already). { picks, rep, cost, groups, mode, short }.
+function C.GoalWritPlan(needed, counts)
+  counts = counts or C.BagCounts()
+  local plan = { picks = {}, rep = 0, cost = 0, groups = 0, mode = C.CheapestMode() }
+  local function Add(entry)
+    plan.picks[#plan.picks + 1] = entry
+    plan.rep = plan.rep + entry.rep
+    plan.cost = plan.cost + entry.total
+  end
+  if plan.mode == "writ" then
+    for _, entry in ipairs(C.CheapestWrits()) do
+      if plan.rep >= needed then
+        break
+      end
+      if (counts[entry.writID] or 0) == 0 then
+        Add(entry)
+      end
+    end
+  else
+    local groups = plan.mode == "zone" and C.CheapestZones(nil, counts) or C.CheapestCustomers(nil, counts)
+    for _, group in ipairs(groups) do
+      if plan.rep >= needed then
+        break
+      end
+      plan.groups = plan.groups + 1
+      for _, entry in ipairs(group.writs) do
+        Add(entry)
+      end
+    end
+  end
+  plan.short = plan.rep < needed
+  return plan
+end
+
+-- What filling the empty crates in your bags still costs (they count toward a Favor goal once filled; the crates
+-- themselves are not bought again): { crates, cost, unpriced, items = { { name, quantity } } }, the cheapest priced
+-- fill of each kind less what your bags hold.
+local function FillPlan(counts)
+  local fills = { crates = 0, cost = 0, unpriced = 0, items = {} }
+  for _, crate in ipairs(C.CratesToFill(counts)) do
+    fills.crates = fills.crates + crate.count
+    if not crate.ready then
+      local option = crate.options[1]
+      if option and option.cost then
+        local need = C.CrateNeed(crate, option)
+        if need then
+          fills.cost = fills.cost + math.floor(option.cost * need / math.max(option.count, 1) + 0.5)
+          fills.items[#fills.items + 1] = { name = option.name, quantity = need }
+        end
+      else
+        fills.unpriced = fills.unpriced + crate.count
+      end
+    end
+  end
+  return fills
+end
+
+-- How far a tab's goal is, or nil without one: { goal, label, needed (still to earn), bags (what your bags will give),
+-- afterBags, span (the whole way, for a bar), done (0..1), reached }, plus on the Writs tab `plan`
+-- (C.GoalWritPlan; `unknown` while the game doesn't give the reputation a "+N" goal counts from), on the Crates
+-- tab `fills` (FillPlan: empty crates in your bags count once filled), `crate` (the C.CheapestCrates entry with the
+-- least gold per Favor), `count` and `cost`.
+function C.GoalProgress(kind, counts)
+  local goal = C.Goal(kind)
+  if not goal then
+    return nil
+  end
+  counts = counts or C.BagCounts()
+  local summary = C.BagSummary(counts)
+  local progress = { goal = goal, label = C.GoalLabel(goal) }
+  if kind == "crates" then
+    local target = math.max(goal.favor or 0, 1)
+    local favor = C.Favor() or 0
+    progress.needed = math.max(target - favor, 0)
+    progress.fills = FillPlan(counts)
+    progress.bags = C.ExpectedFavor(summary.crateFavor) + C.ExpectedFavor(summary.fillFavor)
+    progress.span = target
+    progress.done = math.min(math.max(favor / target, 0), 1)
+    progress.afterBags = math.max(progress.needed - progress.bags, 0)
+    if progress.afterBags > 0 then
+      local best = C.CheapestCrates(1, "favor")[1]
+      if best then
+        progress.crate = best
+        progress.count = math.ceil(progress.afterBags / math.max(C.ExpectedFavor(best.favor), 1))
+        progress.cost = progress.count * best.total
+      end
+    end
+  else
+    local faction = C.Faction()
+    local value = RepValue(faction)
+    if goal.standing then
+      local needed = 0
+      if not faction then
+        needed = STANDING_START[goal.standing] or 0
+      elseif (faction.standingID or 0) < goal.standing then
+        for _, step in ipairs(C.NextStandings(faction)) do
+          if step.standingID == goal.standing then
+            needed = step.needed
+          end
+        end
+      end
+      progress.needed = math.max(needed, 0)
+      local earned = math.max(value or 0, 0)
+      progress.span = math.max(earned + progress.needed, 1)
+      progress.done = progress.needed == 0 and 1 or earned / progress.span
+    else
+      local amount = math.max(goal.plus or 0, 1)
+      progress.span = amount
+      if not (value and goal.start) then
+        progress.unknown = true -- (the faction can't be read right now: nothing to count from)
+        progress.needed, progress.done = amount, 0
+      else
+        local earned = math.max(value - goal.start, 0)
+        -- never past the top of Exalted: what the faction can still give
+        progress.needed = math.min(math.max(amount - earned, 0), math.max(EXALTED_TOP - value, 0))
+        progress.done = progress.needed == 0 and 1 or math.min(earned / amount, 1)
+      end
+    end
+    progress.bags = summary.writRep
+    progress.afterBags = math.max(progress.needed - progress.bags, 0)
+    if progress.afterBags > 0 and not progress.unknown then
+      progress.plan = C.GoalWritPlan(progress.afterBags, counts)
+    end
+  end
+  progress.reached = progress.needed <= 0
+  return progress
+end
+
+-- Whether the goal's Add to buy list has anything to put on the list.
+function C.GoalBuyable(kind, progress)
+  if not progress or progress.reached or progress.unknown then
+    return false
+  end
+  if kind == "crates" then
+    return progress.afterBags > 0 or #progress.fills.items > 0
+  end
+  return progress.afterBags > 0
+end
+
+-- The buy list for a tab's goal: the writs it takes (at most GOAL_LIST_WRITS) and the items they ask for, or what
+-- fills the empty crates in your bags plus the crates with the least gold per Favor and what fills them. Returns
+-- true when the list was made.
+function C.CreateGoalBuyList(kind)
+  local progress = C.GoalProgress(kind)
+  if not progress then
+    ns.Say(L["pick a goal first."])
+    return false
+  end
+  if progress.reached then
+    ns.Say(L["goal reached: %s."]:format(progress.label))
+    return false
+  end
+  if progress.unknown then
+    ns.Say(L["Your reputation with the faction can't be read yet (a folded header in the reputation window?): this goal waits for it."])
+    return false
+  end
+  if not C.GoalBuyable(kind, progress) then
+    ns.Say(kind == "crates" and L["the crates in your bags already reach your goal."]
+      or L["the writs in your bags already reach your goal."])
+    return false
+  end
+  if kind == "crates" then
+    local items, byName, cost = {}, {}, progress.fills.cost
+    local function Add(name, quantity)
+      if not byName[name] then
+        byName[name] = { name = name, quantity = 0 }
+        items[#items + 1] = byName[name]
+      end
+      byName[name].quantity = byName[name].quantity + quantity
+    end
+    for _, item in ipairs(progress.fills.items) do
+      Add(item.name, item.quantity)
+    end
+    if progress.afterBags > 0 then
+      if progress.crate then
+        Add(progress.crate.name, progress.count)
+        if progress.crate.fill then
+          Add(progress.crate.fill.name, progress.crate.fill.count * progress.count)
+        end
+        cost = cost + progress.cost
+      else
+        ns.Say(L["no priced crates yet. Scan the auction house, or search for \"%s\"."]:format("Waylaid Crate"))
+        if #items == 0 then
+          return false
+        end
+      end
+    end
+    if not GoalItemList(items) then
+      return false
+    end
+    ns.Say(L["shopping list \"%s\" for your goal (%s), about %s in all."]:format(C.SHOPPING_LIST, progress.label,
+      C.Money(cost)) .. Where())
+    return true
+  end
+  local all = progress.plan.picks
+  if #all == 0 then
+    ns.Say(L["no priced writs yet. Scan the auction house, or search for \"%s\"."]:format("Craftsman's Writ"))
+    return false
+  end
+  local picks, rep, cost = {}, 0, 0
+  for index = 1, math.min(#all, GOAL_LIST_WRITS) do
+    picks[index] = all[index]
+    rep, cost = rep + all[index].rep, cost + all[index].total
+  end
+  if not GoalWritList(picks) then
+    return false
+  end
+  ns.Say(L["shopping list \"%s\": %d writs for your goal (%s), about %s reputation, about %s in all."]:format(
+    C.SHOPPING_LIST, #picks, progress.label, C.Number(rep), C.Money(cost)) .. Where())
+  if #all > #picks then
+    ns.Say(L["the goal takes %d writs; the list holds the first %d."]:format(#all, #picks))
+  end
+  return true
+end
+
 -- The cheapest writs to your next standing.
 function C.CreateBuyList()
   local plan = C.PlanPurchases()

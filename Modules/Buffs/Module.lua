@@ -83,6 +83,7 @@ local function CreateEventFrame()
       ns.Tick(sinceTick)
       ns.PartyTick(sinceTick)
       ns.WorldTick()
+      ns.FavourTick(sinceTick)
       sinceTick = 0
     end
   end)
@@ -141,6 +142,22 @@ local function Enable()
     ns.WorldEvent(event, ...)
   end)
   ns.worldFrame = worldFrame
+  -- glow on your action buttons and giving buffs back (ButtonGlow.lua, Favour.lua: the same files as Buff Tracker's)
+  local buttonFrame = CreateFrame("Frame")
+  for _, event in ipairs(ns.GLOW_EVENTS) do
+    pcall(buttonFrame.RegisterEvent, buttonFrame, event)
+  end
+  for _, event in ipairs(ns.FAVOUR_EVENTS) do
+    pcall(buttonFrame.RegisterUnitEvent, buttonFrame, event, "player")
+  end
+  buttonFrame:SetScript("OnEvent", function(_, event, ...)
+    if ns.FAVOUR_EVENT[event] then
+      ns.FavourEvent(event, ...)
+    else
+      ns.GlowEvent(event)
+    end
+  end)
+  ns.buttonFrame = buttonFrame
 end
 
 local function PrintList()
@@ -279,7 +296,7 @@ codex.RegisterModule({
   id = "buffs",
   name = L["Buffs"],
   -- its section in the Codex window (Areas.lua)
-  area = "auras", sectionOrder = 10, sectionTitle = L["Buff tracker"], pageHeight = function() return ns.db and 544 or nil end, -- the off text is short
+  area = "auras", sectionOrder = 10, sectionTitle = L["Buff tracker"], pageHeight = function() return ns.db and 572 or nil end, -- the off text is short
   icon = "Interface\\Icons\\Spell_Holy_WordFortitude",
   desc = L["A row of the buffs you choose, and click-to-buff and dispel buttons by your party frames."],
   standalone = "BuffTracker",

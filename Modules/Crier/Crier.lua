@@ -1876,9 +1876,13 @@ function C.Start()
   if C.StartWatch then
     C.StartWatch() -- buyers in Trade chat (CrierWatch.lua)
   end
+  if C.StartCrafters then
+    C.StartCrafters() -- crafters in the guild and group (CrierCrafters.lua)
+  end
 end
 
--- /crier post (typed: the Enter key is the key press the game wants), pause, resume, reset, status, requests.
+-- /crier post (typed: the Enter key is the key press the game wants), pause, resume, reset, status, requests,
+-- crafters.
 function C.Command(word)
   word = (word or ""):lower()
   if word == "post" then
@@ -1898,6 +1902,9 @@ function C.Command(word)
     return true
   elseif word == "requests" and C.ShowRequests then
     C.ShowRequests()
+    return true
+  elseif word == "crafters" and C.ShowCrafters then
+    C.ShowCrafters()
     return true
   end
   return false

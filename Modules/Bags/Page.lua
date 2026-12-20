@@ -26,6 +26,13 @@ local BANK_OPTIONS = {
   { key = "guildBankWindow", text = L["Use Codex's guild bank window"], note = L["Off: the game's own guild bank window."] },
 }
 
+-- The "Full bags and ammo" section (FullBags.lua, Ammo.lua).
+local HELPER_OPTIONS = {
+  { key = "fullBags", text = L["Full bags helper"], note = L["When your bags are full: your least valuable item is marked, loot worth more gets a coin, and a Delete button asks first."] },
+  { key = "freeSlots", text = L["Free slots on the backpack button"], note = L["The game's own count of free bag slots."] },
+  { key = "ammoCount", text = L["All your ammo on the ammo slot"], note = L["The whole number instead of a star, and the ammo inside a quiver or ammo pouch on its bag button."] },
+}
+
 local function SetOption(key, on)
   if key == "replace" then
     B.SetReplace(on)
@@ -33,6 +40,15 @@ local function SetOption(key, on)
     B.SetBankWindow(on)
   elseif key == "guildBankWindow" then
     B.guild.SetWindow(on)
+  elseif key == "fullBags" then
+    B.db.fullBags = on
+    B.full.SetOn()
+  elseif key == "freeSlots" then
+    B.db.freeSlots = on
+    B.ammo.ApplyFreeSlots()
+  elseif key == "ammoCount" then
+    B.db.ammoCount = on
+    B.ammo.ApplyAll()
   else
     B.db[key] = on
     B.RequestRefresh()
@@ -113,6 +129,12 @@ function B.BuildPage(page)
   open:SetScript("OnClick", function()
     B.Toggle()
   end)
+  local alts = UI.Button(page, 130, 22, L["All characters..."])
+  alts:SetPoint("RIGHT", open, "LEFT", -8, 0)
+  alts:SetScript("OnClick", function()
+    B.alts.Toggle()
+  end)
+  view.alts = alts
 
   view.checks = {}
   -- a column of checks under anchor; returns the last one
@@ -171,8 +193,13 @@ function B.BuildPage(page)
   bankLabel:SetText(L["BANK AND GUILD BANK"])
   local lastBank = Checks(BANK_OPTIONS, bankLabel, -8)
 
+  local helperLabel = UI.Text(page, "head", 11, "muted")
+  helperLabel:SetPoint("TOPLEFT", lastBank, "BOTTOMLEFT", 0, -18)
+  helperLabel:SetText(L["FULL BAGS AND AMMO"])
+  local lastHelper = Checks(HELPER_OPTIONS, helperLabel, -8)
+
   local label = UI.Text(page, "head", 11, "muted")
-  label:SetPoint("TOPLEFT", lastBank, "BOTTOMLEFT", 0, -18)
+  label:SetPoint("TOPLEFT", lastHelper, "BOTTOMLEFT", 0, -18)
   label:SetText("CHARACTERS")
   view.total = UI.Text(page, "body", 12, "bright")
   view.total:SetPoint("BOTTOMRIGHT", label, "BOTTOMLEFT", 0, 0)

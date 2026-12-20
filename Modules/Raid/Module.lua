@@ -62,7 +62,7 @@ ns.RegisterModule({
   id = "raid",
   name = L["Raids"],
   -- its section on the Raids page (Areas.lua)
-  area = "raids", sectionOrder = 10, pageEstimate = 360,
+  area = "raids", sectionOrder = 10, pageEstimate = 460,
   icon = "Interface\\Icons\\INV_Misc_Head_Dragon_Black",
   desc = L["Every character's raid lockouts and Onyxia attunement in one window, a line at the raid's door (what you are saved to, your fire resistance in Onyxia's Lair), your damage or healing per boss against last week, and your own boss notes that show when the fight starts and can be sent to the group."],
   standalone = "RaidReady",
@@ -92,7 +92,7 @@ ns.RegisterModule({
       C.ToggleWindow()
     end,
   },
-  -- /codex raid opens the page; /codex raid window | pull [s] | break [min] | check | bags | wish | want <link>
+  -- /codex raid opens the page; /codex raid window | pull [s] | break [min] | check | bags | wish | runs | want <link>
   Slash = function(_, rest)
     if not C.started then
       ns.ShowPage("raid")

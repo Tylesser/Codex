@@ -44,6 +44,8 @@ local SKIP_PATH = {
   ["auction.realms"] = true, ["auction.lists"] = true,
   ["bags.characters"] = true, ["bags.hidden"] = true, ["bags.layout2"] = true,
   ["professions.characters"] = true, ["professions.vendor"] = true, ["professions.queue"] = true,
+  ["professions.trainerRecipes"] = true, ["professions.routePosition"] = true, -- trainer visits, the route window's place
+  ["professions.routeQueued"] = true, -- what the leveling route put on the craft queue
   ["highlight.saved"] = true, -- the player's own CVars
   ["movewindows.positions"] = true,
   ["skins.frames"] = true, ["skins.told"] = true, -- unit frame positions, a one-time hint

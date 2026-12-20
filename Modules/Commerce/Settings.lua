@@ -30,6 +30,7 @@ C.DEFAULTS = {
   crateAlertBelow = 10000,   -- copper (1g)
   crateAlertSound = true,    -- ... with a sound
   characters = {},           -- ["Realm-Name"] = what each character has (Characters.lua; data, kept out of profiles)
+  goals = { characters = {} }, -- ["Realm-Name"] = { writs, crates }: each character's goals (Shopping.lua; kept out of profiles)
   npcPosition = nil,         -- the Writ NPCs window's place
   npcTier = nil,             -- the Writ NPCs window: only this writ level ("Journeyman", "Expert", "Artisan")
   npcMine = false,           -- the Writ NPCs window: only writs your professions make
@@ -46,7 +47,7 @@ C.DEFAULTS = {
 
 -- The standalone addon's saved data, copied once (the first time Codex's copy runs while it is around: the
 -- player forced Codex's copy). What turn-ins taught is worth keeping; positions are not.
-local IMPORT = { "writTooltips", "crateTooltips", "vendorMarks", "auctionDock", "onlyMyProfessions", "npcTier", "npcMine", "npcNotDone", "npcFolded", "cheapestBy", "crateSort", "windowTab", "learned", "factionIDs", "mapPins", "crateAlert", "crateAlertBelow", "crateAlertSound", "characters" }
+local IMPORT = { "writTooltips", "crateTooltips", "vendorMarks", "auctionDock", "onlyMyProfessions", "npcTier", "npcMine", "npcNotDone", "npcFolded", "cheapestBy", "crateSort", "windowTab", "learned", "factionIDs", "mapPins", "crateAlert", "crateAlertBelow", "crateAlertSound", "characters", "goals" }
 
 local function Copy(value)
   if type(value) ~= "table" then

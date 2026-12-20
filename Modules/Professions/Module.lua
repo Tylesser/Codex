@@ -10,7 +10,7 @@ local P = ns.professions
 local REFRESH_EVENTS = {
   TRADE_SKILL_LIST_UPDATE = true, TRADE_SKILL_UPDATE = true, TRADE_SKILL_FILTER_UPDATE = true,
   TRADE_SKILL_DATA_SOURCE_CHANGED = true, CRAFT_UPDATE = true, BAG_UPDATE_DELAYED = true,
-  GET_ITEM_INFO_RECEIVED = true,
+  GET_ITEM_INFO_RECEIVED = true, SKILL_LINES_CHANGED = true,
 }
 
 local function OnEvent(_, event)
@@ -43,10 +43,13 @@ function P.Enable()
   P.DB()
   P.Me()
   P.InstallTooltip()
+  P.RowTags.Start() -- profit tags on the profession window's recipe rows (RowTags.lua)
+  P.Trainer.Start() -- profit at profession trainers (Trainer.lua)
   local events = CreateFrame("Frame")
   for _, event in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "CRAFT_SHOW", "CRAFT_CLOSE", "MERCHANT_SHOW",
     "MERCHANT_UPDATE", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_UPDATE", "TRADE_SKILL_FILTER_UPDATE",
-    "TRADE_SKILL_DATA_SOURCE_CHANGED", "CRAFT_UPDATE", "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED" }) do
+    "TRADE_SKILL_DATA_SOURCE_CHANGED", "CRAFT_UPDATE", "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED",
+    "SKILL_LINES_CHANGED" }) do
     pcall(events.RegisterEvent, events, event) -- some events don't exist on every client
   end
   events:SetScript("OnEvent", OnEvent)
@@ -102,5 +105,7 @@ ns.RegisterModule({
     darkmoon = function() P.ShowMaterials("darkmoon") end,
     decks = function() P.ShowMaterials("darkmoon") end,
     materials = function() P.ShowMaterials() end,
+    -- /codex route: the leveling route (RouteWindow.lua)
+    route = function() P.RouteWindow.Toggle() end,
   },
 })

@@ -19,6 +19,11 @@ local DEFAULTS = {
   bankWindow = true,  -- Codex's bank window at the banker (false = the game's bank window)
   guildBankWindow = true, -- Codex's guild bank window at the guild vault (false = the game's)
   depositButton = true,   -- "Deposit reagents" on the bank window
+  fullBags = true,    -- full bags: mark the least valuable item and loot worth more (FullBags.lua)
+  freeSlots = true,   -- free bag slots on the backpack button (the game's own count, CVar displayFreeBagSlots)
+  ammoCount = true,   -- all your ammo on the ammo slot and on quivers / ammo pouches instead of "*" (Ammo.lua)
+  altsSort = "name",  -- the alts window's sorted column (Alts.lua)
+  altsDescending = false,
   columns = 10,
   bankColumns = 14,   -- the bank window's width in items, 10-24
   itemSize = 40,       -- px, 28-44 (round-2 board: 40)

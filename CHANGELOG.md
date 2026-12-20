@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.49.0
+
+- Proc glow: new procs. Maelstrom Weapon lights Lightning Bolt at 5 stacks and its art counts the five; Fingers of Frost lights Ice Lance, Eclipse lights Starfire, Infusion of Light lights Holy Light, Decimation lights Soul Fire. Each has its own moving art.
+- Buffs: your action buttons glow while they would give you a missing tracked buff (Blizzard's bars, Bartender4, Dominos). New option "Return the favour" (off by default): when someone buffs you (a group member, or someone you can see as your target, mouseover or nameplate), the next-buff key gives one of your buffs back to them.
+- Professions: profit tags (+12g / -35s) on the profession window's own recipe rows; a Vendor box that values crafts at what a vendor pays; profit and payback at profession trainers; a leveling route (`/codex route`) with the cheapest way to a target skill and a shopping list.
+- Bags: with full bags the least valuable item is marked, loot worth more gets a coin, and a Delete button with a confirm window sits under the bag and loot windows. The backpack shows your free slots, the ammo slot and quivers your whole ammo count. New characters overview (`/codex alts`).
+- Tooltips: what an item is still used for (your and your alts' recipes, writs and crates, quests; Shift for the names), and for enchanters the disenchant value from players' recorded disenchants (needs Tylesser - Data).
+- Raids: every dungeon and raid run is recorded (time, deaths, XP, money, bosses, your loot) with best and average times, a live panel inside, and how many new instances you entered in the last hour (`/codex raid runs`).
+- Commerce: a goal on the Writs and Crates tabs (a standing, more reputation or an amount of Merchant's Favor) shows what it takes and puts it on the buy list. Empty crates in your bags count toward a Favor goal (only their fill goes on the list).
+- Auction house upgrades: the best upgrade for each slot (or why there is none), a budget per item, and a second score of your class with both gains shown.
+- Trade Crier: share what your recipes make with your guild and group, find who can craft an item (`/codex crier crafters`) and see "Crafted by" in item tooltips.
+
 ## 1.48.0
 
 - Proc glow: Arcane Blast also gets the two moving designs and the burst-in look. Each stack lights its part of the gauge and pops a new arcane charge in (circling the orb in design A, in a row under a turning rune circle in design B); at four stacks the orb fills and bursts with a flash, a shock ring and sparks.

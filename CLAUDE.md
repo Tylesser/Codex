@@ -1492,3 +1492,21 @@ an r px corner, nine-sliced in game).
 dot (resvg-js). Hearthwood's font is IM Fell English SC (OFL, `Themes/Hearthwood/Media/IMFellEnglishSC-OFL.txt`,
 must ship with it, unmodified). Classic and Slate use the game's own fonts. Dusk/Dawn: Inter 4.1 Regular +
 SemiBold (static TTFs from the rsms/inter release zip, `extras/ttf`) with `Inter-OFL.txt`.
+- **2026-12-20 batch** (the user's "do all" of the CurseForge comparison; parallel workers, untested in game; details
+  in each standalone's CLAUDE.md where there is a twin):
+  - Buffs: `ButtonGlow.lua`, `Favour.lua` (twins of Buff Tracker's); Buffs page height 572.
+  - Professions: `RowTags.lua`, `Trainer.lua`, `Route.lua`, `RouteWindow.lua` (`CodexRouteWindow`, Scalable
+    "professionRoute", `/codex route`), `RecipeData.lua` (generated); db `vendorMode`, `trainerRecipes`, `routeTarget`,
+    `routePosition` (the last two kinds in Profiles' SKIP_PATH), `characters[key].known`.
+  - Bags: `FullBags.lua` (`B.full`, `fullBags`: least valuable deletable item marked, loot coins via a post hook on
+    `LootFrameItemElementMixin.Init`, Delete only from our confirm `CodexBagsDeleteConfirm` with Pickup +
+    DeleteCursorItem after re-checking the slot), `Ammo.lua` (`freeSlots` sets the game's CVar `displayFreeBagSlots`,
+    `ammoCount` post hook on SetItemButtonCount), `Alts.lua` (`CodexBagsAlts`, `/codex alts`). New texts in
+    `Locales/Bags.lua` (loaded before Core's); older bag texts stay in Core.lua.
+  - QoL tooltips: `UsedFor.lua` (`usedForTooltips`), `Disenchant.lua` (`disenchantTooltips`, materials only from Tylesser
+    Data's recorded disenchants: the loot per bracket is server-side) + generated `DisenchantData.lua`; QoL toggle count 26.
+  - Raid: `RaidRuns.lua` (twin, see Raid Ready). Commerce: goals (see Commerce Authority). Crier: `CrierCrafters.lua` (twin).
+  - Auction upgrades: `A.UpgradeSlotRows()` (one best per slot, reasons), `panel.slots`, `db.upgradeBudget`,
+    `db.upgradeView`, `CodexCharDB.statdelta.secondPreset`; Stat Delta `S.UpgradeChoicesFor`, `S.BestChoice`,
+    `S.LevelLocked`, `S.SecondPreset` (Codex only).
+  - Proc glow: Maelstrom Weapon, Fingers of Frost, Eclipse, Infusion of Light, Decimation (see Proc Glow).

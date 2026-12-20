@@ -8,6 +8,7 @@ local L = ns.L
 --   Raid check  the group's shared status (RaidCheck.lua), filled by "Ask the group" or a ready check
 --   Bags        what you want to carry into each raid against what you have (RaidBags.lua)
 --   Wish list   the items you want from the raids (RaidLoot.lua)
+--   Runs        dungeon and raid runs: instances this hour, best / average times, totals, history (RaidRuns.lua)
 -- Pull and Break buttons in the title bar (RaidTimers.lua). Rows are plain buttons of ours (a pool) with an optional
 -- icon, a left text and up to six cells on the right; the look comes from the host.
 
@@ -19,7 +20,9 @@ local PAD = 16
 local ROW = 20
 local CELL = 96 -- one raid column
 local MAX_CELLS = 6
-local TABS = { { "overview", L["Overview"] }, { "check", L["Raid check"] }, { "bags", L["Bags"] }, { "wish", L["Wish list"] } }
+local TABS = { { "overview", L["Overview"] }, { "check", L["Raid check"] }, { "bags", L["Bags"] }, { "wish", L["Wish list"] },
+  { "runs", L["Runs"] } }
+local TAB_WIDTH = 88 -- five tabs left of "Ask the group" (110 wide)
 local window, editor
 
 -- Rows ---------------------------------------------------------------------------------------------------------------
@@ -340,6 +343,8 @@ local function Specs(tab)
     C.BagSpecs(specs, Heading)
   elseif tab == "wish" then
     C.WishSpecs(specs, Heading)
+  elseif tab == "runs" then
+    C.RunSpecs(specs, Heading)
   else
     OverviewSpecs(specs)
   end
@@ -410,7 +415,7 @@ local function Build()
   local tabX = PAD
   for _, info in ipairs(TABS) do
     local key = info[1]
-    local tab = C.Button(window, 100, 22, info[2])
+    local tab = C.Button(window, TAB_WIDTH, 22, info[2])
     tab:SetPoint("TOPLEFT", tabX, -44)
     tab.mark = tab:CreateTexture(nil, "OVERLAY")
     tab.mark:SetPoint("BOTTOMLEFT", 4, -4)
@@ -423,9 +428,9 @@ local function Build()
       C.RefreshWindow()
     end)
     window.tabs[key] = tab
-    tabX = tabX + 106
+    tabX = tabX + TAB_WIDTH + 4
   end
-  window.ask = C.Button(window, 120, 22, L["Ask the group"])
+  window.ask = C.Button(window, 110, 22, L["Ask the group"])
   window.ask:SetPoint("TOPRIGHT", -PAD, -44)
   window.ask:SetScript("OnClick", function()
     local result = C.RequestCheck()
@@ -467,7 +472,7 @@ function C.RefreshWindow()
   Draw(Specs())
 end
 
--- Shows a tab ("overview", "check", "bags", "wish").
+-- Shows a tab ("overview", "check", "bags", "wish", "runs").
 function C.ShowTab(key)
   C.ShowWindow()
   window.tab = key
@@ -628,7 +633,7 @@ function C.Editor()
 end
 
 -- Commands (the hosts' /raidready and /codex raid): pull [seconds], break [minutes] (0 ends it), check, bags, wish,
--- want <item link>. Returns true when it was one of them.
+-- runs, want <item link>. Returns true when it was one of them.
 function C.Command(text)
   local word, rest = tostring(text or ""):match("^%s*(%S*)%s*(.-)%s*$")
   word = (word or ""):lower()
@@ -641,7 +646,7 @@ function C.Command(text)
   elseif word == "check" then
     C.ShowTab("check")
     C.RequestCheck()
-  elseif word == "bags" or word == "wish" then
+  elseif word == "bags" or word == "wish" or word == "runs" then
     C.ShowTab(word)
   elseif word == "want" then
     if not C.AddWish(C.ItemFromText(rest)) then

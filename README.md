@@ -39,7 +39,9 @@ Home shows a card for each feature with what it is doing right now; click a card
   say no), click-to-buff, weapon enchants, and click-to-buff and dispel buttons by your party frames (a camp buff
   that doesn't stack with a class buff counts as having it). Paladins in your group running Codex or Buff Tracker
   share their blessings, so two of you don't give the same one. One key (or `/click CodexBuffsNextBuff`) casts the
-  next missing buff. Usable items from your bags can be added too, and some come with rules of their own: Arcane
+  next missing buff; your action buttons glow while they would give you a missing buff (Blizzard's bars, Bartender4,
+  Dominos), and with "Return the favour" (off until you switch it on) the same key gives a buff back to whoever buffed
+  you (group members; others while they are your target, under your mouse or showing a nameplate). Usable items from your bags can be added too, and some come with rules of their own: Arcane
   Censer in dungeons, Argent Dawn Commission and other gear against the Scourge in the Plaguelands and their
   dungeons (worn elsewhere, a click puts your old trinket back), the Natural flasks in Mount Hyjal, zone foods,
   Seal of the Dawn in Naxxramas, battleground supplies in their battleground. At a ready check it names what you're
@@ -54,7 +56,13 @@ Home shows a card for each feature with what it is doing right now; click a card
   price and how many were up), shows prices, the week's average and the trend in item tooltips, and shops from your
   own lists. Click an item on the Auction prices page, or type `/codex history <item>`, for its price chart. "Below vendor" in the panel beside the auction house lists items on sale for less than a vendor pays, with a Buy button (one click, one purchase). No other auction addon needed. "From Auctionator" copies Auctionator's saved
   shopping lists into Codex while Auctionator is installed. "Upgrades" in the panel lists gear on sale that beats
-  what you wear by Stat Delta's score (prices of the last two days), biggest gain first.
+  what you wear by Stat Delta's score (prices of the last two days), biggest gain first: by slot (the best for each
+  slot, or why there is none), with a budget per item and a second score of your class.
+- **Full bags, ammo and your characters**: with full bags the least valuable item is marked in the bag window, loot
+  worth more gets a coin, and a Delete button (with a confirm window) sits under the bag and loot windows; the
+  backpack shows your free slots and the ammo slot and quivers your whole ammo count; `/codex alts` lists every
+  character's level, gold, rested XP, item level, free bag and bank slots, professions and cooldowns. These also work
+  while Baganator keeps your bags (the coins and Delete button then sit at the loot window).
 - **Bags**: one bag window for all your bags, grouped into categories (small ones side by side; or in bag order) with a search box,
   your own categories (drag an item onto a category's name to keep it there; right-click a name to make, rename,
   move or delete your own),
@@ -79,6 +87,11 @@ Home shows a card for each feature with what it is doing right now; click a card
   needed; `/codex herb`, `/codex ore`, `/codex cloth` or `/codex leather` opens them without a profession window.
   The Darkmoon tab (`/codex darkmoon`) shows each Darkmoon Faire deck's price against its eight cards bought one
   by one, how many of its cards you have and what the missing ones cost.
+  Profit tags (`+12g`, `-35s`) on the profession window's own recipe rows; a **Vendor** box that values crafts at
+  what a vendor pays; at a profession trainer each recipe shows its profit and how many crafts pay back the training.
+  The **leveling route** (map button on the profit list, `/codex route`) shows the cheapest way from your skill to a
+  target with recipes you know or can learn at a trainer (skill-up chances are estimates), and puts its reagents on
+  the shopping list.
   The **Raid** filter keeps only recipes for raid supplies (flasks, elixirs, protection potions, buff food, weapon
   stones and oils, gear with fire resistance for Onyxia's Lair). Formerly Profit Sort.
 - **Commerce Authority**: Craftsman's Writs and Waylaid Crates for the Azeroth Commerce Authority and Durotar
@@ -91,7 +104,8 @@ Home shows a card for each feature with what it is doing right now; click a card
   buy list for the Codex shopping lists; a Commerce Authority tab at the bottom of the auction house opens the window beside it (or it opens by itself: an option); "All NPCs" lists every
   NPC who takes writs, grouped by continent and zone; a ready writ you haven't opened gets a Start button. Route
   puts waypoints on the NPCs who take your writs, nearest first, and the world map shows them; the Characters tab
-  lists every character's standing, Favor, writs and crates; an optional alert names crates under a price you set. Codex learns what your turn-ins really give. Uses Codex's own auction prices and the
+  lists every character's standing, Favor, writs and crates; a goal on the Writs and Crates tabs (a standing, more
+  reputation or an amount of Favor) shows what it takes and puts it on the buy list; an optional alert names crates under a price you set. Codex learns what your turn-ins really give. Uses Codex's own auction prices and the
   Professions module's craft costs. Formerly Tylesser - Commerce Authority.
 - **Vendor search**: a search box on the vendor window that filters its own items by name, type or slot (every
   word must match), with "Unknown" (recipes, mounts and pets you don't have), "Usable" and "Can afford" filters, a
@@ -138,7 +152,9 @@ Home shows a card for each feature with what it is doing right now; click a card
   group to it. On OpenMap's map of the whole world the icons, your quests and Commerce's writ NPCs show as well, also
   in the zones around the one you are looking at (in a fight OpenMap shows only its own icons). Glow on proc abilities: action buttons glow
   while Overpower, Revenge, Execute, Riposte, Counterattack, Mongoose Bite or Hammer of Wrath can be used, and
-  Shadow Bolt with Shadow Trance, Arcane Missiles with Missile Barrage, Pyroblast at 3 stacks of Heating Up;
+  Shadow Bolt with Shadow Trance, Arcane Missiles with Missile Barrage, Pyroblast at 3 stacks of Heating Up,
+  Lightning Bolt at 5 stacks of Maelstrom Weapon, Ice Lance with Fingers of Frost, Starfire with Eclipse, Holy Light
+  with Infusion of Light, Soul Fire with Decimation;
   Clearcasting shows only its art, and so does Arcane Blast, whose art counts its four stacks. What the game already lights keeps its own glow. Pick the glow's style (the game's spell alert, pulsing border, marching sparkles, soft glow, flash or
   ring, with a preview), its colour (gold, theme, class or a fixed colour), pulse speed and thickness. Optional
   sound when one starts: 14 sounds made for procs (or each proc its own) and 14 of the game's, soft or loud, with a Test button, only in combat if you like,
@@ -198,7 +214,10 @@ Home shows a card for each feature with what it is doing right now; click a card
   game's damage meter (marked when Blizzard tuned the raid in between), and your own boss notes, shown when the fight starts; the raid leader can send theirs to the
   group. A raid check for the leader (everyone's attunement, lockouts, durability, fire resistance, flask and food,
   from group members with Codex or Raid Ready), what to carry into each raid, a loot wish list with every boss's loot
-  and an alert when a wished item drops, and Pull / Break timers. `/codex raids` or the info bar's **Raids** text.
+  and an alert when a wished item drops, and Pull / Break timers. Every dungeon and raid run is recorded (time,
+  deaths, XP, money, bosses, your loot) with best and average times, a small panel while you're inside, and a chat
+  line with how many new instances your characters entered in the last hour (`/codex raid runs`). `/codex raids` or
+  the info bar's **Raids** text.
   Also an addon of its own: Tylesser - Raid Ready.
 - **Smaller raid frames in big groups** (off until you switch it on): shrinks the game's raid frames in battlegrounds
   and big raids, and puts them back when the group is small again (Unit frames > Raid).
@@ -206,6 +225,9 @@ Home shows a card for each feature with what it is doing right now; click a card
   info bar's durability.
 - **Tidy the quest log**: abandon every grey quest, or share all your quests with your group, from the gear menu
   beside the quest list's search box (it lists them and asks first).
+- **What an item is used for** in its tooltip: your and your alts' recipes, Commerce Authority writs and crates, quests
+  (Shift for the names). **Disenchant value** for enchanters: the materials players recorded for that kind of item
+  (needs Tylesser - Data) and their auction value next to the vendor price.
 - **Drop sources**: item tooltips say which creatures, bosses (with their raid or dungeon), chests or fishing waters
   drop the item, from what players recorded with Tylesser - Collector (needs Tylesser - Data).
 - **Highlights** (off until you switch it on): a pulsing ring and the name on the herb, ore, chest or fishing pool
@@ -241,8 +263,9 @@ Home shows a card for each feature with what it is doing right now; click a card
   The buttons move together, or each on its own.
   Each message is written in a box of several lines and can be folded away. It can also watch Trade chat for
   buyers asking for something you make, and list them with a Whisper button that only fills the chat box. It stays
-  quiet while you are queued, in a group in an instance or away, and counts posts and whispers per message. Also
-  its own addon, Tylesser - Trade Crier.
+  quiet while you are queued, in a group in an instance or away, and counts posts and whispers per message. It
+  shares what your recipes make with your guild and group: `/codex crier crafters` finds who can craft an item, and
+  tooltips say "Crafted by". Also its own addon, Tylesser - Trade Crier.
 
 - **Rings** (off until you switch it on): hold a key and a ring of spells, items, macros, mounts or raid markers opens
   around your mouse; point at one and let go to use it, or click it. Works in combat. Ready-made rings for mounts,

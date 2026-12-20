@@ -25,9 +25,10 @@ local ARROW_TEXTURE = "Interface\\Buttons\\Arrow-Down-Up"
 -- usable or already worn; nil: the item's data isn't loaded yet. Cached per link until S.RefreshArrows. Used by
 -- the arrows, best in bags (Best.lua) and the auction house rows.
 local choiceCache = {}
+local otherCache = {} -- [cache key] = { [link] = list or false }: S.UpgradeChoicesFor
 
-local function Choices(link)
-  local weights = S.ActiveWeights()
+-- allowLevel: an item only too high in level still counts, its choices marked .needsLevel = the level it needs.
+local function Choices(link, weights, allowLevel)
   if not weights then
     return false
   end
@@ -47,8 +48,17 @@ local function Choices(link)
   if usable == nil then
     return nil
   end
+  local needsLevel
   if not usable then
-    return false
+    if allowLevel and S.LevelLocked then
+      needsLevel = S.LevelLocked(link)
+      if needsLevel == nil then
+        return nil
+      end
+    end
+    if not needsLevel then
+      return false
+    end
   end
   local newScore = S.Score(newStats, weights)
   local list = {}
@@ -68,7 +78,8 @@ local function Choices(link)
         table.insert(links, oldLink)
       end
     end
-    table.insert(list, { slot = replaced.slot, altSlot = replaced.altSlot, new = newScore, old = S.Score(S.SumStats(oldList), weights), links = links })
+    table.insert(list, { slot = replaced.slot, altSlot = replaced.altSlot, new = newScore,
+      old = S.Score(S.SumStats(oldList), weights), links = links, needsLevel = needsLevel })
   end
   return list
 end
@@ -81,11 +92,45 @@ function S.UpgradeChoices(link)
   if cached ~= nil then
     return cached
   end
-  local result = Choices(link)
+  local result = Choices(link, S.ActiveWeights())
   if result ~= nil then
     choiceCache[link] = result
   end
   return result
+end
+
+-- The same by other weights (the auction house's second score) and/or counting items only too high in level
+-- (allowLevel: their choices carry .needsLevel). key names the weights; kept until S.RefreshArrows.
+function S.UpgradeChoicesFor(link, weights, key, allowLevel)
+  if not (link and weights) then
+    return false
+  end
+  key = tostring(key) .. (allowLevel and "|level" or "")
+  local cache = otherCache[key]
+  if not cache then
+    cache = {}
+    otherCache[key] = cache
+  end
+  local cached = cache[link]
+  if cached ~= nil then
+    return cached
+  end
+  local result = Choices(link, weights, allowLevel)
+  if result ~= nil then
+    cache[link] = result
+  end
+  return result
+end
+
+-- The choice of a list that beats what it replaces by the most points, or false.
+function S.BestChoice(list)
+  local best
+  for _, choice in ipairs(list or {}) do
+    if choice.new > choice.old + 0.001 and (not best or choice.new - choice.old > best.new - best.old) then
+      best = choice
+    end
+  end
+  return best or false
 end
 
 -- The comparison it beats by the most points (better than at least one of the items it could replace, or than
@@ -95,13 +140,7 @@ function S.BestUpgrade(link)
   if not list then
     return list
   end
-  local best
-  for _, choice in ipairs(list) do
-    if choice.new > choice.old + 0.001 and (not best or choice.new - choice.old > best.new - best.old) then
-      best = choice
-    end
-  end
-  return best or false
+  return S.BestChoice(list)
 end
 
 -- true: an upgrade for this character; false: not (or arrows are off); nil: item data not loaded yet.
@@ -455,7 +494,8 @@ end
 
 -- Gear, weights, level or settings changed: decide again for every arrow on screen.
 function S.RefreshArrows()
-  choiceCache = {}
+  choiceCache, otherCache = {}, {}
+  S.choiceGeneration = (S.choiceGeneration or 0) + 1 -- (the auction house's upgrades score their items again)
   waiting = false
   if S.ForgetBest then
     S.ForgetBest()

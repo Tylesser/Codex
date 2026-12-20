@@ -1,10 +1,15 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
   <Script file="Data.lua"/>
+  <Script file="RecipeData.lua"/>
+  <Script file="Route.lua"/>
   <Script file="Materials.lua"/>
   <Script file="Darkmoon.lua"/>
   <Script file="Cooldowns.lua"/>
   <Script file="Providers.lua"/>
   <Script file="Window.lua"/>
+  <Script file="RowTags.lua"/>
+  <Script file="Trainer.lua"/>
+  <Script file="RouteWindow.lua"/>
   <Script file="Tooltip.lua"/>
   <Script file="Page.lua"/>
   <Script file="Module.lua"/>

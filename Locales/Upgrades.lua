@@ -3,7 +3,7 @@ local _, ns = ...
 -- Codex in the other languages: the Upgrades part (see Tylesser.lua: ns.L, T.Translations; how to write them:
 -- the workspace tools/harness/L10N.md). Keys are the English texts.
 -- Stat Delta's best in bags (Modules/StatDelta/Best.lua, its page button) and the auction panel's Upgrades
--- (Modules/Auction/Upgrades.lua, Panel.lua).
+-- (Modules/Auction/Upgrades.lua, Panel.lua: every upgrade, the best per slot, budget, second score).
 local T = ns.T
 
 T.Translations("deDE", {
@@ -25,6 +25,23 @@ T.Translations("deDE", {
   ["No upgrades among the prices of the last two days."] = "Keine Upgrades unter den Preisen der letzten zwei Tage.",
   ["%d upgrades on sale (prices of the last two days)."] = "Upgrades im Angebot: %d (Preise der letzten zwei Tage).",
   ["Instead of %s"] = "Statt %s",
+  ["Second score: %s"] = "Zweite Bewertung: %s",
+  ["By slot"] = "Nach Platz",
+  ["Budget"] = "Budget",
+  ["The most you would pay for one item. Upgrades that cost more are greyed out, and a slot whose upgrades all cost more says \"Over budget\"."] = "Das Höchste, was du für einen Gegenstand zahlen würdest. Teurere Upgrades werden ausgegraut, und ein Platz, dessen Upgrades alle teurer sind, zeigt \"Über dem Budget\".",
+  ["Type an amount like 50s, 1g or 1g 50s (a plain number is gold), then press Enter. Empty = no budget."] = "Gib einen Betrag wie 50s, 1g oder 1g 50s ein (g = Gold, s = Silber; eine Zahl allein ist Gold), dann Enter. Leer = kein Budget.",
+  ["Every upgrade on sale, the biggest gain first. Click for the best one per slot."] = "Jedes Upgrade im Angebot, der größte Gewinn zuerst. Klicke für das beste pro Platz.",
+  ["The best upgrade on sale for each slot (rings, trinkets and weapons against each one you wear), or why there is none. Click to list every upgrade."] = "Das beste Upgrade im Angebot für jeden Platz (Ringe, Schmuckstücke und Waffen gegen jedes getragene), oder warum es keines gibt. Klicke, um jedes Upgrade aufzulisten.",
+  ["Second score"] = "Zweite Bewertung",
+  ["Follow a second preset of your class too (your other role): an item counts when it beats what you wear by either score, and rows show both gains, the second after the slash. Click for the next preset."] = "Folge auch einer zweiten Vorlage deiner Klasse (deiner anderen Rolle): Ein Gegenstand zählt, wenn er nach einer der beiden Bewertungen besser ist als das, was du trägst, und die Zeilen zeigen beide Gewinne, den zweiten nach dem Schrägstrich. Klicke für die nächste Vorlage.",
+  ["Better in your bags"] = "Besser in deinen Taschen",
+  ["Over budget"] = "Über dem Budget",
+  ["Needs level %d"] = "Braucht Stufe %d",
+  ["None on the auction house"] = "Keines im Auktionshaus",
+  ["Upgrades for %d of %d slots (prices of the last two days)."] = "Upgrades für %d von %d Plätzen (Preise der letzten zwei Tage).",
+  ["%s (second score: %s)"] = "%s (zweite Bewertung: %s)",
+  ["Your budget"] = "Dein Budget",
+  ["With the two-hander above"] = "Mit der Zweihandwaffe darüber",
 })
 
 T.Translations("frFR", {
@@ -46,6 +63,23 @@ T.Translations("frFR", {
   ["No upgrades among the prices of the last two days."] = "Aucune amélioration parmi les prix des deux derniers jours.",
   ["%d upgrades on sale (prices of the last two days)."] = "Améliorations en vente : %d (prix des deux derniers jours).",
   ["Instead of %s"] = "Au lieu de %s",
+  ["Second score: %s"] = "Second score : %s",
+  ["By slot"] = "Par emplacement",
+  ["Budget"] = "Budget",
+  ["The most you would pay for one item. Upgrades that cost more are greyed out, and a slot whose upgrades all cost more says \"Over budget\"."] = "Le maximum que vous paieriez pour un objet. Les améliorations plus chères sont grisées, et un emplacement dont toutes les améliorations coûtent plus indique \"Hors budget\".",
+  ["Type an amount like 50s, 1g or 1g 50s (a plain number is gold), then press Enter. Empty = no budget."] = "Saisissez un montant comme 50s, 1g ou 1g 50s (g = or, s = argent ; un nombre seul compte en or), puis Entrée. Vide = pas de budget.",
+  ["Every upgrade on sale, the biggest gain first. Click for the best one per slot."] = "Toutes les améliorations en vente, le plus grand gain d'abord. Cliquez pour la meilleure par emplacement.",
+  ["The best upgrade on sale for each slot (rings, trinkets and weapons against each one you wear), or why there is none. Click to list every upgrade."] = "La meilleure amélioration en vente pour chaque emplacement (anneaux, bijoux et armes comparés à chacun de ceux que vous portez), ou pourquoi il n'y en a pas. Cliquez pour lister toutes les améliorations.",
+  ["Second score"] = "Second score",
+  ["Follow a second preset of your class too (your other role): an item counts when it beats what you wear by either score, and rows show both gains, the second after the slash. Click for the next preset."] = "Suit aussi un second préréglage de votre classe (votre autre rôle) : un objet compte s'il vaut mieux que ce que vous portez selon l'un des deux scores, et les lignes montrent les deux gains, le second après la barre oblique. Cliquez pour le préréglage suivant.",
+  ["Better in your bags"] = "Mieux dans vos sacs",
+  ["Over budget"] = "Hors budget",
+  ["Needs level %d"] = "Niveau %d requis",
+  ["None on the auction house"] = "Aucune à l'hôtel des ventes",
+  ["Upgrades for %d of %d slots (prices of the last two days)."] = "Améliorations pour %d emplacements sur %d (prix des deux derniers jours).",
+  ["%s (second score: %s)"] = "%s (second score : %s)",
+  ["Your budget"] = "Votre budget",
+  ["With the two-hander above"] = "Avec l'arme à deux mains ci-dessus",
 })
 
 T.Translations("esES", {
@@ -67,6 +101,23 @@ T.Translations("esES", {
   ["No upgrades among the prices of the last two days."] = "No hay mejoras entre los precios de los últimos dos días.",
   ["%d upgrades on sale (prices of the last two days)."] = "Mejoras en venta: %d (precios de los últimos dos días).",
   ["Instead of %s"] = "En lugar de %s",
+  ["Second score: %s"] = "Segunda puntuación: %s",
+  ["By slot"] = "Por casilla",
+  ["Budget"] = "Presupuesto",
+  ["The most you would pay for one item. Upgrades that cost more are greyed out, and a slot whose upgrades all cost more says \"Over budget\"."] = "Lo máximo que pagarías por un objeto. Las mejoras más caras se muestran en gris, y una casilla cuyas mejoras cuestan todas más dice \"Fuera de presupuesto\".",
+  ["Type an amount like 50s, 1g or 1g 50s (a plain number is gold), then press Enter. Empty = no budget."] = "Escribe una cantidad como 50s, 1g o 1g 50s (g = oro, s = plata; un número solo es oro) y pulsa Intro. Vacío = sin presupuesto.",
+  ["Every upgrade on sale, the biggest gain first. Click for the best one per slot."] = "Todas las mejoras en venta, la mayor ganancia primero. Haz clic para ver la mejor por casilla.",
+  ["The best upgrade on sale for each slot (rings, trinkets and weapons against each one you wear), or why there is none. Click to list every upgrade."] = "La mejor mejora en venta para cada casilla (anillos, abalorios y armas frente a cada uno que llevas), o por qué no hay ninguna. Haz clic para ver todas las mejoras.",
+  ["Second score"] = "Segunda puntuación",
+  ["Follow a second preset of your class too (your other role): an item counts when it beats what you wear by either score, and rows show both gains, the second after the slash. Click for the next preset."] = "Sigue también un segundo ajuste de tu clase (tu otro rol): un objeto cuenta si supera lo que llevas según cualquiera de las dos puntuaciones, y las filas muestran ambas ganancias, la segunda tras la barra. Haz clic para el siguiente ajuste.",
+  ["Better in your bags"] = "Mejor en tus bolsas",
+  ["Over budget"] = "Fuera de presupuesto",
+  ["Needs level %d"] = "Requiere nivel %d",
+  ["None on the auction house"] = "Ninguna en la casa de subastas",
+  ["Upgrades for %d of %d slots (prices of the last two days)."] = "Mejoras para %d de %d casillas (precios de los últimos dos días).",
+  ["%s (second score: %s)"] = "%s (segunda puntuación: %s)",
+  ["Your budget"] = "Tu presupuesto",
+  ["With the two-hander above"] = "Con el arma de dos manos de arriba",
 })
 
 T.Translations("ruRU", {
@@ -88,6 +139,23 @@ T.Translations("ruRU", {
   ["No upgrades among the prices of the last two days."] = "Нет улучшений среди цен за последние два дня.",
   ["%d upgrades on sale (prices of the last two days)."] = "Улучшений на аукционе: %d (цены за последние два дня).",
   ["Instead of %s"] = "Вместо %s",
+  ["Second score: %s"] = "Вторая оценка: %s",
+  ["By slot"] = "По ячейкам",
+  ["Budget"] = "Бюджет",
+  ["The most you would pay for one item. Upgrades that cost more are greyed out, and a slot whose upgrades all cost more says \"Over budget\"."] = "Максимум, который вы готовы заплатить за один предмет. Более дорогие улучшения показаны серым, а ячейка, где все улучшения дороже, пишет \"Выше бюджета\".",
+  ["Type an amount like 50s, 1g or 1g 50s (a plain number is gold), then press Enter. Empty = no budget."] = "Введите сумму, например 50s, 1g или 1g 50s (g = золото, s = серебро; число без букв — золото), и нажмите Enter. Пусто = без бюджета.",
+  ["Every upgrade on sale, the biggest gain first. Click for the best one per slot."] = "Все улучшения на аукционе, сначала самый большой прирост. Нажмите, чтобы видеть лучшее для каждой ячейки.",
+  ["The best upgrade on sale for each slot (rings, trinkets and weapons against each one you wear), or why there is none. Click to list every upgrade."] = "Лучшее улучшение на аукционе для каждой ячейки (кольца, аксессуары и оружие сравниваются с каждым надетым) или причина, почему его нет. Нажмите, чтобы видеть все улучшения.",
+  ["Second score"] = "Вторая оценка",
+  ["Follow a second preset of your class too (your other role): an item counts when it beats what you wear by either score, and rows show both gains, the second after the slash. Click for the next preset."] = "Учитывать и второй набор весов вашего класса (другую роль): предмет подходит, если он лучше надетого по любой из двух оценок, а строки показывают оба прироста, второй после косой черты. Нажмите для следующего набора.",
+  ["Better in your bags"] = "Лучше в ваших сумках",
+  ["Over budget"] = "Выше бюджета",
+  ["Needs level %d"] = "Нужен уровень %d",
+  ["None on the auction house"] = "Нет на аукционе",
+  ["Upgrades for %d of %d slots (prices of the last two days)."] = "Улучшения для ячеек: %d из %d (цены за последние два дня).",
+  ["%s (second score: %s)"] = "%s (вторая оценка: %s)",
+  ["Your budget"] = "Ваш бюджет",
+  ["With the two-hander above"] = "Вместе с двуручным оружием выше",
 })
 
 T.Translations("ptBR", {
@@ -109,4 +177,21 @@ T.Translations("ptBR", {
   ["No upgrades among the prices of the last two days."] = "Nenhuma melhoria entre os preços dos últimos dois dias.",
   ["%d upgrades on sale (prices of the last two days)."] = "Melhorias à venda: %d (preços dos últimos dois dias).",
   ["Instead of %s"] = "Em vez de %s",
+  ["Second score: %s"] = "Segunda pontuação: %s",
+  ["By slot"] = "Por espaço",
+  ["Budget"] = "Orçamento",
+  ["The most you would pay for one item. Upgrades that cost more are greyed out, and a slot whose upgrades all cost more says \"Over budget\"."] = "O máximo que você pagaria por um item. Melhorias mais caras ficam em cinza, e um espaço cujas melhorias custam todas mais diz \"Acima do orçamento\".",
+  ["Type an amount like 50s, 1g or 1g 50s (a plain number is gold), then press Enter. Empty = no budget."] = "Digite um valor como 50s, 1g ou 1g 50s (g = ouro, s = prata; um número sozinho é ouro) e pressione Enter. Vazio = sem orçamento.",
+  ["Every upgrade on sale, the biggest gain first. Click for the best one per slot."] = "Todas as melhorias à venda, maior ganho primeiro. Clique para ver a melhor por espaço.",
+  ["The best upgrade on sale for each slot (rings, trinkets and weapons against each one you wear), or why there is none. Click to list every upgrade."] = "A melhor melhoria à venda para cada espaço (anéis, berloques e armas comparados com cada um que você usa), ou por que não há nenhuma. Clique para listar todas as melhorias.",
+  ["Second score"] = "Segunda pontuação",
+  ["Follow a second preset of your class too (your other role): an item counts when it beats what you wear by either score, and rows show both gains, the second after the slash. Click for the next preset."] = "Siga também uma segunda predefinição da sua classe (seu outro papel): um item conta quando supera o que você usa por qualquer uma das pontuações, e as linhas mostram os dois ganhos, o segundo depois da barra. Clique para a próxima predefinição.",
+  ["Better in your bags"] = "Melhor nas suas bolsas",
+  ["Over budget"] = "Acima do orçamento",
+  ["Needs level %d"] = "Requer nível %d",
+  ["None on the auction house"] = "Nenhuma na casa de leilões",
+  ["Upgrades for %d of %d slots (prices of the last two days)."] = "Melhorias para %d de %d espaços (preços dos últimos dois dias).",
+  ["%s (second score: %s)"] = "%s (segunda pontuação: %s)",
+  ["Your budget"] = "Seu orçamento",
+  ["With the two-hander above"] = "Com a arma de duas mãos acima",
 })

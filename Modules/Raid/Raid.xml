@@ -7,6 +7,7 @@
   <Script file="RaidLootData.lua"/>
   <Script file="RaidLoot.lua"/>
   <Script file="RaidTimers.lua"/>
+  <Script file="RaidRuns.lua"/>
   <Script file="RaidWindow.lua"/>
   <Script file="Page.lua"/>
   <Script file="Module.lua"/>

@@ -17,6 +17,9 @@ local OPTIONS = {
   { "craftReagents", L["Craft cheaper reagents"], L["Use a reagent's craft cost when making it is cheaper than buying it."] },
   { "ownedAlts", L["Owned free counts your other characters"], L["Reagents your other characters have (same realm and faction) count as free too, from the Bags module, else Syndicator."] },
   { "cooldownNote", L["Tell me when a crafting cooldown is ready"], L["A chat line when a cooldown of this character (such as a transmute) is over."] },
+  { "rowTags", L["Profit tags in the profession window"], L["Each recipe row of the profession window gets a small green or red tag with what one craft earns."] },
+  { "trainerProfit", L["Profit at profession trainers"], L["Each recipe a trainer teaches shows what one craft earns and how many crafts pay back the training cost."] },
+  { "vendorMode", L["Value crafted items at vendor prices"], L["What a vendor pays instead of the auction price (the Vendor box in the profit list)."] },
 }
 
 local HOW = L["Open a profession: Codex reads its recipes, prices every reagent and shows the selected recipe's reagent cost, auction value (times the amount made, after the auction house cut) and profit under the reagents. Hover the block for the price of each reagent."]
@@ -84,6 +87,9 @@ function P.SetOption(key, on)
   if key == "cooldownNote" and on then
     P.ScheduleCooldownNote()
   end
+  if key == "rowTags" then
+    P.RowTags.UpdateVisible()
+  end
   P.RefreshPage()
 end
 
@@ -134,6 +140,13 @@ function P.BuildPage(page)
   end
   less:SetScript("OnClick", function() SetCut(P.DB().ahCut - 1) end)
   more:SetScript("OnClick", function() SetCut(P.DB().ahCut + 1) end)
+  -- the leveling route (RouteWindow.lua), also /codex route and the map button on the profit list
+  local route = UI.Button(page, 160, 20, L["Leveling route"])
+  route:SetPoint("LEFT", more, "RIGHT", 20, 0)
+  route:SetScript("OnClick", function()
+    P.RouteWindow.Toggle()
+  end)
+  UI.Describe(route, L["The cheapest way to raise a profession's skill with recipes you know or can learn at a trainer."])
 
   local known = UI.Text(page, "head", 12, "accent")
   known:SetPoint("TOPLEFT", view.cut, "BOTTOMLEFT", 0, -22)

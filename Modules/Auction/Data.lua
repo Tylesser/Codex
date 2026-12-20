@@ -35,6 +35,8 @@ A.DEFAULTS = {
   tooltipHistory = true, -- the week's average and trend under the "Auction" line (the last days with Shift)
   belowSort = "total", -- "Below vendor" order: "total" (all the cheap ones) or "each" (profit on one item)
   buyStacks = false, -- the Buy button buys only stackable goods (auction house commodities)
+  upgradeBudget = 0, -- Upgrades: the most to pay for one item, copper (0 = no budget)
+  upgradeView = "slot", -- Upgrades: "slot" (the best per equipment slot) or "all" (every upgrade)
 }
 
 -- How long the price history goes back (the options' - / +). Past DAILY days, a week is one entry.

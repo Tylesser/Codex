@@ -20,7 +20,8 @@ P.all, P.byKey, P.shown = {}, {}, {}
 
 local refreshPending = false
 function P.RequestRefresh()
-  if refreshPending or not (P.active or P.standalone) then -- (the material tabs also stand alone: /codex herb)
+  -- (the material tabs also stand alone: /codex herb; so does the leveling route, RouteWindow.lua)
+  if refreshPending or not (P.active or P.standalone or P.RouteWindow.IsShown()) then
     return
   end
   refreshPending = true
@@ -29,6 +30,7 @@ function P.RequestRefresh()
     if P.active or P.standalone then
       P.Refresh()
     end
+    P.RouteWindow.Refresh()
   end)
 end
 
@@ -81,6 +83,9 @@ function P.Refresh()
   if provider.IsOwn() then
     P.RememberRecipes(all, title, complete)
     P.RecordCooldowns(provider)
+    if provider == P.Providers.Professions then
+      P.Route.RememberKnown(all, P.Route.OpenLine()) -- the recipes this character knows (the leveling route)
+    end
   end
   local crafts = db.craftReagents and P.BuildCraftIndex(all) or nil
   local byKey, shown, priced = {}, {}, 0
@@ -91,7 +96,7 @@ function P.Refresh()
   for _, entry in ipairs(all) do
     P.Evaluate(entry, db.ownedFree, crafts)
     byKey[entry.key] = entry
-    if entry.unitAH then
+    if entry.value then
       priced = priced + 1
     end
     local keep, why = entry.visible ~= false, nil
@@ -131,6 +136,7 @@ function P.Refresh()
   P.all, P.byKey, P.shown, P.priced, P.title = all, byKey, shown, priced, title
   P.UpdatePanel()
   P.UpdateBlock()
+  P.RowTags.UpdateVisible() -- the profit tags on the profession window's own rows
 end
 
 -- The block ------------------------------------------------------------------------------------------------
@@ -451,9 +457,9 @@ function P.UpdateBlock()
   local cost = entry.fullCost
   local costText = (cost > 0 or not entry.fullCostMissing) and ns.Money(cost) or "|cff808080--|r"
   block.cost:SetText(costText .. (entry.fullCostMissing and "|cffff8000*|r" or ""))
-  if entry.unitAH then
+  if entry.value then
     local made = entry.numMade ~= 1 and (" x%g"):format(entry.numMade) or ""
-    block.valueLabel:SetText(L["AH value"] .. made)
+    block.valueLabel:SetText((entry.valueSource == "vendor" and L["Vendor value"] or L["AH value"]) .. made)
     block.value:SetText(ns.Money(entry.value))
     local profit = entry.value - cost
     local margin = cost > 0 and profit / cost or nil
@@ -734,7 +740,15 @@ local function RowOnEnter(self)
   GameTooltip:AddLine(" ")
   GameTooltip:AddDoubleLine(entry.ownedFree and L["Cost to buy what you lack"] or L["Reagent cost"], P.Money(entry.cost),
     1, 1, 1, 1, 1, 1)
-  if entry.unitAH then
+  if entry.valueSource == "vendor" then
+    -- vendor mode: what a vendor pays for what one craft makes
+    if entry.value then
+      GameTooltip:AddDoubleLine(L["Vendor value"], ns.Money(entry.value), 1, 1, 1, 1, 1, 1)
+      GameTooltip:AddDoubleLine(L["Profit"], P.Money(entry.profit, true), 1, 1, 1, 1, 1, 1)
+    else
+      GameTooltip:AddLine(L["A vendor doesn't buy the crafted item"], 1, 0.5, 0.25)
+    end
+  elseif entry.unitAH then
     local made = entry.numMade ~= 1 and (" x%g"):format(entry.numMade) or ""
     GameTooltip:AddDoubleLine(L["AH value%s (after %g%% cut)"]:format(made, P.db.ahCut), ns.Money(entry.value),
       1, 1, 1, 1, 1, 1)
@@ -1014,6 +1028,27 @@ local function CreatePanel(parent)
   clock:SetScript("OnLeave", GameTooltip_Hide)
   clock.codexProfRow = true
   panel.clock = clock
+  -- the leveling route (RouteWindow.lua): the cheapest way to raise a profession's skill
+  local route = CreateFrame("Button", nil, panel)
+  route:SetSize(20, 20)
+  route:SetPoint("RIGHT", clock, "LEFT", -8, 0)
+  route.icon = route:CreateTexture(nil, "ARTWORK")
+  route.icon:SetAllPoints()
+  route.icon:SetTexture("Interface\\Icons\\INV_Misc_Map_01")
+  route.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  route:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+  route:SetScript("OnClick", function()
+    P.RouteWindow.Toggle()
+  end)
+  route:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+    GameTooltip:SetText(L["Leveling route"], 1, 0.82, 0)
+    GameTooltip:AddLine(L["The cheapest way to raise a profession's skill with recipes you know or can learn at a trainer."], 1, 1, 1, true)
+    GameTooltip:AddLine(L["Click to open (also /codex route)."], 0.5, 0.5, 0.5, true)
+    GameTooltip:Show()
+  end)
+  route:SetScript("OnLeave", GameTooltip_Hide)
+  panel.route = route
   local titleLine = UI.Divider(panel)
   titleLine:SetPoint("TOPLEFT", PAD, -PAD - TITLE_H)
   titleLine:SetPoint("TOPRIGHT", -PAD, -PAD - TITLE_H)
@@ -1161,6 +1196,10 @@ local function CreatePanel(parent)
   panel.often = Check(panel, L["Often listed"], "listedOften",
     L["Only recipes whose item Codex saw up for sale on at least half the days it scanned in the last 14 (every recipe stays until Codex has scanned on 3 days). Codex sees listings, not sales."])
   panel.often:SetPoint("LEFT", box, "RIGHT", 22, 0)
+  -- vendor mode: value = what a vendor pays (the game's sell price) instead of the auction house
+  panel.vendor = Check(panel, L["Vendor"], "vendorMode",
+    L["Value crafted items at what a vendor pays for them instead of their auction price. The list, its sort and the profession window's profit tags follow it."])
+  panel.vendor:SetPoint("LEFT", panel.often.label, "RIGHT", 22, 0)
 
   -- the material tabs' filter
   panel.ownedOnly = Check(panel, L["Owned only"], "materialsOwnedOnly",
@@ -1231,7 +1270,7 @@ local function CreatePanel(parent)
   end)
   panel.statusHover = statusHover
   panel.recipeControls = { panel.craftable, panel.priced, panel.owned, panel.raid, panel.minProfit, panel.minBox,
-    panel.often, panel.shopping }
+    panel.often, panel.vendor, panel.shopping }
   return panel
 end
 
@@ -1389,12 +1428,16 @@ function P.UpdatePanel()
   panel.raid:SetChecked(db.raidOnly)
   panel.minProfit:SetChecked(db.minProfitOn)
   panel.often:SetChecked(db.listedOften)
+  panel.vendor:SetChecked(db.vendorMode)
+  panel.headers.value.label:SetText(db.vendorMode and L["Vendor value"] or L["AH value"])
   if not panel.minBox:HasFocus() then
     panel.minBox:SetText(P.PlainMoney(db.minProfit))
   end
   ShowSort(db.sortKey, db.ascending)
   panel.list:SetItems(P.shown)
-  if #P.all > 0 and (P.priced or 0) == 0 then
+  if #P.all > 0 and (P.priced or 0) == 0 and db.vendorMode then
+    panel.status:SetText("|cffff8000" .. L["No vendor prices yet"] .. "|r")
+  elseif #P.all > 0 and (P.priced or 0) == 0 then
     panel.status:SetText("|cffff8000" .. L["No price yet - scan at the auction house."] .. "|r")
   else
     panel.status:SetText(L["%d / %d priced"]:format(P.priced or 0, #P.all))

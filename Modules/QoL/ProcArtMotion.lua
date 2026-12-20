@@ -91,3 +91,20 @@ M.heating_up = {
 M.arcane_blast = {
   { file = "arcane_blast_m1", x = 70, y = 128, size = 128, spin = 12, below = true },
 }
+M.maelstrom_weapon = {
+  { file = "maelstrom_weapon_m1", x = 70, y = 128, size = 128, spin = -6, below = true },
+}
+M.fingers_of_frost = {
+  { file = "fingers_of_frost_m1", x = 70, y = 102, size = 128, spin = 18, pulse = 0.06, period = 2.2 },
+}
+M.eclipse = {
+  { file = "eclipse_m1", x = 70, y = 128, size = 128, spin = 30, below = true },
+}
+M.infusion_of_light = {
+  { file = "infusion_of_light_m1", x = 70, y = 135.8, size = 128, spin = 20, pulse = 0.08, period = 1.8, below = true },
+}
+M.decimation = {
+  { file = "decimation_m1", x = 54.4, y = 159.2, size = 256, flame = 0.06, period = 0.47, phase = 0, below = true },
+  { file = "decimation_m2", x = 85.6, y = 159.2, size = 256, flame = 0.06, period = 0.53, phase = 0.37, below = true },
+  { file = "decimation_m3", x = 70, y = 159.2, size = 256, flame = 0.06, period = 0.6, phase = 0.74, below = true },
+}

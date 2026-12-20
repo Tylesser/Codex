@@ -42,7 +42,8 @@ A.COMBAT_KEY, A.BUILD_KEY, A.POS_KEY = "procArtCombat", "procArtBuild", "procArt
 -- faintly instead (the round stack marks of the first version are gone: the user didn't like them).
 A.STAGED = { heating_up = 2, echo_of_command = 2, echo_of_righteousness = 2, echo_of_justice = 2, echo_of_fury = 2,
   echo_of_light = 2, echo_of_wisdom = 2,
-  arcane_blast = 3 } -- [key] = steps before the full piece (Arcane Blast stacks to 4: a third step, the emblem's glow)
+  arcane_blast = 3, -- [key] = steps before the full piece (Arcane Blast stacks to 4: a third step, the emblem's glow)
+  maelstrom_weapon = 4 } -- (Maelstrom Weapon stacks to 5: a counter like Arcane Blast's, steps 1-4, full at 5)
 local BRAND = ns.PROC_BRAND or "Codex" -- (the standalone: "Proc Glow")
 local MEDIA = ns.PROC_MEDIA or ("Interface\\AddOns\\" .. addonName .. "\\Modules\\QoL\\Media\\")
 A.ARC = MEDIA .. "ProcSide"
@@ -132,6 +133,10 @@ A.CODEX = {
   { "clearcasting_druid", "Clearcasting", "Druid" }, { "clearcasting_shaman", "Clearcasting", "Shaman" },
   { "missile_barrage", "Missile Barrage", "Mage" }, { "heating_up", "Heating Up", "Mage" },
   { "arcane_blast", "Arcane Blast", "Mage" },
+  -- 2026-12-20: the procs competitors cover that Forever players can get from their talent trees
+  { "maelstrom_weapon", "Maelstrom Weapon", "Shaman" }, { "fingers_of_frost", "Fingers of Frost", "Mage" },
+  { "eclipse", "Eclipse", "Druid" }, { "infusion_of_light", "Infusion of Light", "Paladin" },
+  { "decimation", "Decimation", "Warlock" },
 }
 A.codexKeys = {}
 for _, entry in ipairs(A.CODEX) do
@@ -236,13 +241,16 @@ A.COLORS = {
   echo_of_wisdom = { 0.27, 0.67, 0.94 }, shadow_trance = { 0.51, 0.16, 0.86 },
   clearcasting_mage = { 0.35, 0.47, 1.00 }, clearcasting_druid = { 0.24, 0.75, 0.35 },
   clearcasting_shaman = { 0.16, 0.71, 0.94 }, missile_barrage = { 0.78, 0.31, 1.00 }, heating_up = { 1.00, 0.38, 0.08 },
-  arcane_blast = { 1.00, 0.27, 0.78 },
+  arcane_blast = { 1.00, 0.27, 0.78 }, maelstrom_weapon = { 0.27, 0.43, 1.00 },
+  fingers_of_frost = { 0.43, 0.84, 1.00 }, eclipse = { 0.59, 0.47, 1.00 }, infusion_of_light = { 1.00, 0.73, 0.36 },
+  decimation = { 0.51, 0.87, 0.16 },
 }
 -- procs without a piece of ours that share one's meaning (lower case)
 A.COLOR_LIKE = { ["blade of justice"] = "hammer_of_wrath", ["art of war"] = "hammer_of_wrath",
   ["exorcism"] = "hammer_of_wrath", ["pyroblast"] = "heating_up", ["hot streak"] = "heating_up",
   ["nightfall"] = "shadow_trance", ["shadow bolt"] = "shadow_trance", ["arcane missiles"] = "missile_barrage",
-  ["unsealed wrath"] = "echo_of_command" }
+  ["unsealed wrath"] = "echo_of_command", ["lightning bolt"] = "maelstrom_weapon", ["ice lance"] = "fingers_of_frost",
+  ["starfire"] = "eclipse", ["holy light"] = "infusion_of_light", ["soul fire"] = "decimation" }
 
 function A.ColorMode()
   local value = Q.DB()[A.COLOR_KEY]
@@ -549,9 +557,10 @@ A.DUST = { -- [Codex piece] = particle kind (proc-codex-art.py ARTS; keep in ste
   overpower = "ember", revenge = "ember", execute = "ember", echo_of_fury = "ember", heating_up = "ember",
   victory_rush = "spark", riposte = "spark", counterattack = "spark", hammer_of_wrath = "spark",
   echo_of_command = "spark", echo_of_righteousness = "spark", echo_of_light = "spark", clearcasting_shaman = "spark",
-  missile_barrage = "spark", arcane_blast = "spark",
+  missile_barrage = "spark", arcane_blast = "spark", maelstrom_weapon = "spark", infusion_of_light = "spark",
+  decimation = "ember",
   mongoose_bite = "mote", echo_of_justice = "mote", echo_of_wisdom = "mote", shadow_trance = "mote",
-  clearcasting_mage = "mote", clearcasting_druid = "mote",
+  clearcasting_mage = "mote", clearcasting_druid = "mote", fingers_of_frost = "mote", eclipse = "mote",
 }
 A.DUST_COUNT = { ember = 16, spark = 12, mote = 14 }
 local DUST_CX, DUST_CY, DUST_R = 230, 128, 190

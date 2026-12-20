@@ -98,6 +98,40 @@ P.AURAS = {
     stacks = 4, secretStacks = true, spells = { "Arcane Blast" }, duration = 18,
     castTime = { cost = true, spell = 1239696, ref = 5143, step = 1 }, -- Arcane Blast and Arcane Missiles (rank 1)
     spellIDs = { 1239696, 1239697, 1239699, 1239700 } },
+  -- 2026-12-20 (the procs SpellActivationOverlay covers, kept to what a Forever player can get): Forever's talent trees
+  -- (wago.tools wowf TraitDefinition via SkillLineXTraitTree, build 1.60.1.71542) hold these Season of Discovery runes
+  -- as talents; their other runes (Brain Freeze, Sudden Death, The Art of War, Lock and Load, Surge of Light,
+  -- Serendipity, Sword and Board, Tidal Waves, Taste for Blood, Rolling Thunder) are in no tree: Forever has no
+  -- engraving. Buffs, stacks (SpellAuraOptions.CumulativeAura) and times (SpellMisc.DurationIndex) from the same build;
+  -- notIDs: each talent's passive and its "Gain the ... ability" spell, which have the proc's name.
+  -- Maelstrom Weapon (shaman talent 408498): melee hits stack buff 408505 up to 5, each -20 % cast time and mana for
+  -- your next Lightning Bolt; at 5 it is instant. In a fight the count comes from Lightning Bolt's cast time against
+  -- Healing Wave's (instant = all five: castTime.instant; Nature's Swiftness makes both instant, which reads nothing),
+  -- else from the cooldown manager when the buff is tracked there (secretStacks).
+  { name = "Maelstrom Weapon", ids = { 408505 }, notIDs = { [408498] = true, [409946] = true }, class = "SHAMAN",
+    stacks = 5, secretStacks = true, spells = { "Lightning Bolt" }, duration = 30,
+    castTime = { spell = 403, ref = 331, step = 0.2, instant = true }, -- Lightning Bolt and Healing Wave (rank 1)
+    spellIDs = { 403, 529, 548, 915, 943, 6041, 10391, 10392, 15207, 15208 } },
+  -- Fingers of Frost (mage talent 400647): chill effects give buff 400670 (2 charges; 400669 its hidden twin): your
+  -- next spells treat the target as frozen, so Ice Lance (Forever's ranks 1312002, 400640, 1240044-1240047) hits for
+  -- triple. One charge is the proc already.
+  { name = "Fingers of Frost", ids = { 400670, 400669 }, notIDs = { [400647] = true, [401741] = true },
+    class = "MAGE", spells = { "Ice Lance" }, duration = 15,
+    spellIDs = { 1312002, 400640, 1240044, 1240045, 1240046, 1240047 } },
+  -- Eclipse (druid talent 408248): Wrath gives buff 408255 (up to 4 charges): your next Starfires cast faster.
+  -- notIDs: 441260 is a lasting aura of that name, not the proc.
+  { name = "Eclipse", ids = { 408255 }, notIDs = { [408248] = true, [409813] = true, [441260] = true },
+    class = "DRUID", spells = { "Starfire" }, duration = 15,
+    spellIDs = { 2912, 8949, 8950, 8951, 9875, 9876, 25298 } },
+  -- Infusion of Light (paladin talent 426065): Holy Shock and Flash of Light crits give buff 437063: your next Holy
+  -- Light casts 1 s faster.
+  { name = "Infusion of Light", ids = { 437063 }, notIDs = { [426065] = true, [426179] = true }, class = "PALADIN",
+    spells = { "Holy Light" }, duration = 15,
+    spellIDs = { 635, 639, 647, 1026, 1042, 3472, 10328, 10329, 25292 } },
+  -- Decimation (warlock talent 440870): Shadow Bolt or Searing Pain on a target under 35 % gives buff 440873: Soul
+  -- Fire casts 40 % faster and costs no shard.
+  { name = "Decimation", ids = { 440873 }, notIDs = { [440870] = true, [440923] = true }, class = "WARLOCK",
+    spells = { "Soul Fire" }, duration = 10, spellIDs = { 6353, 17924 } },
 }
 
 -- Unsealed Wrath (Forever paladin talent 1310735): melee attacks store copies of your seal as an "Echo of <seal>"
@@ -117,7 +151,7 @@ P.SPELL_IDS = {
   ["Shadow Bolt"] = 686, ["Arcane Missiles"] = 5143, ["Arcane Explosion"] = 1449, ["Blizzard"] = 10,
   ["Flamestrike"] = 2120, ["Shred"] = 5221, ["Maul"] = 6807, ["Healing Touch"] = 5185, ["Regrowth"] = 8936,
   ["Lightning Bolt"] = 403, ["Chain Lightning"] = 421, ["Chain Heal"] = 1064, ["Pyroblast"] = 11366,
-  ["Arcane Blast"] = 1239696,
+  ["Arcane Blast"] = 1239696, ["Ice Lance"] = 1312002, ["Starfire"] = 2912, ["Holy Light"] = 635, ["Soul Fire"] = 6353,
 }
 for _, echo in ipairs({ { "Fury", 1311701 }, { "Command", 1311703 }, { "Righteousness", 1311704 },
   { "Justice", 1311705 }, { "Light", 1328198 }, { "Wisdom", 1328206 } }) do
@@ -1861,6 +1895,9 @@ function P.CastRatio(match)
   end
   local read = spec.cost and ManaCost or Time
   local own, ref = read(spec.spell), read(spec.ref)
+  if spec.instant and own == 0 and ref and ref > 0 then
+    return 0 -- every stack: the cast is instant (Maelstrom Weapon at 5), while the ref spell still has a cast time
+  end
   if own and ref and own > 0 and ref > 0 then
     return own / ref
   end
@@ -1910,7 +1947,8 @@ function P.LearnCast(match, count)
   if count == 0 then
     local ratio, base = P.CastRatio(match), P.castBase[match]
     -- (a stale reading can't win: the buff only shortens the cast / only raises the cost)
-    if ratio and (not base or (match.castTime.cost and ratio < base) or (not match.castTime.cost and ratio > base)) then
+    if ratio and ratio > 0
+      and (not base or (match.castTime.cost and ratio < base) or (not match.castTime.cost and ratio > base)) then
       P.castBase[match] = ratio
     end
     return
@@ -2489,6 +2527,8 @@ P.PROC_SOUNDS = {
   ["hammer of wrath"] = "holy_hammer", ["blade of justice"] = "holy_hammer", ["art of war"] = "holy_hammer",
   ["unsealed wrath"] = "holy_echo", ["shadow trance"] = "shadow", ["nightfall"] = "shadow",
   ["missile barrage"] = "missiles", ["heating up"] = "fire", ["hot streak"] = "fire", ["pyroblast"] = "fire",
+  ["maelstrom weapon"] = "lightning", ["fingers of frost"] = "arcane", ["eclipse"] = "nature",
+  ["infusion of light"] = "holy_echo", ["decimation"] = "fire",
 }
 P.CLEARCASTING_SOUNDS = { MAGE = "arcane", DRUID = "nature", SHAMAN = "lightning" }
 P.CLASS_SOUNDS = { WARRIOR = "sword_clash", ROGUE = "parry", HUNTER = "beast_snap", PALADIN = "holy_echo",

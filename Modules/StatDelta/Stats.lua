@@ -418,14 +418,25 @@ local function ColorIsRed(color)
   return type(color) == "table" and S.Readable(color.r) and IsRed(color.r, color.g, color.b)
 end
 
+-- The level a red "Requires Level 32" line asks for (ITEM_MIN_LEVEL, any client language), else nil.
+local function RequiredLevel(text)
+  if type(text) ~= "string" or not S.Readable(text) then
+    return nil
+  end
+  local pattern = FormatToPattern(ITEM_MIN_LEVEL, { "int" })
+  local level = pattern and text:match(pattern)
+  return level and ToNumber(level) or nil
+end
+
 -- Returns the tooltip lines ({ left, right }) and whether any line is red, or nil when the game has no
--- tooltip data for the link yet. Secret texts are skipped.
+-- tooltip data for the link yet. Secret texts are skipped. Third value: the level asked for when the only red
+-- line is "Requires Level N" (the auction house's upgrades say "needs level N" for those).
 local function GetTooltipLines(link)
   local data = C_TooltipInfo and C_TooltipInfo.GetHyperlink and C_TooltipInfo.GetHyperlink(link)
   if not (data and type(data.lines) == "table") then
     return nil
   end
-  local lines, red = {}, false
+  local lines, red, levelOnly, needLevel = {}, false, true, nil
   for _, line in ipairs(data.lines) do
     if line.leftText == nil and TooltipUtil and TooltipUtil.SurfaceArgs then
       TooltipUtil.SurfaceArgs(line)
@@ -434,11 +445,18 @@ local function GetTooltipLines(link)
     if type(left) == "string" and S.Readable(left) then
       table.insert(lines, { left, (type(right) == "string" and S.Readable(right)) and right or nil })
     end
-    if ColorIsRed(line.leftColor) or (right and ColorIsRed(line.rightColor)) then
+    local leftRed, rightRed = ColorIsRed(line.leftColor), right and ColorIsRed(line.rightColor)
+    if leftRed or rightRed then
       red = true
+      local level = leftRed and not rightRed and RequiredLevel(left)
+      if level then
+        needLevel = level
+      else
+        levelOnly = false
+      end
     end
   end
-  return lines, red
+  return lines, red, red and levelOnly and needLevel or nil
 end
 
 -- Parses tooltip lines: plain strings, or { leftText, rightText }.
@@ -462,14 +480,16 @@ end
 
 local cache = {}
 local usableCache = {}
+local levelCache = {} -- link -> the level it needs when that is the only thing in red (false: something else)
 
 local function Scan(link)
-  local lines, red = GetTooltipLines(link)
+  local lines, red, needLevel = GetTooltipLines(link)
   if not lines then
     return
   end
   cache[link] = ParseAll(lines)
   usableCache[link] = not red
+  levelCache[link] = needLevel or false
 end
 
 -- Stats printed on the item (no conversions). Returns nil while the item isn't loaded yet.
@@ -496,9 +516,24 @@ function S.IsItemUsable(link)
   return usableCache[link]
 end
 
+-- The level an item you can't use yet needs, when only its level is in red (the right armor type, weapon skill
+-- and class); nil while not loaded, false otherwise (usable items too).
+function S.LevelLocked(link)
+  if usableCache[link] == nil then
+    if not GetItemInfo(link) then
+      return nil
+    end
+    Scan(link)
+  end
+  if usableCache[link] == nil then
+    return nil
+  end
+  return levelCache[link] or false
+end
+
 -- Level up or new weapon skill: what's red changes, the stats don't.
 function S.ForgetUsable()
-  usableCache = {}
+  usableCache, levelCache = {}, {}
 end
 
 function S.ParseLines(lines)
@@ -511,7 +546,7 @@ end
 -- For tests: rebuild the localized patterns after changing the global strings.
 function S.RebuildLocalized()
   BuildLocalized()
-  cache, usableCache = {}, {}
+  cache, usableCache, levelCache = {}, {}, {}
 end
 
 function S.SumStats(list)

@@ -15,6 +15,7 @@ local L = ns.L
 --   block, panel, tooltip, tooltipValue, craftReagents, ahCut (percent), sortKey, ascending, craftableOnly,
 --   hideUnpriced, raidOnly, minProfitOn, minProfit (copper), ownedFree, ownedAlts, listedOften, cooldownNote, tab,
 --   materialSort, materialAscending, materialsOwnedOnly, materialsPosition, materialIDs (Materials.lua),
+--   vendorMode, rowTags, trainerProfit, trainerRecipes (Trainer.lua), routeTarget, routePosition (RouteWindow.lua),
 --   cooldowns = { ["Realm-Name"] = { name, class, recipes = { [recipe name] = { readyAt, prof, icon, charges,
 --     maxCharges, told } } } },  -- crafting cooldowns (Cooldowns.lua)
 -- }
@@ -46,6 +47,12 @@ P.DEFAULTS = {
   -- materialsPosition: where the list stands when opened without a profession window (/codex herb)
   -- materialIDs = { build, done, [subclass] = { itemID, ... } }: the game's item list, read once per build
   cooldownNote = true,  -- a chat line when a crafting cooldown of this character is ready
+  vendorMode = false,   -- value = what the product sells for at a vendor (the game's sell price) instead of the AH
+  rowTags = true,       -- a "+12g" profit tag on each recipe row of the profession window (RowTags.lua)
+  trainerProfit = true, -- profit and payback on a profession trainer's recipes (Trainer.lua)
+  -- trainerRecipes = { [recipe spell ID] = { rank, cost } }: what profession trainers the player opened ask
+  -- routeTarget = { [skill line] = skill }, routePosition: the leveling route window (RouteWindow.lua);
+  -- routeQueued = { [recipe name] = crafts }: what the route put on the queue (Route.lua R.Shop)
   cooldowns = {},
   characters = {},
   vendor = {},
@@ -111,6 +118,14 @@ local function Readable(value)
   return value ~= nil and (not canaccessvalue or canaccessvalue(value))
 end
 P.Readable = Readable
+
+-- A number the module may read (not a secret value), else nil.
+function P.Number(value)
+  if type(value) ~= "number" or (issecretvalue and issecretvalue(value)) then
+    return nil
+  end
+  return value
+end
 
 -- Items ---------------------------------------------------------------------------------------------------
 
@@ -296,6 +311,29 @@ local function ProductPrice(link, itemID)
   return price, seen
 end
 P.ProductPrice = ProductPrice
+
+-- What a vendor pays for one of the item (the game's own sell price, GetItemInfo's 11th value), or nil when the
+-- item isn't loaded yet or can't be sold.
+local function Eleventh(ok, ...)
+  if ok then
+    return (select(11, ...))
+  end
+  return nil
+end
+
+function P.SellPrice(itemID)
+  local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+  if not (itemID and getInfo) then
+    return nil
+  end
+  local price = P.Number(Eleventh(pcall(getInfo, itemID)))
+  return price and price > 0 and price or nil
+end
+
+-- Whether values are vendor sell prices instead of auction prices (the profit list's Vendor box).
+function P.VendorMode()
+  return P.db ~= nil and P.db.vendorMode == true
+end
 
 function P.VendorPrice(itemID)
   local vendor = P.db and P.db.vendor
@@ -527,13 +565,39 @@ function P.Evaluate(entry, ownedFree, crafts)
 
   local unitAH, seen = ProductPrice(entry.link, entry.itemID)
   entry.unitAH, entry.seen = unitAH, seen
-  if unitAH then
+  -- vendor mode: the value is what a vendor pays for what one craft makes (no AH cut, no scan needed)
+  entry.valueSource = P.VendorMode() and "vendor" or "auction"
+  entry.unitSell = nil
+  if entry.valueSource == "vendor" then
+    entry.unitSell = P.SellPrice(entry.itemID)
+    entry.value = entry.unitSell and math.floor(entry.unitSell * (entry.numMade or 1)) or nil
+  elseif unitAH then
     entry.value = math.floor(unitAH * (entry.numMade or 1) * P.Keep())
+  else
+    entry.value = nil
+  end
+  if entry.value then
     entry.profit = entry.value - cost
     entry.margin = cost > 0 and entry.profit / cost or nil
   else
-    entry.value, entry.profit, entry.margin = nil, nil, nil
+    entry.profit, entry.margin = nil, nil
   end
+end
+
+-- "+12g", "-35s", "+80c": a profit in its largest coin only (the profession window's row tags).
+function P.TagMoney(amount)
+  if amount == nil then
+    return nil
+  end
+  local sign = amount < 0 and "-" or "+"
+  amount = math.floor(math.abs(amount) + 0.5)
+  if amount >= 10000 then
+    local gold = math.floor(amount / 10000)
+    return sign .. (BreakUpLargeNumbers and BreakUpLargeNumbers(gold) or gold) .. "g"
+  elseif amount >= 100 then
+    return sign .. math.floor(amount / 100) .. "s"
+  end
+  return sign .. amount .. "c"
 end
 
 -- Entries without a value for the sort key always go to the bottom.
@@ -866,6 +930,7 @@ end
 
 function P.ClearQueue()
   P.DB().queue = {}
+  P.db.routeQueued = nil -- (the leveling route's share of the queue, Route.lua)
 end
 
 -- Reagents to buy for every queued craft. What you own (bags and bank) is used first; a reagent that make or

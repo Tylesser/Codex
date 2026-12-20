@@ -110,7 +110,7 @@ ns.AREA_TABS = {
   },
   tooltips = {
     { "Look", { "part-tooltips" }, L["Look"] },
-    { "Extra lines", { "qol-questTooltips", "qol-gatherTooltips", "qol-dropTooltips", "tooltipextras" }, L["Extra lines"] },
+    { "Extra lines", { "qol-questTooltips", "qol-gatherTooltips", "qol-dropTooltips", "qol-usedForTooltips", "qol-disenchantTooltips", "tooltipextras" }, L["Extra lines"] },
   },
   trade = {
     { "Auction house", { "auction", "auction-lists", "auction-prices" }, L["Auction house"] },

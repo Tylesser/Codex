@@ -22,6 +22,8 @@ ns.defaults = {
   readyCheck = true, -- name what is missing at a ready check (Group.lua)
   worldAlerts = true, -- world buff alerts: heralds' yells, the guild's, and 5 minutes left (WorldBuffs.lua)
   restock = true, -- the restock panel beside the merchant window (Restock.lua)
+  buttonGlow = true, -- your action buttons that give a missing buff glow (ButtonGlow.lua)
+  favour = false, -- the next buff key gives a buff back to whoever buffed you (Favour.lua)
 }
 
 -- Icon shapes, in the order the options button cycles through them.
@@ -139,6 +141,7 @@ function ns.ReadBuffs(unit)
           expires = Plain(aura.expirationTime) or 0,
           mine = mine,
           spellId = Plain(aura.spellId), -- (camp buffs, Party.lua ns.CAMP_BUFFS)
+          source = type(source) == "string" and source or nil, -- the caster's unit token (Favour.lua)
         }
       end
     end
@@ -506,6 +509,7 @@ function ns.Scan()
     end
   end
   ns.ScanWeapons()
+  ns.NoteFavours(buffs, complete) -- who buffed you, to give one back (Favour.lua)
 end
 
 function ns.StateOf(entry)

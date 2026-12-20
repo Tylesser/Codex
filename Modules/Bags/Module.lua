@@ -163,11 +163,43 @@ function B.Enable()
   B.running = true
 end
 
+-- The helpers that don't need Codex's bag window (2026-12-20: the user has Baganator, which leaves the module
+-- "standalone" and B.Enable never runs): the full bags helper's loot coins and Delete strip, free slots and ammo
+-- counts, and the characters overview's recording. They start right after the modules (a wrap of
+-- ns.EnableModules, so nothing is made before), while the module is on or only stands aside for Baganator, never
+-- while the player switched it off.
+function B.StartHelpers()
+  if B.helpersRunning then
+    return true
+  end
+  local state = ns.ModuleState("bags")
+  if state ~= "on" and state ~= "standalone" then
+    return false
+  end
+  B.DB()
+  B.helpersRunning = true
+  B.full.Enable()  -- full bags helper (FullBags.lua)
+  B.ammo.Enable()  -- free slots on the backpack button, all ammo on the ammo slot (Ammo.lua)
+  B.alts.Enable()  -- level, XP and professions for the characters overview (Alts.lua)
+  return true
+end
+
+do
+  local enableModules = ns.EnableModules
+  ns.EnableModules = function(...)
+    enableModules(...)
+    local ok, err = pcall(B.StartHelpers)
+    if not ok then
+      geterrorhandler()(err)
+    end
+  end
+end
+
 ns.RegisterModule({
   id = "bags",
   name = L["Bags"],
   -- its section in the Codex window (Areas.lua)
-  area = "items", sectionOrder = 10, pageHeight = 450,
+  area = "items", sectionOrder = 10, pageHeight = 580,
   icon = "Interface\\Icons\\INV_Misc_Bag_08",
   desc = L["One bag window with categories and search, a bank and guild bank window in the same look, every character's bags, bank and money, and item counts in tooltips."],
   standalone = "Baganator",
@@ -185,11 +217,20 @@ ns.RegisterModule({
   Status = function()
     return B.StatusText()
   end,
+  -- /codex alts: every character side by side (Alts.lua)
+  commands = {
+    alts = function()
+      B.alts.Toggle()
+    end,
+  },
+  standaloneCommands = { alts = true }, -- (the overview also works while Baganator keeps the bags: Events.lua)
   -- /codex bags open
   Slash = function(_, rest)
     rest = rest:lower()
     if rest == "open" or rest == "show" then
       B.Toggle()
+    elseif rest == "alts" then
+      B.alts.Toggle()
     else
       ns.ShowPage("bags")
     end

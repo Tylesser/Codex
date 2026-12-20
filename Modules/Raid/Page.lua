@@ -19,6 +19,12 @@ C.PARTS = {
     info = L["When the leader asks (Raid check) or at a ready check, your attunement, lockouts, gear durability, fire resistance, flask and food go to the group's Raid Ready and Codex users."] },
   { key = "accept", label = L["Take notes the raid leader sends"],
     info = L["The group's leader and assistants can send their notes to everyone with Codex or Raid Ready. They show under your own."] },
+  { key = "runs", label = L["Record dungeon and raid runs"],
+    info = L["Every dungeon or raid you go into: time inside, deaths, XP, money, bosses and your loot, in the window's Runs tab with best and average times."] },
+  { key = "hourLine", label = L["Instances this hour in chat"],
+    info = L["When you go into a new instance, one chat line with how many new instances your characters entered in the last hour and when the oldest leaves the count."] },
+  { key = "runPanel", label = L["Show the run panel inside"],
+    info = L["A small panel with the run's time, bosses, deaths, XP and money while you are in a dungeon or raid. Drag to move, Alt-drag a corner to resize; its close button hides it for that run."] },
 }
 
 local function Wrap(text)
@@ -63,6 +69,9 @@ function C.BuildPage(page)
     check.codexInfo = part.info
     check:SetScript("OnClick", function(self)
       C.Settings()[part.key] = self:GetChecked() and true or false
+      if C.started and C.CheckRun and (part.key == "runs" or part.key == "runPanel") then
+        C.CheckRun(true) -- starts, ends or shows the run now, not at the next zone change
+      end
       C.RefreshPage()
     end)
     view.checks[part.key] = check

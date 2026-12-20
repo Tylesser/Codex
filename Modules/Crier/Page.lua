@@ -129,6 +129,9 @@ local function Refresh()
   if view.watchStatus then
     view.watchStatus:SetText(C.WatchStatus())
   end
+  if view.craftStatus then
+    view.craftStatus:SetText(C.CraftStatus())
+  end
   -- a row more or less: the section's height changes
   if relayout and view.built and not view.relayingOut and type(ns.RefreshSections) == "function" then
     view.relayingOut = true
@@ -525,6 +528,40 @@ function C.BuildPage(page)
   requests:SetScript("OnClick", function()
     if C.started then
       C.ShowRequests()
+    else
+      C.Say(L["Switch Trade Crier on first (its switch above)."])
+    end
+  end)
+
+  -- crafters in the guild and group (CrierCrafters.lua, 2026-12-20): sharing, the tooltip line, the window
+  local craftLine = UI.Divider(page)
+  craftLine:SetPoint("TOPLEFT", requests, "BOTTOMLEFT", 0, -14)
+  craftLine:SetWidth(width)
+  local craftLabel = UI.Text(page, "body", 13, "bright")
+  craftLabel:SetPoint("TOPLEFT", craftLine, "BOTTOMLEFT", 0, -12)
+  craftLabel:SetText(L["Crafters in your guild"])
+  local craftHint = Wrapped(page, 11, "muted", width)
+  craftHint:SetPoint("TOPLEFT", craftLabel, "BOTTOMLEFT", 0, -4)
+  craftHint:SetText(L["Players with Trade Crier or Codex share what their recipes make with their guild and group (hidden addon messages, never a public channel). Search who can make an item, whisper them, and see their names in item tooltips. Lists not seen for 14 days are forgotten."])
+  anchor = craftHint
+  for index, option in ipairs(C.CRAFT_CHECKS) do
+    local check = UI.Check(page, C.CraftLabel(option.label))
+    check.key = option.key
+    check:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, index == 1 and -10 or -6)
+    check:SetScript("OnClick", function(self)
+      C.SetCraftOption(self.key, self:GetChecked())
+      Changed()
+    end)
+    view.checks[#view.checks + 1] = check
+    anchor = check
+  end
+  view.craftStatus = Wrapped(page, 12, "text", width)
+  view.craftStatus:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -12)
+  local crafters = UI.Button(page, 160, 24, L["Show the crafters"])
+  crafters:SetPoint("TOPLEFT", view.craftStatus, "BOTTOMLEFT", 0, -8)
+  crafters:SetScript("OnClick", function()
+    if C.started then
+      C.ShowCrafters()
     else
       C.Say(L["Switch Trade Crier on first (its switch above)."])
     end

@@ -30,6 +30,13 @@ T.Translations("deDE", {
   ["%s in about %d seconds (%s)."] = "%s in etwa %d Sekunden (%s).",
   ["%s in about %d seconds."] = "%s in etwa %d Sekunden.",
   ["track the world buffs of your faction"] = "die Weltbuffs deiner Fraktion verfolgen",
+  ["Glow on action buttons"] = "Leuchten auf Aktionstasten",
+  ["An action button that would give you a missing tracked buff (its spell, its item, or an oil, poison or imbue for a weapon enchant) glows until the buff is on. Blizzard's bars, Bartender4 and Dominos."] = "Eine Aktionstaste, die dir einen fehlenden verfolgten Stärkungszauber geben würde (sein Zauber, sein Gegenstand oder für eine Waffenverzauberung ein Öl, Gift oder Waffenzauber), leuchtet, bis der Stärkungszauber da ist. Blizzards Leisten, Bartender4 und Dominos.",
+  ["Return the favour"] = "Gefallen erwidern",
+  ["When another player buffs you, the key for the next missing buff gives one of your buffs back to them while nothing of yours is missing, and chat tells you once. Works for group members; others only while the game shows them to addons (your target, mouseover or a nameplate), and they stay your target after the cast. Forgotten after 2 minutes, out of reach, or once given."] = "Wenn dir ein anderer Spieler einen Stärkungszauber gibt, gibt ihm die Taste für den nächsten fehlenden Stärkungszauber einen deiner eigenen zurück, solange dir selbst nichts fehlt, und der Chat sagt es dir einmal. Klappt bei Gruppenmitgliedern; bei anderen nur, solange das Spiel sie Addons zeigt (dein Ziel, unter der Maus oder eine Namensplakette), und sie bleiben nach dem Zauber dein Ziel. Vergessen nach 2 Minuten, außer Reichweite oder sobald gegeben.",
+  ["Press %s to give %s back to %s."] = "Drücke %s, um %s an %s zurückzugeben.",
+  ["%s buffed you: set a key for the next missing buff in the options to give %s back."] = "%s hat dir einen Stärkungszauber gegeben: Lege in den Optionen eine Taste für den nächsten fehlenden Stärkungszauber fest, um %s zurückzugeben.",
+  ["Now: give %s back to %s"] = "Jetzt: %s an %s zurückgeben",
 })
 
 T.Translations("frFR", {
@@ -57,6 +64,13 @@ T.Translations("frFR", {
   ["%s in about %d seconds (%s)."] = "%s dans environ %d secondes (%s).",
   ["%s in about %d seconds."] = "%s dans environ %d secondes.",
   ["track the world buffs of your faction"] = "suivre les buffs mondiaux de votre faction",
+  ["Glow on action buttons"] = "Lueur sur les boutons d'action",
+  ["An action button that would give you a missing tracked buff (its spell, its item, or an oil, poison or imbue for a weapon enchant) glows until the buff is on. Blizzard's bars, Bartender4 and Dominos."] = "Un bouton d'action qui vous donnerait une amélioration suivie manquante (son sort, son objet, ou une huile, un poison ou une arme imprégnée pour un enchantement d'arme) brille jusqu'à ce que l'amélioration soit active. Barres de Blizzard, Bartender4 et Dominos.",
+  ["Return the favour"] = "Rendre la pareille",
+  ["When another player buffs you, the key for the next missing buff gives one of your buffs back to them while nothing of yours is missing, and chat tells you once. Works for group members; others only while the game shows them to addons (your target, mouseover or a nameplate), and they stay your target after the cast. Forgotten after 2 minutes, out of reach, or once given."] = "Quand un autre joueur vous donne une amélioration, la touche de la prochaine amélioration manquante lui rend l'une des vôtres tant qu'il ne vous manque rien, et le chat vous le dit une fois. Fonctionne pour les membres du groupe ; pour les autres seulement tant que le jeu les montre aux addons (votre cible, sous la souris ou une barre de nom), et ils restent votre cible après le sort. Oublié après 2 minutes, hors de portée ou une fois rendu.",
+  ["Press %s to give %s back to %s."] = "Appuyez sur %s pour rendre %s à %s.",
+  ["%s buffed you: set a key for the next missing buff in the options to give %s back."] = "%s vous a donné une amélioration : choisissez une touche pour la prochaine amélioration manquante dans les options pour rendre %s.",
+  ["Now: give %s back to %s"] = "Maintenant : rendre %s à %s",
 })
 
 T.Translations("esES", {
@@ -84,6 +98,13 @@ T.Translations("esES", {
   ["%s in about %d seconds (%s)."] = "%s en unos %d segundos (%s).",
   ["%s in about %d seconds."] = "%s en unos %d segundos.",
   ["track the world buffs of your faction"] = "seguir los beneficios de mundo de tu facción",
+  ["Glow on action buttons"] = "Brillo en los botones de acción",
+  ["An action button that would give you a missing tracked buff (its spell, its item, or an oil, poison or imbue for a weapon enchant) glows until the buff is on. Blizzard's bars, Bartender4 and Dominos."] = "Un botón de acción que te daría un beneficio seguido que falta (su hechizo, su objeto, o un aceite, veneno o imbuición para un encantamiento de arma) brilla hasta que tengas el beneficio. Barras de Blizzard, Bartender4 y Dominos.",
+  ["Return the favour"] = "Devolver el favor",
+  ["When another player buffs you, the key for the next missing buff gives one of your buffs back to them while nothing of yours is missing, and chat tells you once. Works for group members; others only while the game shows them to addons (your target, mouseover or a nameplate), and they stay your target after the cast. Forgotten after 2 minutes, out of reach, or once given."] = "Cuando otro jugador te da un beneficio, la tecla del siguiente beneficio que falte le devuelve uno de los tuyos mientras no te falte nada, y el chat te lo dice una vez. Funciona con miembros del grupo; con otros solo mientras el juego los muestra a los addons (tu objetivo, bajo el ratón o una placa de nombre), y siguen siendo tu objetivo tras el hechizo. Se olvida tras 2 minutos, fuera de alcance o una vez devuelto.",
+  ["Press %s to give %s back to %s."] = "Pulsa %s para devolver %s a %s.",
+  ["%s buffed you: set a key for the next missing buff in the options to give %s back."] = "%s te dio un beneficio: elige en las opciones una tecla para el siguiente beneficio que falte para devolver %s.",
+  ["Now: give %s back to %s"] = "Ahora: devolver %s a %s",
 })
 
 T.Translations("ruRU", {
@@ -111,6 +132,13 @@ T.Translations("ruRU", {
   ["%s in about %d seconds (%s)."] = "%s примерно через %d сек. (%s).",
   ["%s in about %d seconds."] = "%s примерно через %d сек.",
   ["track the world buffs of your faction"] = "отслеживать мировые баффы вашей фракции",
+  ["Glow on action buttons"] = "Подсветка кнопок действий",
+  ["An action button that would give you a missing tracked buff (its spell, its item, or an oil, poison or imbue for a weapon enchant) glows until the buff is on. Blizzard's bars, Bartender4 and Dominos."] = "Кнопка действия, которая дала бы вам недостающий отслеживаемый бафф (его заклинание, его предмет или, для улучшения оружия, масло, яд или чары шамана), светится, пока бафф не появится. Панели Blizzard, Bartender4 и Dominos.",
+  ["Return the favour"] = "Ответная любезность",
+  ["When another player buffs you, the key for the next missing buff gives one of your buffs back to them while nothing of yours is missing, and chat tells you once. Works for group members; others only while the game shows them to addons (your target, mouseover or a nameplate), and they stay your target after the cast. Forgotten after 2 minutes, out of reach, or once given."] = "Когда другой игрок накладывает на вас бафф, клавиша следующего недостающего баффа отвечает ему одним из ваших, пока у вас самих ничего не недостаёт, и чат сообщает об этом один раз. Работает для членов группы; для остальных — только пока игра показывает их аддонам (ваша цель, под курсором или индикатор здоровья), и после заклинания они остаются вашей целью. Забывается через 2 минуты, вне досягаемости или после ответа.",
+  ["Press %s to give %s back to %s."] = "Нажмите %s, чтобы ответить заклинанием %s игроку %s.",
+  ["%s buffed you: set a key for the next missing buff in the options to give %s back."] = "%s наложил(а) на вас бафф: назначьте в настройках клавишу следующего недостающего баффа, чтобы ответить заклинанием %s.",
+  ["Now: give %s back to %s"] = "Сейчас: ответить %s игроку %s",
 })
 
 T.Translations("ptBR", {
@@ -138,4 +166,11 @@ T.Translations("ptBR", {
   ["%s in about %d seconds (%s)."] = "%s em cerca de %d segundos (%s).",
   ["%s in about %d seconds."] = "%s em cerca de %d segundos.",
   ["track the world buffs of your faction"] = "rastrear os bônus mundiais da sua facção",
+  ["Glow on action buttons"] = "Brilho nos botões de ação",
+  ["An action button that would give you a missing tracked buff (its spell, its item, or an oil, poison or imbue for a weapon enchant) glows until the buff is on. Blizzard's bars, Bartender4 and Dominos."] = "Um botão de ação que daria a você um bônus acompanhado que falta (seu feitiço, seu item, ou um óleo, veneno ou imbuição para um encantamento de arma) brilha até o bônus estar ativo. Barras da Blizzard, Bartender4 e Dominos.",
+  ["Return the favour"] = "Retribuir o favor",
+  ["When another player buffs you, the key for the next missing buff gives one of your buffs back to them while nothing of yours is missing, and chat tells you once. Works for group members; others only while the game shows them to addons (your target, mouseover or a nameplate), and they stay your target after the cast. Forgotten after 2 minutes, out of reach, or once given."] = "Quando outro jogador lança um bônus em você, a tecla do próximo bônus que falta devolve um dos seus a ele enquanto nada seu estiver faltando, e o chat avisa uma vez. Funciona com membros do grupo; com outros só enquanto o jogo os mostra aos addons (seu alvo, sob o mouse ou uma placa de nome), e eles continuam como seu alvo depois do feitiço. Esquecido após 2 minutos, fora de alcance ou depois de devolvido.",
+  ["Press %s to give %s back to %s."] = "Pressione %s para devolver %s a %s.",
+  ["%s buffed you: set a key for the next missing buff in the options to give %s back."] = "%s lançou um bônus em você: defina nas opções uma tecla para o próximo bônus que falta para devolver %s.",
+  ["Now: give %s back to %s"] = "Agora: devolver %s a %s",
 })

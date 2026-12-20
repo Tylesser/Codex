@@ -381,6 +381,8 @@ Q.SECTIONS = {
   repairWarn = { area = "trade", order = 34, title = L["Repair warning"] },
   questTidy = { area = "quests", order = 42, title = L["Tidy the quest log"] },
   dropTooltips = { area = "tooltips", order = 35, title = L["Drop sources in tooltips"] },
+  usedForTooltips = { area = "tooltips", order = 36, title = L["What items are used for"] },
+  disenchantTooltips = { area = "tooltips", order = 37, title = L["Disenchant value in tooltips"] },
 }
 
 local function ModuleOff()

@@ -45,6 +45,11 @@ function C.Look(button)
   button.label:SetTextColor(UI.Unpack(ns.InkTheme().accent))
 end
 
+-- The crafters window's search box (CrierCrafters.lua): Codex's own edit box.
+function C.NewEditBox(parent, width, height)
+  return ns.UI.EditBox(parent, width, height)
+end
+
 function C.OpenOptions()
   ns.ShowPage("crier")
 end

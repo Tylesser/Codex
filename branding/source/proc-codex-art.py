@@ -28,7 +28,8 @@ is a little brighter (as thin as the others'), and two more files show the steps
 
 Counters (COUNTERS: Arcane Blast, 4 stacks, 2026-12-20) build up as a gauge instead: the outer arc in one segment per
 stack lit from the bottom up and one diamond per stack under the orb, the rest faintly drawn; <key>_s1 .. _s3 = 1-3
-stacks, <key>.tga = all four.
+stacks, <key>.tga = all four. Maelstrom Weapon (5 stacks, same day) is one too: five segments and five diamonds under
+the storm's eye, <key>_s1 .. _s4 = 1-4 stacks (STEPS), the full piece = five with a bolt in the eye.
 
 Upright on top and bottom (2026-11-29, the user's "when top or bottom selected can we rotate icons to look normal"):
 ProcArt.lua turns a side piece a quarter for the top and bottom places, which laid the emblem on its side. Every full
@@ -38,7 +39,9 @@ ProcArt.lua moves their pivots the same way (A.UprightPoint) and draws them untu
 
 Keys (ProcArt.lua, A.CODEX): overpower, revenge, execute, victory_rush, riposte, counterattack, mongoose_bite,
 hammer_of_wrath, unsealed_wrath, shadow_trance, clearcasting_mage, clearcasting_druid, clearcasting_shaman,
-missile_barrage, heating_up, arcane_blast.
+missile_barrage, heating_up, arcane_blast, maelstrom_weapon, fingers_of_frost, eclipse, infusion_of_light, decimation
+(2026-12-20: the procs competitors cover that Forever players can get from their talent trees; Maelstrom Weapon is a
+counter of five).
 """
 import io
 import math
@@ -405,6 +408,144 @@ def e_arcane_blast(d):
     _arcane_orb(d)
 
 
+# The procs competitors cover that Forever players can get (2026-12-20: Forever's talent trees): Maelstrom Weapon,
+# Fingers of Frost, Eclipse, Infusion of Light, Decimation.
+
+MAELSTROM_PIPS = (-18, -9, 0, 9, 18)  # Maelstrom Weapon's five stacks, left to right under the eye
+MAELSTROM_BOLT = [(3, -15), (-5, -1), (0.5, -1), (-3.5, 14), (6.5, -4), (1, -4), (6, -15)]
+
+
+def _maelstrom_swirl(d):
+    # the storm's three arms round the eye (they turn in game: MOTION)
+    for i in range(3):
+        a = i * 120
+        pts = [rotate([(0, -(21 + 10 * t))], a + 75 * t)[0] for t in (k / 12 for k in range(13))]
+        stroke(d, pts, 3.4, 0.8)
+
+
+def _maelstrom_pip(d, x):
+    y = 38 - abs(x) * 0.3
+    poly(d, [(x, y - 4.4), (x + 3, y), (x, y + 4.4), (x - 3, y)])
+
+
+def _maelstrom_eye(d, lit=5):
+    # the eye of the storm in its ring and a diamond per stack so far (all five: the full piece, a bolt in the eye).
+    # Building up, a spark in the ring grows with each stack
+    ring(d, 0, 0, 17, 1.6)
+    if lit >= 5:
+        poly(d, MAELSTROM_BOLT)
+    else:
+        disc(d, 0, 0, 2.4 + 1.8 * lit)
+    for x in MAELSTROM_PIPS[:lit]:
+        _maelstrom_pip(d, x)
+
+
+def _maelstrom_unlit(lit):
+    def draw(d):
+        for x in MAELSTROM_PIPS[lit:]:
+            _maelstrom_pip(d, x)
+    return draw
+
+
+def e_maelstrom_weapon(d):
+    # Maelstrom Weapon (Forever shaman talent 408498: buff 408505 stacks up to 5, then Lightning Bolt is instant)
+    _maelstrom_swirl(d)
+    _maelstrom_eye(d)
+
+
+def _frost_fingers(d):
+    # three ice shards rising side by side like fingers, leaning a little apart
+    for x0, degrees, length in ((-11, -12, 30), (0, 0, 36), (11, 12, 30)):
+        x, y = rotate([(0, -length / 2)], degrees)[0]
+        poly(d, lens(length, 8.5), degrees, x0 + x, 28 + y)
+
+
+def _snowflake(d):
+    # a six-armed snowflake above the shards (it turns in game: MOTION)
+    for i in range(6):
+        poly(d, [(-1.4, 0), (1.4, 0), (0.8, -13), (-0.8, -13)], i * 60, 0, -20)
+        for side in (-1, 1):
+            bx, by = rotate([(0, -7.5)], i * 60)[0]
+            poly(d, [(-0.9, 0), (0.9, 0), (0.5, -5), (-0.5, -5)], i * 60 + side * 50, bx, by - 20)
+    disc(d, 0, -20, 3)
+
+
+def e_fingers_of_frost(d):
+    # Fingers of Frost (Forever mage talent 400647: your next spells treat the target as frozen)
+    _frost_fingers(d)
+    _snowflake(d)
+
+
+def _corona(d):
+    # the sun's corona round the eclipse (it turns in game: MOTION)
+    for i in range(16):
+        long = i % 2 == 0
+        poly(d, [(-1.8, -18), (1.8, -18), (0, -31 if long else -25)], i * 22.5)
+
+
+def _eclipse_moon(d):
+    # the sun covered by the moon: a bright rim, the moon's dark face, two small stars
+    disc(d, 0, 0, 16)
+    disc(d, 4, -3, 14, fill=0)
+    disc(d, 4, -3, 11)
+    disc(d, 5, -4, 9.5, fill=0)
+    poly(d, star(4, 4.5, 1.4, -90), 0, -20, 22)
+    poly(d, star(4, 3.2, 1, -90), 0, 22, 18)
+
+
+def e_eclipse(d):
+    # Eclipse (Forever druid talent 408248: Wrath shortens your next Starfires, charges up to 4)
+    _corona(d)
+    _eclipse_moon(d)
+
+
+def _light_drop(d):
+    # a drop of light falling: the drop with a bright core, a small halo of dots
+    drop = []
+    for i in range(25):
+        a = math.radians(-90 + i * 15)
+        r = 13
+        drop.append((r * math.cos(a), 8 + r * math.sin(a)))
+    drop = [(0, -26)] + [p for p in drop if p[1] > -1] + [(0, -26)]
+    poly(d, drop)
+    poly(d, [(x * 0.55, 8 + (y - 8) * 0.55) for x, y in drop], fill=0)
+    disc(d, 0, 10, 3.6)
+
+
+def _light_halo(d):
+    for i in range(8):
+        a = math.radians(i * 45 + 22.5)
+        disc(d, 27 * math.cos(a), 6 + 27 * math.sin(a), 1.8 if i % 2 else 2.4)
+    for i in range(8):
+        poly(d, [(-1.6, -20), (1.6, -20), (0, -27)], i * 45, 0, 6)
+
+
+def e_infusion_of_light(d):
+    # Infusion of Light (Forever paladin talent 426065: your next Holy Light casts faster)
+    _light_halo(d)
+    _light_drop(d)
+
+
+def _skull(d):
+    disc(d, 0, 2, 14)
+    poly(d, [(-8, 10), (8, 10), (7, 21), (-7, 21)])
+    disc(d, -5.5, 2, 4.2, fill=0)
+    disc(d, 5.5, 2, 4.2, fill=0)
+    poly(d, [(0, 7), (2.2, 11.5), (-2.2, 11.5)], fill=0)
+    for x in (-3.4, 0, 3.4):
+        poly(d, [(x - 0.7, 15), (x + 0.7, 15), (x + 0.7, 21), (x - 0.7, 21)], fill=0)
+
+
+DECIMATION_FLAMES = ((-12, 44, 15, -0.55, 0.47), (12, 42, 15, 0.55, 0.53), (0, 60, 22, 0.1, 0.6))
+
+
+def e_decimation(d):
+    # Decimation (Forever warlock talent 440870: a soul fire for the dying, faster and free of shards)
+    for x0, height, width, lean, _ in DECIMATION_FLAMES:
+        flame(d, x0, height, width, lean)
+    _skull(d)
+
+
 # The procs: key -> emblem, colours { core, glow, arc, particles }, particle kind -----------------------------------
 
 ARTS = {
@@ -430,6 +571,11 @@ ARTS = {
     "missile_barrage": (e_missile_barrage, (255, 228, 255), (200, 80, 255), (225, 145, 255), "sparks"),
     "heating_up": (e_heating_up, (255, 236, 196), (255, 96, 20), (255, 160, 60), "embers"),
     "arcane_blast": (e_arcane_blast, (255, 230, 248), (255, 70, 200), (255, 140, 225), "sparks"),
+    "maelstrom_weapon": (e_maelstrom_weapon, (232, 240, 255), (70, 110, 255), (140, 172, 255), "sparks"),
+    "fingers_of_frost": (e_fingers_of_frost, (240, 252, 255), (110, 215, 255), (185, 235, 255), "motes"),
+    "eclipse": (e_eclipse, (245, 240, 255), (150, 120, 255), (200, 186, 255), "motes"),
+    "infusion_of_light": (e_infusion_of_light, (255, 252, 232), (255, 186, 92), (255, 226, 160), "sparks"),
+    "decimation": (e_decimation, (240, 255, 214), (130, 222, 40), (186, 240, 110), "embers"),
 }
 
 
@@ -445,15 +591,16 @@ def fade_mask():
 
 
 STAGED = {"heating_up", "echo_of_command", "echo_of_righteousness", "echo_of_justice", "echo_of_fury",
-          "echo_of_light", "echo_of_wisdom", "arcane_blast"}
+          "echo_of_light", "echo_of_wisdom", "arcane_blast", "maelstrom_weapon"}
 # steps before the full piece (default 2: 3 stacks). Arcane Blast stacks to 4: a third step, both arcs and the emblem's
 # glow without the emblem itself (ProcArt.lua A.STAGED keeps the same numbers)
-STEPS = {"arcane_blast": 3}
+STEPS = {"arcane_blast": 3, "maelstrom_weapon": 4}  # (Maelstrom Weapon stacks to 5: four steps)
 # Counters (2026-12-20, the user: "since arcane blast can take 4 stacks we need a different style to show that 4 stacks
 # progressively"): the steps are a gauge instead of the arcs-then-emblem build-up: the outer arc is cut into one segment
 # per stack, lit from the bottom up, and the emblem's diamonds light one per stack (the orb grows with them); unlit
 # segments and diamonds stay faintly drawn, so what is still to come shows. key -> (stacks, emblem(d, lit), unlit(lit))
-COUNTERS = {"arcane_blast": (4, _arcane_orb, _arcane_unlit)}
+COUNTERS = {"arcane_blast": (4, _arcane_orb, _arcane_unlit),
+            "maelstrom_weapon": (5, _maelstrom_eye, _maelstrom_unlit)}  # (2026-12-20: five segments, five diamonds)
 COUNTER_SPAN, COUNTER_GAP = 38, 2.6  # degrees either side of the arc's middle the segments cover; the gap between two
 
 
@@ -874,6 +1021,14 @@ MOTION = {
     "heating_up": (_nothing, _flames(((-9, 36, 11, -0.6, 0.45), (9, 34, 11, 0.6, 0.5), (0, 58, 22, 0.15, 0.58)))
                    + [(_orb, (0, 10), 128, {"pulse": 0.05, "period": 1.2})]),
     "arcane_blast": (_arcane_orb, [(_arcane_burst, (0, 0), 128, {"spin": 12, "below": True})]),
+    "maelstrom_weapon": (_maelstrom_eye, [(_maelstrom_swirl, (0, 0), 128, {"spin": -6, "below": True})]),
+    "fingers_of_frost": (_frost_fingers, [(_snowflake, (0, -20), 128, {"spin": 18, "pulse": 0.06, "period": 2.2})]),
+    "eclipse": (_eclipse_moon, [(_corona, (0, 0), 128, {"spin": 30, "below": True})]),
+    "infusion_of_light": (_light_drop, [(_light_halo, (0, 6), 128, {"spin": 20, "pulse": 0.08, "period": 1.8,
+                                                                   "below": True})]),
+    "decimation": (_skull, [(_flame(x0, height, width, lean), (x0, 24), 256,
+                             {"flame": 0.06, "period": period, "phase": i * 0.37, "below": True})
+                            for i, (x0, height, width, lean, period) in enumerate(DECIMATION_FLAMES)]),
 }
 
 

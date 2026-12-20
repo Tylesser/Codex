@@ -34,5 +34,8 @@
   <Script file="RepairWarn.lua"/>
   <Script file="QuestTidy.lua"/>
   <Script file="Drops.lua"/>
+  <Script file="UsedFor.lua"/>
+  <Script file="DisenchantData.lua"/>
+  <Script file="Disenchant.lua"/>
   <Script file="Page.lua"/>
 </Ui>

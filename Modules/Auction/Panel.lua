@@ -6,7 +6,8 @@ local L = ns.L
 -- open it in the game's own buy view) and has the full scan button. "Below vendor" shows the items on sale for
 -- less than a vendor pays (Below.lua) in the same result list, with a Buy button under it (Buy.lua: one click buys
 -- the top item while it is under the vendor price). "Upgrades" (Upgrades.lua) lists the gear on sale that beats what
--- you wear by the Stat Delta module's score. It never bids or posts.
+-- you wear by the Stat Delta module's score: the best per slot (its own two-line list) or every upgrade, with a
+-- budget box, a second score and the view switch under the list. It never bids or posts.
 
 local A = ns.auction
 local UI = ns.UI
@@ -14,15 +15,36 @@ local UI = ns.UI
 local WIDTH = 270
 local panel
 
--- The result list ends above the Buy button in vendor mode.
+-- The result list ends above the Buy button in vendor mode (and above the budget row in upgrades mode).
 local function PlaceResults(vendor)
   if panel.resultsVendor == vendor then
     return
   end
   panel.resultsVendor = vendor
-  panel.results:ClearAllPoints()
-  panel.results:SetPoint("TOPLEFT", panel.searchText, "BOTTOMLEFT", 0, -8)
-  panel.results:SetPoint("BOTTOMRIGHT", -12, vendor and 62 or 12)
+  for _, list in ipairs({ panel.results, panel.slots }) do
+    list:ClearAllPoints()
+    list:SetPoint("TOPLEFT", panel.searchText, "BOTTOMLEFT", 0, -8)
+    list:SetPoint("BOTTOMRIGHT", -12, vendor and 62 or 12)
+  end
+end
+
+-- The upgrades mode's controls under the list (Upgrades.lua's budget, second score and view).
+local function RefreshUpgradeControls(shown)
+  for _, widget in ipairs({ panel.budgetLabel, panel.budget, panel.second, panel.view }) do
+    widget:SetShown(shown)
+  end
+  if not shown then
+    return
+  end
+  if not panel.budget:HasFocus() then
+    local budget = A.UpgradeBudget()
+    panel.budget:SetText(budget and A.PlainMoney(budget) or "")
+  end
+  local S = ns.statdelta
+  local second = S and S.SecondPreset and S.SecondPreset()
+  panel.second:SetText(L["Second score: %s"]:format(second and second.label or L["Off"]))
+  panel.second:SetEnabled(S and S.GetPresets and #S.GetPresets() > 1 or second ~= nil)
+  panel.view:SetText(A.UpgradeView() == "all" and L["All items"] or L["By slot"])
 end
 
 local function RefreshPanel()
@@ -33,7 +55,12 @@ local function RefreshPanel()
   panel.scan:SetEnabled(A.scan.state == "idle" and A.NextScanIn() == 0)
   panel.lists:SetItems(A.Lists())
   local vendor = panel.mode == "vendor"
-  PlaceResults(vendor)
+  local upgrades = panel.mode == "upgrades"
+  PlaceResults(vendor or upgrades)
+  RefreshUpgradeControls(upgrades)
+  local bySlot = upgrades and A.UpgradeView() == "slot"
+  panel.slots:SetShown(bySlot)
+  panel.results:SetShown(not bySlot)
   panel.buy:SetShown(vendor)
   panel.buyText:SetShown(vendor)
   panel.stacks:SetShown(vendor)
@@ -52,11 +79,17 @@ local function RefreshPanel()
     return
   end
   panel.sort:Hide()
-  if panel.mode == "upgrades" then
+  if upgrades then
     panel.stop:Hide()
-    local rows, text = A.UpgradeRows()
+    local rows, text
+    if bySlot then
+      rows, text = A.UpgradeSlotRows()
+      panel.slots:SetItems(rows)
+    else
+      rows, text = A.UpgradeRows()
+      panel.results:SetItems(rows)
+    end
     panel.searchText:SetText(text)
-    panel.results:SetItems(rows)
     return
   end
   panel.searchText:SetText(A.SearchText())
@@ -241,14 +274,7 @@ local function CreatePanel()
             GameTooltip:AddDoubleLine(L["Price seen"], L["%s ago"]:format(ns.Age(below.seen)), 0.8, 0.8, 0.8, 1, 1, 1)
           end
         elseif entry.upgrade then
-          local S = ns.statdelta
-          local text, r, g, b = S.ScoreText(entry.upgrade.new, entry.upgrade.old)
-          GameTooltip:AddLine(text, r, g, b)
-          if #entry.upgrade.links > 0 then
-            GameTooltip:AddLine(L["Instead of %s"]:format(table.concat(entry.upgrade.links, " + ")), 0.8, 0.8, 0.8, true)
-          end
-          GameTooltip:AddDoubleLine(L["Lowest price"], ns.Money(entry.price), 0.8, 0.8, 0.8, 1, 1, 1)
-          GameTooltip:AddDoubleLine(L["Price seen"], L["%s ago"]:format(ns.Age(entry.seen)), 0.8, 0.8, 0.8, 1, 1, 1)
+          A.AddUpgradeLines(entry)
         else
           GameTooltip:AddDoubleLine(L["Search"], entry.term.text, 0.8, 0.8, 0.8, 1, 1, 1)
         end
@@ -266,13 +292,184 @@ local function CreatePanel()
       row.name:SetText(entry.name)
       row.name:SetTextColor(UI.Unpack(A.QualityColor(entry.quality)))
       -- (upgrade rows: the gain instead of how many are up)
-      row.count:SetText(entry.gainText or (entry.count > 0 and ("x" .. entry.count) or ""))
+      row.count:SetText(entry.upgrade and A.BadgeColored(entry) or entry.gainText
+        or (entry.count > 0 and ("x" .. entry.count) or ""))
       -- (below-vendor rows show what they make, the order of that list; shopping rows their price)
       row.price:SetText(entry.profit and ("+" .. ns.Money(entry.profit)) or ns.Money(entry.price))
       row.deal:SetShown(entry.deal)
+      -- (upgrades over the budget: greyed)
+      row:SetAlpha(entry.over and 0.45 or 1)
     end,
   })
+
+  -- Upgrades "By slot": two lines per equipment slot (item and price; slot and gain, or why there is none)
+  panel.slots = UI.List(panel, {
+    rowHeight = 32,
+    CreateRow = function(row)
+      row.icon = row:CreateTexture(nil, "ARTWORK")
+      row.icon:SetSize(24, 24)
+      row.icon:SetPoint("LEFT", 4, 0)
+      row.price = UI.Text(row, "body", 11, "bright")
+      row.price:SetPoint("TOPRIGHT", -4, -3)
+      row.price:SetJustifyH("RIGHT")
+      row.name = UI.Text(row, "body", 11, "text")
+      row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 6, 1)
+      row.name:SetPoint("RIGHT", row.price, "LEFT", -4, 0)
+      row.name:SetJustifyH("LEFT")
+      row.name:SetWordWrap(false)
+      row.gain = UI.Text(row, "body", 10, "good")
+      row.gain:SetPoint("BOTTOMRIGHT", -4, 4)
+      row.gain:SetJustifyH("RIGHT")
+      row.slotText = UI.Text(row, "body", 10, "muted")
+      row.slotText:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 6, -1)
+      row.slotText:SetPoint("RIGHT", row.gain, "LEFT", -4, 0)
+      row.slotText:SetJustifyH("LEFT")
+      row.slotText:SetWordWrap(false)
+      row.deal = row:CreateTexture(nil, "BACKGROUND", nil, -4)
+      row.deal:SetAllPoints()
+      UI.SetColor(row.deal, ns.Theme().good, 0.12)
+      row:SetScript("OnClick", function(self)
+        local entry = self.item
+        if not entry or not entry.key or entry.bag then
+          return -- (an empty slot, or the better item is in your bags)
+        end
+        if IsShiftKeyDown() then
+          A.ShowHistory(entry.key)
+          return
+        end
+        if not A.OpenResult(entry) then
+          ns.Say(L["The auction house window couldn't open this item; search for it by name."])
+        end
+      end)
+      row:SetScript("OnEnter", function(self)
+        local entry = self.item
+        if not entry then
+          return
+        end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if entry.link then
+          GameTooltip:SetHyperlink(entry.link)
+          GameTooltip:AddLine(" ")
+        else
+          GameTooltip:AddLine(entry.slotName)
+        end
+        if entry.reason then
+          GameTooltip:AddLine(entry.reason, 1, 0.82, 0)
+        end
+        if entry.bag then
+          local text, r, g, b = ns.statdelta.ScoreText(entry.bag.new, entry.bag.old)
+          GameTooltip:AddLine(text, r, g, b)
+        elseif entry.upgrade then
+          A.AddUpgradeLines(entry)
+          GameTooltip:AddLine(L["Click to open it in the auction house, Shift-click for its price history."], 0.6,
+            0.6, 0.6, true)
+        end
+        GameTooltip:Show()
+      end)
+      row:SetScript("OnLeave", GameTooltip_Hide)
+    end,
+    UpdateRow = function(row, entry)
+      local theme = ns.Theme()
+      row.icon:SetTexture(entry.icon or entry.slotIcon or 134400)
+      row.icon:SetDesaturated(entry.gainText == nil and not entry.bag)
+      if entry.name then
+        row.name:SetText(entry.name)
+        row.name:SetTextColor(UI.Unpack(A.QualityColor(entry.quality)))
+      elseif entry.bag and entry.link then
+        row.name:SetText(entry.link) -- (the bag item's link, in its quality colour)
+        row.name:SetTextColor(UI.Unpack(theme.text))
+      else
+        row.name:SetText(entry.slotName)
+        row.name:SetTextColor(UI.Unpack(theme.muted))
+      end
+      row.price:SetText(entry.price and ns.Money(entry.price) or "")
+      row.slotText:SetText(entry.name and entry.slotName or (entry.bag and entry.slotName) or entry.reason or "")
+      if entry.gainText then
+        row.gain:SetText(A.BadgeColored(entry, theme)) -- (each gain in the colour of its own sign)
+        row.gain:SetTextColor(UI.Unpack(theme.muted))
+      else
+        row.gain:SetText((entry.name or entry.bag) and entry.reason or "")
+        row.gain:SetTextColor(UI.Unpack(theme.muted))
+      end
+      row.deal:SetShown(entry.gainText ~= nil)
+      row:SetAlpha((entry.gainText or entry.bag) and 1 or (entry.name and 0.6 or 0.8))
+    end,
+  })
+  panel.slots:Hide()
   PlaceResults(false)
+
+  -- (upgrades mode) the budget: the most to pay for one item
+  panel.budgetLabel = UI.Text(panel, "body", 11, "muted")
+  panel.budgetLabel:SetPoint("BOTTOMLEFT", 14, 16)
+  panel.budgetLabel:SetText(L["Budget"])
+  panel.budget = UI.EditBox(panel, 84, 20)
+  panel.budget:SetMaxLetters(16)
+  panel.budget:SetPoint("LEFT", panel.budgetLabel, "RIGHT", 6, 0)
+  local function ApplyBudget(box)
+    if box.edited then
+      local text = box:GetText()
+      local amount = A.ParseMoney(text)
+      if amount or text:match("^%s*$") then
+        A.SetUpgradeBudget(amount)
+      end
+    end
+    box.edited = false
+    local budget = A.UpgradeBudget()
+    box:SetText(budget and A.PlainMoney(budget) or "")
+  end
+  panel.budget:SetScript("OnTextChanged", function(self, userInput)
+    if userInput then
+      self.edited = true
+    end
+  end)
+  panel.budget:SetScript("OnEnterPressed", function(self)
+    ApplyBudget(self)
+    self:ClearFocus()
+  end)
+  panel.budget:SetScript("OnEditFocusLost", ApplyBudget)
+  panel.budget:SetScript("OnEscapePressed", function(self)
+    self.edited = false
+    self:ClearFocus()
+  end)
+  panel.budget:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
+    GameTooltip:AddLine(L["Budget"])
+    GameTooltip:AddLine(L["The most you would pay for one item. Upgrades that cost more are greyed out, and a slot whose upgrades all cost more says \"Over budget\"."], 0.8, 0.8, 0.8, true)
+    GameTooltip:AddLine(L["Type an amount like 50s, 1g or 1g 50s (a plain number is gold), then press Enter. Empty = no budget."], 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  panel.budget:SetScript("OnLeave", GameTooltip_Hide)
+  -- (upgrades mode) every upgrade or the best per slot
+  panel.view = UI.Button(panel, 76, 20, L["By slot"])
+  panel.view:SetPoint("BOTTOMRIGHT", -12, 12)
+  panel.view:SetScript("OnClick", function()
+    A.SetUpgradeView(A.UpgradeView() == "all" and "slot" or "all")
+  end)
+  panel.view:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(A.UpgradeView() == "all" and L["All items"] or L["By slot"])
+    GameTooltip:AddLine(A.UpgradeView() == "all"
+      and L["Every upgrade on sale, the biggest gain first. Click for the best one per slot."]
+      or L["The best upgrade on sale for each slot (rings, trinkets and weapons against each one you wear), or why there is none. Click to list every upgrade."],
+      0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  panel.view:SetScript("OnLeave", GameTooltip_Hide)
+  -- (upgrades mode) a second preset of your class followed too
+  panel.second = UI.Button(panel, 100, 20, "")
+  panel.second:SetPoint("BOTTOMLEFT", 12, 38)
+  panel.second:SetPoint("BOTTOMRIGHT", -12, 38)
+  panel.second:SetScript("OnClick", function()
+    A.CycleSecondScore()
+  end)
+  panel.second:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L["Second score"])
+    GameTooltip:AddLine(L["Follow a second preset of your class too (your other role): an item counts when it beats what you wear by either score, and rows show both gains, the second after the slash. Click for the next preset."], 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  panel.second:SetScript("OnLeave", GameTooltip_Hide)
+  RefreshUpgradeControls(false)
 
   -- (vendor mode) one click buys the top item while it is under the vendor price (Buy.lua)
   panel.buy = UI.Button(panel, 100, 24, L["Buy"])

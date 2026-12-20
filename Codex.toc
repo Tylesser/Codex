@@ -29,6 +29,7 @@ Locales\Raid.lua
 Locales\CastLocales.lua
 Locales\XPLocales.lua
 Locales\Bars.lua
+Locales\Bags.lua
 Locales\Core.lua
 Core.lua
 OpenMap.lua

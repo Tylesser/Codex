@@ -2,6 +2,7 @@
   <Script file="Host.lua"/>
   <Script file="Crier.lua"/>
   <Script file="CrierWatch.lua"/>
+  <Script file="CrierCrafters.lua"/>
   <Script file="Page.lua"/>
   <Script file="Module.lua"/>
 </Ui>

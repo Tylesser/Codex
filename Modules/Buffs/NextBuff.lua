@@ -33,6 +33,12 @@ function ns.NextBuffButton()
     button:RegisterForClicks("AnyUp")
   end
   button:SetAttribute("unit", "player")
+  -- (a key press that gave a buff back: Favour.lua waits for that spell's cast to forget the person)
+  button:HookScript("PostClick", function()
+    if ns.FavourClicked then
+      ns.FavourClicked()
+    end
+  end)
   button:Hide()
   return button
 end
@@ -51,16 +57,21 @@ function ns.NextMissing(shown)
   return nil
 end
 
--- Out of combat only (Display.lua calls it with the icons it shows; unlocked = nothing).
+-- Out of combat only (Display.lua calls it with the icons it shows; unlocked = nothing). With nothing of yours missing,
+-- the key gives a buff back to someone who buffed you (Favour.lua, option "Return the favour").
 function ns.LayoutNextBuff(shown)
   if Locked() or ns.combatStarting then
     return
   end
-  local entry, action = nil, nil
+  local entry, action, favour = nil, nil, nil
   if shown then
     entry, action = ns.NextMissing(shown)
+    if not action and ns.FavourAction then
+      action, favour = ns.FavourAction()
+    end
   end
   ns.nextEntry = entry
+  ns.nextFavour = favour
   if not (button or action or ns.db.nextKey) then
     return -- made the first time there is something to cast (or a key): no secure frame before that
   end
@@ -68,21 +79,38 @@ function ns.LayoutNextBuff(shown)
   if not secure then
     return
   end
+  -- every layout sets or clears each attribute: the button is reused for every kind of action
   if not action then
     secure:SetAttribute("type", nil)
     secure:SetAttribute("spell", nil)
     secure:SetAttribute("item", nil)
     secure:SetAttribute("target-slot", nil)
+    secure:SetAttribute("macrotext", nil)
+    secure:SetAttribute("unit", "player")
+  elseif action.macro then
+    secure:SetAttribute("type", "macro")
+    secure:SetAttribute("spell", nil)
+    secure:SetAttribute("item", nil)
+    secure:SetAttribute("target-slot", nil)
+    secure:SetAttribute("unit", nil)
+    secure:SetAttribute("macrotext", action.macro)
   elseif action.item then
     secure:SetAttribute("type", "item")
     secure:SetAttribute("spell", nil)
+    secure:SetAttribute("macrotext", nil)
+    secure:SetAttribute("unit", "player")
     secure:SetAttribute("item", "item:" .. action.item)
     secure:SetAttribute("target-slot", action.slot)
   else
     secure:SetAttribute("type", "spell")
     secure:SetAttribute("item", nil)
     secure:SetAttribute("target-slot", nil)
+    secure:SetAttribute("macrotext", nil)
+    secure:SetAttribute("unit", action.unit or "player")
     secure:SetAttribute("spell", action.spell)
+  end
+  if favour and ns.FavourShown then
+    ns.FavourShown(favour) -- (chat names them once)
   end
 end
 
@@ -92,6 +120,7 @@ function ns.ClearNextBuff()
     button:SetAttribute("type", nil)
   end
   ns.nextEntry = nil
+  ns.nextFavour = nil
 end
 
 -- A key press as the game names bindings ("SHIFT-F9"); nil for a modifier alone; false for Escape (clear).
@@ -161,9 +190,11 @@ function ns.NextKeyTooltip(owner)
   GameTooltip:AddLine(L["Casts the first missing buff of your icon row on you, or uses its item, like a click on its icon. Out of combat only."],
     1, 1, 1, true)
   GameTooltip:AddLine(L["In a macro: %s"]:format("/click " .. ns.NEXT_BUTTON_NAME), 0.6, 0.6, 0.6)
-  local entry = ns.nextEntry
+  local entry, favour = ns.nextEntry, ns.nextFavour
   if entry then
     GameTooltip:AddLine(L["Now: %s"]:format(ns.EntryName(entry)), 0.4, 1, 0.4)
+  elseif favour then
+    GameTooltip:AddLine(L["Now: give %s back to %s"]:format(favour.spell, favour.name), 0.4, 1, 0.4)
   else
     GameTooltip:AddLine(L["Now: nothing missing"], 0.6, 0.6, 0.6)
   end

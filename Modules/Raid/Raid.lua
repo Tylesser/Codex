@@ -6,7 +6,8 @@ local L = ns.L
 -- C.Say and the look (C.Panel, C.Text, C.Button, ...). This file: the raids, every character's lockouts and Onyxia
 -- attunement, the message at the raid's door, and your damage / healing per boss and week from the game's own damage
 -- meter. RaidNotes.lua: boss notes; RaidCheck.lua: the raid check; RaidBags.lua: what you carry per raid;
--- RaidLoot.lua: the loot wish list; RaidTimers.lua: pull and break timers; RaidWindow.lua: the window.
+-- RaidLoot.lua: the loot wish list; RaidTimers.lua: pull and break timers; RaidRuns.lua: dungeon and raid runs;
+-- RaidWindow.lua: the window.
 --
 -- Forever facts (forever branch of Gethe/wow-ui-source, read 2026-12-10):
 -- * Lockouts: GetNumSavedInstances / GetSavedInstanceInfo(i) -> name, lockoutID, reset (seconds), difficulty,
@@ -706,6 +707,9 @@ C.EVENTS = { "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "UPDATE_INSTANCE_
 
 local doorTimer
 function C.OnEvent(event, ...)
+  if C.OnRunEvent and C.OnRunEvent(event, ...) then
+    return -- the runs' own events (RaidRuns.lua)
+  end
   if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
     if event == "PLAYER_ENTERING_WORLD" then
       C.Me()
@@ -778,6 +782,9 @@ function C.Start()
   C.Me()
   C.HookWishTooltip()
   C.HookWishClicks()
+  if C.CheckRun then
+    C.CheckRun()
+  end
 end
 
 -- One line for an info bar or a status: bosses down this week in the open raids, and the reset.

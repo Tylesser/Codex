@@ -619,6 +619,7 @@ function ns.UpdateDisplay()
   mover:SetShown(unlocked)
   LayoutClicks(shown, size)
   ns.UpdateSelfDispel()
+  ns.UpdateButtonGlow() -- (your action buttons for the missing buffs, ButtonGlow.lua: alpha only, fine in combat)
 end
 
 -- The row's icon frame of a tracked entry while it shows (checks, /btrack debug), or nil.

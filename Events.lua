@@ -222,7 +222,10 @@ SlashCmdList.CODEX = function(input)
   else
     -- a module may own extra commands (e.g. "/codex scan")
     for _, module in ipairs(ns.moduleList) do
-      if module.commands and module.commands[command] and ns.ModuleOn(module.id) then
+      -- (`standaloneCommands`: ones that also work while the module stands aside for its standalone addon, 2026-12-20:
+      -- the characters overview with Baganator)
+      if module.commands and module.commands[command] and (ns.ModuleOn(module.id)
+        or (module.standaloneCommands and module.standaloneCommands[command] and ns.ModuleState(module.id) == "standalone")) then
         module.commands[command](module, rest)
         return
       end

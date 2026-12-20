@@ -12,7 +12,8 @@ C.BRAND = "Codex"
 C.COMMAND = "/codex raid"
 C.FRAME = "CodexRaid" -- the window CodexRaidWindow, the note CodexRaidNote, the editor CodexRaidEditor
 
-local SETTINGS = { door = true, results = true, notes = true, accept = true, share = true }
+local SETTINGS = { door = true, results = true, notes = true, accept = true, share = true, runs = true, hourLine = true,
+  runPanel = true }
 
 function C.Settings()
   ns.db.raid = ns.Fill(type(ns.db.raid) == "table" and ns.db.raid or {}, SETTINGS)
@@ -28,8 +29,8 @@ function C.Say(text)
   ns.Say(text)
 end
 
-function C.Scalable(frame, id)
-  return ns.Scalable and ns.Scalable(frame, id) or frame
+function C.Scalable(frame, id, opts)
+  return ns.Scalable and ns.Scalable(frame, id, opts) or frame
 end
 
 -- The look: Codex's widgets in the chosen theme.
