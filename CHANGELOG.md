@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.46.1
+
+- Professions' profit list: the queued mark (Q2) and the craftable count ([3]) now sit at the right end of the name column, and a long recipe name is shortened before them. Before, a long name pushed them out of sight.
+
 ## 1.46.0
 
 - Codex now works with **OpenMap** (the addon that draws every zone as one map you zoom and drag). Your quests and the dungeon entrances on its zoomed-out map were hidden under its art: they show again. Zoomed in on a zone, the innkeepers, flight masters, mailboxes, dungeons and Commerce's writ NPCs of the zones around it have their icons too.

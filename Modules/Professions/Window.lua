@@ -779,6 +779,9 @@ local function LayoutRow(row, columns)
     if index == 1 then
       cell:SetPoint("LEFT", x + ICON, 0)
       cell:SetWidth(column.width - ICON)
+      row.nameWidth = column.width - ICON
+      row.badge:ClearAllPoints()
+      row.badge:SetPoint("RIGHT", row, "LEFT", x + column.width, 0)
     else
       cell:SetPoint("LEFT", x, 0)
       cell:SetWidth(column.width)
@@ -806,13 +809,38 @@ local function CreateRow(row)
     cell:SetWordWrap(false)
     row.cells[column.key] = cell
   end
+  -- "[3] Q2" (craftable now, queued) at the right end of the name column, so a long name never pushes it out
+  row.badge = UI.Text(row, "body", 12, "text")
+  row.badge:SetJustifyH("RIGHT")
+  row.badge:SetWordWrap(false)
+  row.badge:Hide()
   LayoutRow(row, COLUMNS)
   row:SetScript("OnClick", RowOnClick)
   row:SetScript("OnEnter", RowOnEnter)
   row:SetScript("OnLeave", GameTooltip_Hide)
 end
 
+-- The badge beside the name ("[3] Q2"), or none; the name gets the rest of the column and is cut there.
+local function SetNameBadge(row, text)
+  local name, badge = row.cells.name, row.badge
+  local width = row.nameWidth or name:GetWidth()
+  if not text then
+    badge:SetText("")
+    badge:Hide()
+    name:SetWidth(width)
+    return
+  end
+  badge:SetText(text)
+  badge:Show()
+  local used = badge:GetStringWidth() or 0
+  if used <= 0 then -- not drawn yet: about 6 px a character at this size
+    used = #text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") * 6
+  end
+  name:SetWidth(math.max(20, width - used - 4))
+end
+
 local function UpdateMaterialRow(row, entry)
+  SetNameBadge(row, nil)
   row.icon:SetTexture(entry.icon)
   row.cells.name:SetText(entry.name)
   -- the item's quality colour, kept readable on a light theme (Dawn); else the theme's bright
@@ -834,6 +862,7 @@ end
 local PARTIAL = "|cffff8000*|r"
 
 local function UpdateDarkmoonRow(row, entry)
+  SetNameBadge(row, nil)
   row.icon:SetTexture(entry.icon)
   row.cells.name:SetText(entry.name)
   local theme = ns.UI.ThemeOf(row)
@@ -869,15 +898,16 @@ local function UpdateRow(row, entry)
     return
   end
   row.icon:SetTexture(entry.icon)
-  local name = entry.name
+  local badge = {}
   if entry.numAvailable > 0 then
-    name = name .. " |cff80ff80[" .. entry.numAvailable .. "]|r"
+    badge[#badge + 1] = "|cff80ff80[" .. entry.numAvailable .. "]|r"
   end
   local queued = P.QueuedCount(entry)
   if queued > 0 then
-    name = name .. " |cff66bbffQ" .. queued .. "|r"
+    badge[#badge + 1] = "|cff66bbffQ" .. queued .. "|r"
   end
-  row.cells.name:SetText(name)
+  SetNameBadge(row, #badge > 0 and table.concat(badge, " ") or nil)
+  row.cells.name:SetText(entry.name)
   -- the recipe's difficulty colour (the game's), kept readable on a light theme (Dawn); else the theme's bright
   local theme = ns.UI.ThemeOf(row)
   local color = entry.color and { entry.color.r, entry.color.g, entry.color.b } or theme.bright
