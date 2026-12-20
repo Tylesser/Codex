@@ -265,7 +265,8 @@ function X.ArcTracks(def, color, inst)
     for index, L in ipairs(def.layers) do
       local baked = layers[index]
       if baked and (L.stage or 1) <= stage then
-        local m = L.motion and L.motion(t) or {}
+        -- (a motion also gets the time since its stage began: a layer of a later stack can pop in)
+        local m = L.motion and L.motion(t, t - (L.stage and inst and inst.stageAt and inst.stageAt[L.stage] or 0)) or {}
         local files = baked.files
         local file = files[#files > 1 and (floor(t * (L.fps or 10)) % #files) + 1 or 1]
         local a = max(0, min(1, (m.a or 1) * (L.alpha or 1)))
@@ -666,6 +667,90 @@ Spell("heating_up", P({ 255, 96, 20 }, { 255, 236, 196 }), { layers = {
   { stage = 2, motion = M.flame(0.12, 0.3), pivot = { 0, 0 } },
   { stage = 3, motion = M.pulse(0.12, 0.45) },
 }, fx = { F("shock", { period = 1.4, r0 = 12, r1 = 40, len = 0.7, w = 2 }, 3), F("rise", { n = 8, size = 2.4 }, 1) } }, true)
+
+-- Arcane Blast (2026-12-20, the user: "work on a burst in animation and moving animation for that too"): four stages,
+-- one per stack (`staged` = 4, ProcShow.lua X.Stages). Its layers are not the gallery's: proc-codex-art.py draws them
+-- (Media/ProcArt/Show/ab_*.tga) and X.ARC_LAYERS gets them below. Each stack lights its segment of the gauge and pops
+-- a charge in (a motion's second value is the time since its stage began); at four the orb fills and bursts.
+-- A: the charges orbit the orb. B: a rune circle turns, the charges light in a row under the orb.
+local function clamp01(v)
+  return v < 0 and 0 or (v > 1 and 1 or v)
+end
+local function abPop(d, base)
+  return function(t, lt)
+    lt = lt or t
+    local k = clamp01(lt / d)
+    local o = base and base(t) or {}
+    o.s = (o.s or 1) * (0.3 + 0.7 * (1 - (1 - k) ^ 3) + 0.3 * sin(k * math.pi))
+    o.a = (o.a or 1) * clamp01(lt / (d * 0.4))
+    return o
+  end
+end
+local function abSegment(p, ph)
+  return function(t, lt)
+    return { a = clamp01((lt or t) / 0.2) * (0.8 + 0.2 * wave(t, p, ph)) }
+  end
+end
+local function abSize(s, base)
+  return function(t)
+    local o = base and base(t) or {}
+    o.s = (o.s or 1) * s
+    return o
+  end
+end
+local AB_PIPS = { -18, -6, 6, 18 }
+local abA, abB = { piece({ motion = M.flash(0.75, 1, 2.4) }) }, { piece({ motion = M.flash(0.75, 1, 2.4) }) }
+for i = 1, 4 do
+  abA[#abA + 1] = piece({ stage = i, motion = abSegment(1.6, i * 0.1) })
+  abB[#abB + 1] = piece({ stage = i, motion = abSegment(0.9, -i * 0.12) })
+end
+abA[#abA + 1] = { stage = 1, motion = abPop(0.3, M.pulse(0.04, 2)) } -- the ring
+abB[#abB + 1] = { stage = 1, motion = abPop(0.45, M.spin(14)) } -- the rune circle
+for i, size in ipairs({ 0.45, 0.6, 0.8 }) do -- the orb grows a step with each stack (the steps add up)
+  abA[#abA + 1] = { stage = i, motion = abPop(0.3, abSize(size)) }
+  abB[#abB + 1] = { stage = i, motion = abPop(0.3, abSize(size)) }
+end
+abA[#abA + 1] = { stage = 4, motion = abPop(0.35, M.pulse(0.08, 1.2)) }
+abB[#abB + 1] = { stage = 4, motion = abPop(0.35, M.pulse(0.08, 1.2)) }
+for i = 1, 4 do -- the charges
+  abA[#abA + 1] = { stage = i, motion = abPop(0.25, M.orbit(30, 30, 3.2, (i - 1) / 4)) }
+  local x = AB_PIPS[i]
+  abB[#abB + 1] = { stage = i, at = { x, 37 - abs(x) * 0.25 }, motion = abPop(0.25, M.beat(1.6, (i - 1) * 0.12, 0.45, 0.6)) }
+end
+abA[#abA + 1] = { stage = 4, motion = abPop(0.4, M.spin(40)) } -- the burst
+abB[#abB + 1] = { stage = 4, motion = abPop(0.4, M.spin(-30)) }
+Spell("arcane_blast", P({ 255, 70, 200 }, { 255, 230, 248 }), { layers = abA,
+  fx = { F("shock", { period = 1.6, r0 = 12, r1 = 44, len = 0.6, w = 2 }, 4), F("orbit", { n = 6, rx = 36, ry = 32, period = 5, size = 1.8 }, 4) } },
+{ layers = abB,
+  fx = { F("rise", { n = 8, size = 2 }, 2), F("burst", { period = 1.6, n = 10, r = 30 }, 4), F("shock", { period = 1.6, r0 = 14, r1 = 46, len = 0.5, w = 2 }, 4) } },
+  4)
+do
+  local function Piece(file)
+    return { files = { file }, piece = true }
+  end
+  local function Part(file, size)
+    return { files = { file }, size = size }
+  end
+  local segs = { Piece("ab_seg1"), Piece("ab_seg2"), Piece("ab_seg3"), Piece("ab_seg4") }
+  local function Layers(first)
+    local list = { Piece("ab_frame") }
+    for _, seg in ipairs(segs) do
+      list[#list + 1] = seg
+    end
+    list[#list + 1] = first
+    for _ = 1, 4 do
+      list[#list + 1] = Part("ab_orb", 64)
+    end
+    for _ = 1, 4 do
+      list[#list + 1] = Part("ab_pip", 32)
+    end
+    list[#list + 1] = Part("ab_burst", 128)
+    return list
+  end
+  X.ARC_LAYERS = X.ARC_LAYERS or {}
+  X.ARC_LAYERS.arcane_blast_a = Layers(Part("ab_ring", 64))
+  X.ARC_LAYERS.arcane_blast_b = Layers(Part("ab_runes", 88)) -- (128 crossed the arc and the art's edge)
+end
 
 for _, def in pairs(X.ARCS) do
   def.arc = true

@@ -1507,11 +1507,13 @@ function A.Show(names)
     end
     local art = A.ArtFor(name, id)
     if art.show and art.staged then
-      -- a stacking proc's show builds up with the stacks (stage 1-2 while building, 3 when lit)
-      art.stage = 3
+      -- a stacking proc's show builds up with the stacks (stage 1-2 while building, 3 when lit; a def with
+      -- `staged` = a number has that many: Arcane Blast's four, one per stack)
+      local most = type(art.staged) == "number" and art.staged or 3
+      art.stage = most
       if extra and extra.faint then
-        local count, stacks = extra.count or 0, math.max(1, extra.stacks or 3)
-        art.stage = math.max(1, math.min(2, math.floor(count * 3 / stacks)))
+        local count, stacks = extra.count or 0, math.max(1, extra.stacks or most)
+        art.stage = math.max(1, math.min(most - 1, math.floor(count * most / stacks)))
       end
       art.step = true -- (full strength: the stage shows the build-up)
     elseif extra and extra.faint then

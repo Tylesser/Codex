@@ -371,9 +371,12 @@ def _arcane_burst(d):
 ARCANE_PIPS = (-18, -6, 6, 18)  # the four stacks' diamonds under the orb, left to right
 
 
-def _arcane_pip(d, x):
-    y = 37 - abs(x) * 0.25
+def _arcane_pip_at(d, x, y):
     poly(d, [(x, y - 5), (x + 3.6, y), (x, y + 5), (x - 3.6, y)])
+
+
+def _arcane_pip(d, x):
+    _arcane_pip_at(d, x, 37 - abs(x) * 0.25)
 
 
 def _arcane_orb(d, lit=4):
@@ -912,6 +915,69 @@ def render_part(draw, pivot, size, core, glow, arc):
     return out, (px, py)
 
 
+# Arcane Blast's show layers (2026-12-20, the user's "work on a burst in animation and moving animation for that
+# too"): ProcShowArcs.lua's two moving designs (arcane_blast_a / _b) are drawn from these, written to
+# Media/ProcArt/Show/ab_*.tga and registered there by hand (the gallery's generated ProcShowTex.lua has no Arcane Blast).
+# Pieces are side files (128 x 256, as the Codex pieces): the faint gauge and one lit segment per stack. Parts are
+# squares drawn at emblem scale 1 (the engine shows a part of N px as N emblem units, 1.3 file px each).
+AB_COLOURS = ((255, 230, 248), (255, 70, 200), (255, 140, 225))  # core, glow, arc (as ARTS["arcane_blast"])
+
+
+def ab_piece(arc_mask, glow_mask=None, faint=1.0):
+    core, glow, arc = AB_COLOURS
+    out = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0))
+    if glow_mask is not None:
+        out.alpha_composite(layer(glow, scaled(glow_mask.filter(ImageFilter.GaussianBlur(9 * S)), 1.8)))
+    out.alpha_composite(layer(arc, scaled(arc_mask, faint)))
+    if glow_mask is not None:
+        out.alpha_composite(layer(core, scaled(arc_mask, 0.55)))
+    out.putalpha(ImageChops.multiply(out.getchannel("A"), edge_mask()))
+    return out.resize((W, H), Image.LANCZOS)
+
+
+def ab_part(draw, size):
+    global EMBLEM
+    core, glow, arc = AB_COLOURS
+    old, EMBLEM = EMBLEM, 1.0
+    try:
+        image, _ = render_part(draw, (0, 0), size, core, glow, arc)
+    finally:
+        EMBLEM = old
+    return image
+
+
+def ab_runes(d):
+    # a ring of eight short rune strokes and dots round the orb (design B turns it)
+    ring(d, 0, 0, 34, 1.2)
+    for i in range(8):
+        a = math.radians(i * 45)
+        x, y = 40 * math.cos(a), 40 * math.sin(a)
+        poly(d, rotate([(-1.2, -5), (1.2, -5), (1.2, 5), (-1.2, 5)], i * 45 + 90), dx=x, dy=y)
+        a2 = math.radians(i * 45 + 22.5)
+        disc(d, 40 * math.cos(a2), 40 * math.sin(a2), 1.6)
+
+
+def arcane_show_layers(folder):
+    os.makedirs(folder, exist_ok=True)
+    stacks = COUNTERS["arcane_blast"][0]
+    _, frame, echo = counter_arcs(0, stacks)
+    frame_mask = ImageChops.add(scaled(frame, 0.3), echo)
+    files = {"ab_frame": ab_piece(frame_mask)}
+    for i in range(stacks):
+        lit_i, _, _ = counter_arcs(i + 1, stacks)
+        lit_before, _, _ = counter_arcs(i, stacks)
+        segment = ImageChops.subtract(lit_i, lit_before)
+        files["ab_seg%d" % (i + 1)] = ab_piece(segment, segment)
+    files["ab_orb"] = ab_part(lambda d: (disc(d, 0, 0, 11), disc(d, -3, -3, 3.6, fill=0)), 64)
+    files["ab_ring"] = ab_part(lambda d: ring(d, 0, 0, 17, 1.6), 64)
+    files["ab_pip"] = ab_part(lambda d: _arcane_pip_at(d, 0, 0), 32)
+    files["ab_burst"] = ab_part(_arcane_burst, 128)
+    files["ab_runes"] = ab_part(ab_runes, 128)
+    for name, image in files.items():
+        image.save(os.path.join(folder, name + ".tga"))
+    print("wrote", len(files), "Arcane Blast show layers in", folder)
+
+
 def lua_value(value):
     if isinstance(value, bool):
         return "true" if value else "false"
@@ -1017,6 +1083,7 @@ def main():
         images.append((key, sheet))
         print("wrote", path)
     write_motion_lua(root, motions)
+    arcane_show_layers(os.path.join(folder, "Show"))
     if len(sys.argv) > 2:
         cols = 7
         rows = (len(images) + cols - 1) // cols

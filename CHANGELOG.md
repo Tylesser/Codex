@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.48.0
+
+- Proc glow: Arcane Blast also gets the two moving designs and the burst-in look. Each stack lights its part of the gauge and pops a new arcane charge in (circling the orb in design A, in a row under a turning rune circle in design B); at four stacks the orb fills and bursts with a flash, a shock ring and sparks.
+
 ## 1.47.0
 
 - Proc glow: Arcane Blast gets its own art beside your character. It counts your stacks: each one lights another of four segments along the arc and another of four diamonds under the orb, and at four the orb bursts. This works in fights too, where the count is read from Arcane Blast's mana cost.

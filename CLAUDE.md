@@ -1217,6 +1217,10 @@ Rings page's OnHide; preview;
   Art piece `arcane_blast` is a counter (the user: "show that 4 stacks progressively"): proc-codex-art.py `COUNTERS`, the
   outer arc in four segments lit from the bottom up and four diamonds under the orb, one each per stack (s1-s3 = 1-3,
   the full piece = 4 with the turning burst); `A.STAGED.arcane_blast` = 3.
+  Its moving designs (`arcane_blast_a` / `_b`, ProcShowArcs.lua) and burst-in show (`p_arcane_blast`, ProcShowFx.lua)
+  have four stages (`staged` = 4; `X.Stages(def)`, 3 for `true`; ProcArt.lua A.Show maps count -> stage 1..3, lit = 4).
+  Their layers are drawn by proc-codex-art.py (`arcane_show_layers`: Media/ProcArt/Show/ab_*.tga) and registered in
+  ProcShowArcs.lua, not in the generated ProcShowTex.lua. An arc layer's motion gets (t, time since its stage began).
   **Stacks from a cast time (2026-11-23, a crit gives Heating Up two stacks in one change):** an entry's `castTime =
   { spell, ref, step }` reads the count from `C_Spell.GetSpellInfo(spell).castTime / ...(ref).castTime` (no secret
   flag; the ref spell cancels haste) against that ratio learned at a known 0 (`P.LearnCast`: a fully readable buff

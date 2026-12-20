@@ -829,3 +829,34 @@ Proc("heating_up", X.REAL_FIRE, function(K)
   list[#list + 1] = tk(0.3, K.smoke({ at = { 0, -90 }, rate = 8, r = 20 }), 3)
   return list
 end, true)
+-- Arcane Blast (2026-12-20, the user's "burst in animation and moving animation"): four stages, one per stack (staged =
+-- 4). Each stack pops a charge in that circles the orb (the orb grows with them); at four the orb bursts: flash,
+-- shock ring, sparks, rays, then the four charges keep circling in a swirl of motes.
+Proc("arcane_blast", { 255, 70, 200 }, function(K)
+  local function charge(i)
+    return K.core({ r = 7, motion = function(t)
+      local a = (t / 1.8 + i / 4) * TAU
+      local k = clamp01(t / 0.3)
+      return { x = cos(a) * 78, y = sin(a) * 30 - 20, s = 0.3 + 0.7 * EASE.back(k), a = clamp01(t / 0.12) }
+    end })
+  end
+  local list = {}
+  for i = 0, 3 do
+    local st = i + 1
+    list[#list + 1] = tk(0, charge(i), st)
+    list[#list + 1] = tk(0, K.core({ y = -20, r = 8 + 3 * i, motion = I.pop(0.3, 0.2) }), st) -- the orb grows
+    list[#list + 1] = tk(0, K.sparks({ at = { 0, -20 }, burst = 10 + 4 * i, speed = { 80, 220 }, col = K.P.light, grav = 40 }), st)
+  end
+  list[#list + 1] = tk(0, K.motes({ at = { 0, -20 }, ring = 70, flat = 0.4, rate = 6, buoy = 30, swirl = { 0, -20, 160 }, size = { 1.6, 3 } }), 1)
+  list[#list + 1] = tk(0, K.mist({ at = { 0, -20 }, burst = 6, rate = 1, r = 8, speed = { 30, 90 }, size = { 20, 32 } }), 2)
+  list[#list + 1] = tk(0, glints(K.col, { y = -20, w = 80, h = 50, rate = 2 }), 3)
+  -- four: the burst
+  list[#list + 1] = tk(0, K.flash({ y = -20, r = 260, dur = 0.45 }), 4)
+  list[#list + 1] = tk(0, K.shock({ y = -20, r1 = 230, w = 24 }), 4)
+  list[#list + 1] = tk(0.12, K.shock({ y = -20, r1 = 170, w = 14 }), 4)
+  list[#list + 1] = tk(0, K.sparks({ at = { 0, -20 }, burst = 70, speed = { 220, 560 }, col = K.P.light, grav = 60 }), 4)
+  list[#list + 1] = tk(0, K.rays({ y = -20, n = 12, len = 190, motion = I.grow(0.5, 0) }), 4)
+  list[#list + 1] = tk(0.05, K.core({ y = -20, r = 16, motion = I.pop(0.4, 1.8) }), 4)
+  list[#list + 1] = tk(0.3, K.motes({ at = { 0, -20 }, ring = 90, flat = 0.4, rate = 18, buoy = 40, swirl = { 0, -20, 260 }, trail = true, size = { 2, 3.6 } }), 4)
+  return list
+end, 4)

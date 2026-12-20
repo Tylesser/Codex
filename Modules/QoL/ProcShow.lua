@@ -13,7 +13,7 @@ local addonName, ns = ...
 --     on the art's place: the left place as drawn, the right one mirrored, top and bottom upright.
 -- An instance per shown proc keeps its own clock (entrance from 0) and steps every frame from one driver frame
 -- (no OnUpdate while nothing shows). Stacking procs: the instance's stage (1-3) starts later tracks; a stage starts
--- when the stacks reach it. Textures and lines come from a pool per place, reused frame to frame. Plain textures
+-- when the stacks reach it. A def whose `staged` is a number has that many stages (Arcane Blast: 4, one per stack). Textures and lines come from a pool per place, reused frame to frame. Plain textures
 -- on frames of ours on UIParent: nothing secure, works in combat.
 
 local Q = ns.qol
@@ -864,8 +864,13 @@ end
 X.STAGE_GAP = 1.6
 local Inst = {}
 Inst.__index = Inst
+-- the stages a def has: `staged` = true is 3 (two while building, the last when lit), a number that many
+function X.Stages(def)
+  return def and type(def.staged) == "number" and def.staged or 3
+end
 function X.NewInst(def, color, stage)
-  local inst = setmetatable({ def = def, color = color, t = 0, stage = stage or 3, stageAt = { 0, 0, 0 } }, Inst)
+  local inst = setmetatable({ def = def, color = color, t = 0, stage = stage or X.Stages(def), stageAt = { 0, 0, 0, 0, 0, 0 } },
+    Inst)
   if def.arc then
     inst.tracks = X.ArcTracks(def, color, inst)
   else
@@ -873,9 +878,10 @@ function X.NewInst(def, color, stage)
   end
   return inst
 end
--- the stacks reached `stage` (1-3): later tracks start now
+-- the stacks reached `stage` (1 .. X.Stages): later tracks start now
 function Inst:SetStage(stage)
-  stage = max(1, min(3, stage or 3))
+  local most = X.Stages(self.def)
+  stage = max(1, min(most, stage or most))
   if stage > self.stage then
     for s = self.stage + 1, stage do
       self.stageAt[s] = self.t
