@@ -67,11 +67,17 @@ C.TUNING = {
   [3052] = { -- Barrow Deeps
     { at = 1796914800, day = 10, month = 12, year = 2026 }, -- enemy melee 25% less, bosses 10-20% less health and damage
     { at = 1797346800, day = 15, month = 12, year = 2026 }, -- other enemies 15% less health, bosses 9-15% less damage
+    { at = 1797433200, day = 16, month = 12, year = 2026 }, -- bosses 10-40% less health and melee, most spells 20-50% less
   },
   [2981] = { -- Hyjal Summit
     { at = 1796914800, day = 10, month = 12, year = 2026 }, -- the same as Barrow Deeps
     { at = 1797001200, day = 11, month = 12, year = 2026 }, -- Anara Chillwind: 35% less damage from most spells
     { at = 1797346800, day = 15, month = 12, year = 2026 }, -- other enemies 15% less health, bosses 10-33% less damage
+    { at = 1797433200, day = 16, month = 12, year = 2026 }, -- bosses 10-40% less health, melee 12-30% less, spells 20-60% less
+    { at = 1797519600, day = 17, month = 12, year = 2026 }, -- The Wild King 40% less health (not 60%), Nythus' Brambles change undone
+  },
+  [249] = { -- Onyxia's Lair
+    { at = 1797433200, day = 16, month = 12, year = 2026 }, -- Onyxia 33% less health, her guards and whelps 30% less
   },
 }
 

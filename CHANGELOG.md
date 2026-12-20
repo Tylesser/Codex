@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.46.2
+
+- Raids: Blizzard's tuning of 16 and 17 December is marked (Barrow Deeps, Hyjal Summit and, for the first time, Onyxia's Lair), so numbers from before and after it aren't compared without a note.
+
 ## 1.46.1
 
 - Professions' profit list: the queued mark (Q2) and the craftable count ([3]) now sit at the right end of the name column, and a long recipe name is shortened before them. Before, a long name pushed them out of sight.
