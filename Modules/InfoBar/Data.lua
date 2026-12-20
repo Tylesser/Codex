@@ -928,17 +928,48 @@ Add({
 -- C_MajorFactions.GetRenownLevels / GetRenownRewardsForLevel; the points this character has left to spend are the
 -- Legacy trees' trait currency (C_Traits.GetTreeCurrencyInfo on LEGACY_TREE_PROFESSIONS_ID, as
 -- Blizzard_LegacySystemUtil reads it). No click: the game opens its Legacy window itself.
+-- (1.60.2 moves the points and rewards to C_LegacySystem: see the readers below.)
 
 local LEGACY = Constants and Constants.LegacyConsts or {}
 local LEGACY_FACTION = LEGACY.LEGACY_REWARD_TRACK_FACTION_ID or 2802
 local LEGACY_TREE = LEGACY.LEGACY_TREE_PROFESSIONS_ID or 1187
 
+-- Forever 1.60.2 (forever_ptr 71567) reads the track through C_LegacySystem (GetCurrentLegacyPoints,
+-- GetLegacyRewardTrackLevels, GetLegacyRewardTrackRewardsForLevel(level)); 1.60.1 through the faction's renown.
+-- Each reader tries the new call first, then the old one.
+local function LegacyPoints()
+  local LS = C_LegacySystem
+  local points = LS and LS.GetCurrentLegacyPoints and Num(Ask(LS.GetCurrentLegacyPoints))
+  if points then
+    return points
+  end
+  return C_MajorFactions and C_MajorFactions.GetCurrentRenownLevel
+    and Num(Ask(C_MajorFactions.GetCurrentRenownLevel, LEGACY_FACTION)) or nil
+end
+I.LegacyPoints = LegacyPoints
+
+local function LegacyLevels()
+  local LS = C_LegacySystem
+  local levels = LS and LS.GetLegacyRewardTrackLevels and Ask(LS.GetLegacyRewardTrackLevels)
+  if type(levels) == "table" then
+    return levels
+  end
+  return C_MajorFactions and C_MajorFactions.GetRenownLevels and Ask(C_MajorFactions.GetRenownLevels, LEGACY_FACTION)
+end
+
+local function LegacyRewards(level)
+  local LS = C_LegacySystem
+  local rewards = LS and LS.GetLegacyRewardTrackRewardsForLevel and Ask(LS.GetLegacyRewardTrackRewardsForLevel, level)
+  if type(rewards) == "table" then
+    return rewards
+  end
+  return C_MajorFactions and C_MajorFactions.GetRenownRewardsForLevel
+    and Ask(C_MajorFactions.GetRenownRewardsForLevel, LEGACY_FACTION, level)
+end
+
 -- { points, unspent (nil = unknown), nextLevel, nextReward } or nil (no Legacy data in this game).
 function I.Legacy()
-  if not (C_MajorFactions and C_MajorFactions.GetCurrentRenownLevel) then
-    return nil
-  end
-  local points = Num(Ask(C_MajorFactions.GetCurrentRenownLevel, LEGACY_FACTION))
+  local points = LegacyPoints()
   if not points then
     return nil
   end
@@ -950,12 +981,11 @@ function I.Legacy()
     unspent = type(first) == "table" and Num(first.quantity) or nil
   end
   local nextLevel, nextReward
-  local levels = C_MajorFactions.GetRenownLevels and Ask(C_MajorFactions.GetRenownLevels, LEGACY_FACTION)
+  local levels = LegacyLevels()
   for _, level in ipairs(type(levels) == "table" and levels or {}) do
     local at = type(level) == "table" and Num(level.level)
     if at and at > points then
-      local rewards = C_MajorFactions.GetRenownRewardsForLevel
-        and Ask(C_MajorFactions.GetRenownRewardsForLevel, LEGACY_FACTION, at)
+      local rewards = LegacyRewards(at)
       local reward = type(rewards) == "table" and rewards[1]
       if type(reward) == "table" then
         nextLevel, nextReward = at, Str(reward.name) or L["a reward"]

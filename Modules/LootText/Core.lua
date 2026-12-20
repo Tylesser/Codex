@@ -394,9 +394,21 @@ end
 
 local EVENTS = { "CHAT_MSG_LOOT", "PLAYER_MONEY", "CHAT_MSG_COMBAT_FACTION_CHANGE", "PLAYER_XP_UPDATE",
   "PLAYER_LEVEL_UP", "CHAT_MSG_COMBAT_HONOR_GAIN", "CURRENCY_DISPLAY_UPDATE", "CHAT_MSG_SKILL",
-  "PLAYER_ENTERING_WORLD", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED" }
+  "PLAYER_ENTERING_WORLD", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "TRAIT_TREE_CURRENCY_INFO_UPDATED" }
 LT.LEGACY_FACTION = Constants and Constants.LegacyConsts and Constants.LegacyConsts.LEGACY_REWARD_TRACK_FACTION_ID
   or 2802
+
+-- Forever 1.60.2 (forever_ptr 71567): Legacy points come from C_LegacySystem.GetCurrentLegacyPoints(), which has no
+-- event; Blizzard's own micro button re-reads it on TRAIT_TREE_CURRENCY_INFO_UPDATED. nil on 1.60.1 (no such call):
+-- there the renown event below says what changed.
+function LT.LegacyPoints()
+  local LS = C_LegacySystem
+  if not (LS and LS.GetCurrentLegacyPoints) then
+    return nil
+  end
+  local ok, points = pcall(LS.GetCurrentLegacyPoints)
+  return ok and Num(points) or nil
+end
 
 function LT.OnEvent(event, ...)
   local db = LT.DB()
@@ -436,13 +448,23 @@ function LT.OnEvent(event, ...)
     if skill and db.skill then
       LT.Show({ key = "skill:" .. skill, kind = "skill", name = skill, rank = rank, replace = true })
     end
-  elseif event == "MAJOR_FACTION_RENOWN_LEVEL_CHANGED" then
-    local faction, new, old = ...
-    faction, new, old = Num(faction), Num(new), Num(old)
-    if faction == LT.LEGACY_FACTION and new and old and new > old and db.legacy then
-      LT.Show({ key = "legacy", kind = "legacy", amount = new - old, total = new })
+  elseif event == "MAJOR_FACTION_RENOWN_LEVEL_CHANGED" or event == "TRAIT_TREE_CURRENCY_INFO_UPDATED" then
+    local now = LT.LegacyPoints()
+    if now then -- 1.60.2: compare with the last count (either event may come; a count shows once)
+      local before = LT.lastLegacy
+      LT.lastLegacy = now
+      if before and now > before and db.legacy then
+        LT.Show({ key = "legacy", kind = "legacy", amount = now - before, total = now })
+      end
+    elseif event == "MAJOR_FACTION_RENOWN_LEVEL_CHANGED" then
+      local faction, new, old = ...
+      faction, new, old = Num(faction), Num(new), Num(old)
+      if faction == LT.LEGACY_FACTION and new and old and new > old and db.legacy then
+        LT.Show({ key = "legacy", kind = "legacy", amount = new - old, total = new })
+      end
     end
   elseif event == "PLAYER_ENTERING_WORLD" then
+    LT.lastLegacy = LT.LegacyPoints()
     LT.lastMoney = Num(GetMoney and GetMoney())
     LT.lastXP = nil
     LT.OnXP()

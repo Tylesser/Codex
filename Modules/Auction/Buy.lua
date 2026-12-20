@@ -336,6 +336,16 @@ function handlers.COMMODITY_PRICE_UNAVAILABLE()
   end
 end
 
+-- Forever 1.60.2 (forever_ptr 71567): a self-found character's quote gets this instead (the game's own text says why);
+-- registered in pcall, so a client without the event ignores it.
+function handlers.COMMODITY_PRICE_UNAVAILABLE_SELF_FOUND()
+  if A.buy.state == "quote" then
+    pcall(C_AuctionHouse.CancelCommoditiesPurchase)
+    local why = _G.ERR_PLAYER_IS_SELF_FOUND_CANNOT_USE_AUCTION_HOUSE
+    Done(false, type(why) == "string" and why ~= "" and why or L["That price isn't available any more; nothing was bought."])
+  end
+end
+
 function handlers.COMMODITY_PURCHASE_SUCCEEDED()
   if A.buy.state == "buying" and A.buy.kind == "commodity" then
     Done(true)

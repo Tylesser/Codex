@@ -54,17 +54,26 @@ local function TabGap()
   return 3
 end
 
--- The rightmost tab of the row: the last one Auctionator's LibAHTab added, else Blizzard's last.
+-- The last shown tab of a list (not ours). Forever 1.60.2 (forever_ptr 71567) adds a hidden Bids tab after Auctions
+-- (shown only in gamepad mode): anchoring to it left a gap before our tab.
+local function LastShown(list)
+  if type(list) ~= "table" then
+    return nil
+  end
+  for i = #list, 1, -1 do
+    local each = list[i]
+    if each and each ~= tab and (type(each.IsShown) ~= "function" or each:IsShown()) then
+      return each
+    end
+  end
+  return nil
+end
+
+-- The rightmost tab of the row: the last one Auctionator's LibAHTab added, else Blizzard's last (shown ones only).
 local function LastTab(host)
-  local tabs = host.Tabs
-  local last = type(tabs) == "table" and tabs[#tabs] or nil
   local lib = type(LibStub) == "table" and LibStub("LibAHTab-1-0", true)
   local state = type(lib) == "table" and lib.internalState
-  local extra = type(state) == "table" and state.Tabs
-  if type(extra) == "table" and extra[#extra] then
-    last = extra[#extra]
-  end
-  return last
+  return LastShown(type(state) == "table" and state.Tabs or nil) or LastShown(host.Tabs)
 end
 
 local function TabActive(active)

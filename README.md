@@ -139,7 +139,7 @@ Home shows a card for each feature with what it is doing right now; click a card
   in the zones around the one you are looking at (in a fight OpenMap shows only its own icons). Glow on proc abilities: action buttons glow
   while Overpower, Revenge, Execute, Riposte, Counterattack, Mongoose Bite or Hammer of Wrath can be used, and
   Shadow Bolt with Shadow Trance, Arcane Missiles with Missile Barrage, Pyroblast at 3 stacks of Heating Up;
-  Clearcasting shows only its art. What the game already lights keeps its own glow. Pick the glow's style (the game's spell alert, pulsing border, marching sparkles, soft glow, flash or
+  Clearcasting shows only its art, and so does Arcane Blast, whose art counts its four stacks. What the game already lights keeps its own glow. Pick the glow's style (the game's spell alert, pulsing border, marching sparkles, soft glow, flash or
   ring, with a preview), its colour (gold, theme, class or a fixed colour), pulse speed and thickness. Optional
   sound when one starts: 14 sounds made for procs (or each proc its own) and 14 of the game's, soft or loud, with a Test button, only in combat if you like,
   and a different sound per ability if you want. While an ability procs, art shows on both sides of your

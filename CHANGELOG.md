@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.47.0
+
+- Proc glow: Arcane Blast gets its own art beside your character. It counts your stacks: each one lights another of four segments along the arc and another of four diamonds under the orb, and at four the orb bursts. This works in fights too, where the count is read from Arcane Blast's mana cost.
+- Ready for WoW Forever 1.60.2: the Whisper button in the group finder, the Legacy points on the info bar and in the loot text, the guild bank's Log button (it opens the game's menu, pick Log there), the restyled bank, the Commerce Authority tab's place in the auction house, a clear message for self-found characters buying at the auction house, and the out-of-range shade on round cooldown icons.
+
 ## 1.46.2
 
 - Raids: Blizzard's tuning of 16 and 17 December is marked (Barrow Deeps, Hyjal Summit and, for the first time, Onyxia's Lair), so numbers from before and after it aren't compared without a note.

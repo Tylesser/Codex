@@ -88,3 +88,6 @@ M.heating_up = {
   { file = "heating_up_m3", x = 70, y = 159.2, size = 256, flame = 0.06, period = 0.58, phase = 0.74 },
   { file = "heating_up_m4", x = 70, y = 141, size = 128, pulse = 0.05, period = 1.2 },
 }
+M.arcane_blast = {
+  { file = "arcane_blast_m1", x = 70, y = 128, size = 128, spin = 12, below = true },
+}

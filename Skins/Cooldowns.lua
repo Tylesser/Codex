@@ -282,6 +282,16 @@ local function StyleIcon(holder, icon, cooldown)
     SquareIcon(holder, icon, mine)
   end
   Fit(icon, holder, inset)
+  -- Forever 1.60.2 (forever_ptr 71567) masks the out-of-range shade with the icon's rounded mask too: the same
+  -- treatment as the icon (Blizzard's mask off, ours on a round icon, the icon's place)
+  local shade = holder.OutOfRange
+  if S.IsRegion(shade) then
+    DropMasks(shade, mine.mask)
+    if round and mine.mask and not mine.shadeMasked then
+      mine.shadeMasked = Call(shade, "AddMaskTexture", mine.mask)
+    end
+    Fit(shade, holder, inset)
+  end
   if S.Usable(cooldown) then
     Fit(cooldown, holder, inset)
     local ok, countdown = Call(cooldown, "GetCountdownFontString")

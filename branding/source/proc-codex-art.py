@@ -26,6 +26,10 @@ Stacking procs (STAGED: Heating Up and the seal echoes, 3 stacks) are built up i
 is a little brighter (as thin as the others'), and two more files show the steps: <key>_s1.tga = the inner arc alone,
 <key>_s2.tga = both arcs; <key>.tga (full) adds the emblem.
 
+Counters (COUNTERS: Arcane Blast, 4 stacks, 2026-12-20) build up as a gauge instead: the outer arc in one segment per
+stack lit from the bottom up and one diamond per stack under the orb, the rest faintly drawn; <key>_s1 .. _s3 = 1-3
+stacks, <key>.tga = all four.
+
 Upright on top and bottom (2026-11-29, the user's "when top or bottom selected can we rotate icons to look normal"):
 ProcArt.lua turns a side piece a quarter for the top and bottom places, which laid the emblem on its side. Every full
 piece is written twice more with its emblem turned back (`turned`): <key>_up.tga for the top places and <key>_dn.tga
@@ -34,7 +38,7 @@ ProcArt.lua moves their pivots the same way (A.UprightPoint) and draws them untu
 
 Keys (ProcArt.lua, A.CODEX): overpower, revenge, execute, victory_rush, riposte, counterattack, mongoose_bite,
 hammer_of_wrath, unsealed_wrath, shadow_trance, clearcasting_mage, clearcasting_druid, clearcasting_shaman,
-missile_barrage, heating_up.
+missile_barrage, heating_up, arcane_blast.
 """
 import io
 import math
@@ -359,6 +363,45 @@ def e_heating_up(d):
         disc(d, x, y, 3.6)
 
 
+def _arcane_burst(d):
+    # the burst behind the orb (it turns in game: MOTION)
+    poly(d, star(8, 30, 8.5, -90))
+
+
+ARCANE_PIPS = (-18, -6, 6, 18)  # the four stacks' diamonds under the orb, left to right
+
+
+def _arcane_pip(d, x):
+    y = 37 - abs(x) * 0.25
+    poly(d, [(x, y - 5), (x + 3.6, y), (x, y + 5), (x - 3.6, y)])
+
+
+def _arcane_orb(d, lit=4):
+    # the orb in its ring and the diamonds of the stacks so far (all four: the full piece). Building up, the orb is a
+    # spark that grows with each stack inside the ring
+    ring(d, 0, 0, 17, 1.6)
+    if lit >= 4:
+        disc(d, 0, 0, 11)
+        disc(d, -3, -3, 3.6, fill=0)
+    else:
+        disc(d, 0, 0, 2.5 + 2.2 * lit)
+    for x in ARCANE_PIPS[:lit]:
+        _arcane_pip(d, x)
+
+
+def _arcane_unlit(lit):
+    def draw(d):
+        for x in ARCANE_PIPS[lit:]:
+            _arcane_pip(d, x)
+    return draw
+
+
+def e_arcane_blast(d):
+    # Arcane Blast (the user's request, 2026-12-20: Forever's buff 400573 stacks up to 4): an arcane orb bursting
+    _arcane_burst(d)
+    _arcane_orb(d)
+
+
 # The procs: key -> emblem, colours { core, glow, arc, particles }, particle kind -----------------------------------
 
 ARTS = {
@@ -383,6 +426,7 @@ ARTS = {
     # (new pieces go last: each piece's particles come from its place in this list)
     "missile_barrage": (e_missile_barrage, (255, 228, 255), (200, 80, 255), (225, 145, 255), "sparks"),
     "heating_up": (e_heating_up, (255, 236, 196), (255, 96, 20), (255, 160, 60), "embers"),
+    "arcane_blast": (e_arcane_blast, (255, 230, 248), (255, 70, 200), (255, 140, 225), "sparks"),
 }
 
 
@@ -398,7 +442,16 @@ def fade_mask():
 
 
 STAGED = {"heating_up", "echo_of_command", "echo_of_righteousness", "echo_of_justice", "echo_of_fury",
-          "echo_of_light", "echo_of_wisdom"}
+          "echo_of_light", "echo_of_wisdom", "arcane_blast"}
+# steps before the full piece (default 2: 3 stacks). Arcane Blast stacks to 4: a third step, both arcs and the emblem's
+# glow without the emblem itself (ProcArt.lua A.STAGED keeps the same numbers)
+STEPS = {"arcane_blast": 3}
+# Counters (2026-12-20, the user: "since arcane blast can take 4 stacks we need a different style to show that 4 stacks
+# progressively"): the steps are a gauge instead of the arcs-then-emblem build-up: the outer arc is cut into one segment
+# per stack, lit from the bottom up, and the emblem's diamonds light one per stack (the orb grows with them); unlit
+# segments and diamonds stay faintly drawn, so what is still to come shows. key -> (stacks, emblem(d, lit), unlit(lit))
+COUNTERS = {"arcane_blast": (4, _arcane_orb, _arcane_unlit)}
+COUNTER_SPAN, COUNTER_GAP = 38, 2.6  # degrees either side of the arc's middle the segments cover; the gap between two
 
 
 def arc_masks(strong=False):
@@ -470,10 +523,57 @@ def turned(mask, turn):
     return mask.rotate(-90, resample=Image.BICUBIC, center=centre).transpose(Image.FLIP_TOP_BOTTOM)  # (EY = H / 2)
 
 
+def counter_arcs(lit, stacks):
+    """The outer arc in `stacks` segments from the bottom up: (the lit ones, the others), and the thin inner arc."""
+    size = (W * S, H * S)
+    lit_mask, dim_mask = Image.new("L", size, 0), Image.new("L", size, 0)
+    box = [(CX - R) * S, (CY - R) * S, (CX + R) * S, (CY + R) * S]
+    length = (2 * COUNTER_SPAN - COUNTER_GAP * (stacks - 1)) / stacks
+    for i in range(stacks):
+        start = 180 - COUNTER_SPAN + i * (length + COUNTER_GAP)  # (PIL: y down, so 142 degrees is the bottom end)
+        ImageDraw.Draw(lit_mask if i < lit else dim_mask).arc(box, start, start + length, fill=255,
+                                                               width=int(3.4 * S))
+    echo = Image.new("L", size, 0)
+    r2 = R - 18
+    ImageDraw.Draw(echo).ellipse([(CX - r2) * S, (CY - r2) * S, (CX + r2) * S, (CY + r2) * S], outline=110,
+                                 width=int(2 * S))
+    return lit_mask, dim_mask, ImageChops.multiply(echo, fade_mask())
+
+
+def render_counter(key, core, glow, arc, lit, turn=None):
+    """A counter's piece (COUNTERS) at `lit` stacks; all of them lit = the full piece (its moving parts drawn apart)."""
+    stacks, emblem, unlit = COUNTERS[key]
+    size = (W * S, H * S)
+    arc_lit, arc_dim, echo = counter_arcs(lit, stacks)
+    bright = Image.new("L", size, 0)
+    emblem(ImageDraw.Draw(bright), lit)
+    bright = turned(bright, turn)
+    dim = Image.new("L", size, 0)
+    unlit(lit)(ImageDraw.Draw(dim))
+    dim = turned(dim, turn)
+    strength = lit / stacks
+    out = Image.new("RGBA", size, (0, 0, 0, 0))
+    out.alpha_composite(layer(glow, scaled(bright.filter(ImageFilter.GaussianBlur(16 * S)), 0.4 + 0.8 * strength)))
+    out.alpha_composite(layer(glow, scaled(arc_lit.filter(ImageFilter.GaussianBlur(9 * S)), 1.2 + 0.6 * strength)))
+    out.alpha_composite(layer(arc, echo))
+    out.alpha_composite(layer(arc, scaled(arc_dim, 0.3)))
+    out.alpha_composite(layer(arc, arc_lit))
+    out.alpha_composite(layer(core, scaled(arc_lit, 0.55)))
+    out.alpha_composite(layer(arc, scaled(dim, 0.2)))
+    out.alpha_composite(layer(glow, scaled(bright.filter(ImageFilter.GaussianBlur(6 * S)), 2.2)))
+    out.alpha_composite(layer(arc, bright))
+    out.alpha_composite(layer(core, scaled(bright.filter(ImageFilter.MinFilter(int(3 * S) | 1)), 0.9)))
+    out.putalpha(ImageChops.multiply(out.getchannel("A"), edge_mask()))
+    return out.resize((W, H), Image.LANCZOS)
+
+
 def render(key, emblem, core, glow, arc, kind, seed, stage=None, bake=False, still=None, turn=None):
-    """stage: None = the full piece; 1 = the inner arc alone, 2 = both arcs (stacking procs, STAGED). bake: bake the
+    """stage: None = the full piece; 1 = the inner arc alone, 2 = both arcs, 3 = both arcs and the emblem's glow
+    (stacking procs, STAGED / STEPS). bake: bake the
     particles in (the contact sheet only; the game draws them moving). turn: the emblem upright for the top ("up")
     or bottom ("dn") place (turned)."""
+    if key in COUNTERS:  # a gauge: one segment and one diamond per stack (stage = the stacks so far)
+        return render_counter(key, core, glow, arc, COUNTERS[key][0] if stage is None else stage, turn)
     size = (W * S, H * S)
     strong = key in STAGED
     arc_core, arc_echo = arc_masks(strong)
@@ -504,6 +604,9 @@ def render(key, emblem, core, glow, arc, kind, seed, stage=None, bake=False, sti
     if full and bake:
         out.alpha_composite(layer(glow, scaled(dust_glow, 1.4)))
         out.alpha_composite(layer(core, dust))
+    if stage == 3:  # the last step before a four-stack proc is full: the emblem's glow, not the emblem
+        out.alpha_composite(layer(glow, scaled(mark_halo, 0.8)))
+        out.alpha_composite(layer(glow, scaled(mark_glow, 1.4)))
     if full:
         out.alpha_composite(layer(glow, scaled(mark_glow, 2.2)))
         out.alpha_composite(layer(arc, mark))
@@ -767,6 +870,7 @@ MOTION = {
                                                                         "phase": i * 0.22}) for i in range(3)]),
     "heating_up": (_nothing, _flames(((-9, 36, 11, -0.6, 0.45), (9, 34, 11, 0.6, 0.5), (0, 58, 22, 0.15, 0.58)))
                    + [(_orb, (0, 10), 128, {"pulse": 0.05, "period": 1.2})]),
+    "arcane_blast": (_arcane_orb, [(_arcane_burst, (0, 0), 128, {"spin": 12, "below": True})]),
 }
 
 
@@ -881,7 +985,7 @@ def main():
     motions = {}
     for index, (key, (emblem, core, glow, arc, kind)) in enumerate(ARTS.items()):
         if key in STAGED:
-            for stage in (1, 2):
+            for stage in range(1, STEPS.get(key, 2) + 1):
                 step = render(key, emblem, core, glow, arc, kind, 1000 + index, stage)
                 path = os.path.join(folder, "%s_s%d.tga" % (key, stage))
                 step.save(path)

@@ -135,13 +135,34 @@ local function Decorate(entry)
 end
 Q.DecorateGroupEntry = Decorate
 
+-- Forever 1.60.1 updates a row with the global LFGBrowseSearchEntry_Update(row); 1.60.2 (forever_ptr 71567) with the
+-- row mixin's LFGBrowseSearchEntryMixin:Update(), called from :Init. Template mixins are copied into each row when it
+-- is made, so rows that exist already get their own hook.
 local hooked = false
 local function Hook()
-  if hooked or type(LFGBrowseSearchEntry_Update) ~= "function" then
+  if hooked then
     return
   end
-  hooked = true
-  hooksecurefunc("LFGBrowseSearchEntry_Update", Decorate)
+  if type(LFGBrowseSearchEntry_Update) == "function" then
+    hooked = true
+    hooksecurefunc("LFGBrowseSearchEntry_Update", Decorate)
+  elseif type(LFGBrowseSearchEntryMixin) == "table" and type(LFGBrowseSearchEntryMixin.Update) == "function" then
+    hooked = true
+    hooksecurefunc(LFGBrowseSearchEntryMixin, "Update", Decorate)
+    local box = LFGBrowseFrame and LFGBrowseFrame.ScrollBox
+    if box and type(box.ForEachFrame) == "function" then
+      box:ForEachFrame(function(row)
+        if type(row.Update) == "function" then
+          hooksecurefunc(row, "Update", Decorate)
+        end
+      end)
+    end
+  end
+end
+-- (tests: hook again as if the game had only the 1.60.2 method)
+function Q.RehookGroupEntries()
+  hooked = false
+  Hook()
 end
 
 local function RefreshAll()

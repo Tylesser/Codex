@@ -1013,6 +1013,15 @@ Rings page's OnHide; preview;
 
 ## Forever pitfalls (each one cost a round trip with the user, 2026-11-17/18)
 
+- **Forever 1.60.2 (PTR, forever_ptr 71567, prepared 2026-12-20, every change keeps the 1.60.1 path):** the group
+  finder row update is `LFGBrowseSearchEntryMixin:Update` (GroupWhisper.lua hooks the mixin and existing rows); Legacy
+  points come from `C_LegacySystem` (no event: LootText compares on TRAIT_TREE_CURRENCY_INFO_UPDATED); the guild bank's
+  bottom tabs are a `tabDropdown` (Log opens that menu: Blizzard's choice is a local function, never write `mode`); the
+  bank is `BankPanel.PaginatedContainerGrid` (its callbacks are closures bound at load: hook the grid's
+  `LayoutBagEndDividers`, walk `EnumerateValidEntries` / `EnumerateValidHeaders`); a hidden `BidsTab` ends the AH
+  tab row (Dock.lua anchors to the last shown tab); `COMMODITY_PRICE_UNAVAILABLE_SELF_FOUND`; cooldown items mask
+  `OutOfRange` too. On patch day: interface 16002 in every .toc.
+
 - **Never open or change the world map from addon code** (2026-11-28, the user's 204 "interface actions failed":
   every one ADDON_ACTION_BLOCKED Button:SetPassThroughButtons from MapCanvasPinMixin:CheckMouseButtonPassthrough in
   QuestDataProvider:AddQuest, opening the map with M in combat). `WorldMapFrame:SetMapID`,
@@ -1201,6 +1210,13 @@ Rings page's OnHide; preview;
   (`P.NoteSeal`: a readable seal buff in `P.ActiveAuras`, or a readable `UNIT_SPELLCAST_SUCCEEDED` spell; a seal
   without an echo, the Crusader, clears it), unknown seal = nothing; a removal zeroes every echo. A pasted idea
   counted every player UNIT_AURA in a fight, which counts every other buff and debuff too.
+  **Stacks from a mana cost (2026-12-20, Arcane Blast, the user's request: 4 stacks):** `castTime = { cost = true, spell,
+  ref, step }` reads `C_Spell.GetSpellPowerCost`'s mana cost (no secret flag) of Arcane Blast 1239696 over Arcane
+  Missiles 5143 (buff 400573: +100 % cost a stack); the ratio without the buff is the lowest seen at 0; cost 0
+  (Clearcasting) = no reading. The reader's state is per entry (`P.castWorks[entry]`, `castSeen`, `castDoubt`).
+  Art piece `arcane_blast` is a counter (the user: "show that 4 stacks progressively"): proc-codex-art.py `COUNTERS`, the
+  outer arc in four segments lit from the bottom up and four diamonds under the orb, one each per stack (s1-s3 = 1-3,
+  the full piece = 4 with the turning burst); `A.STAGED.arcane_blast` = 3.
   **Stacks from a cast time (2026-11-23, a crit gives Heating Up two stacks in one change):** an entry's `castTime =
   { spell, ref, step }` reads the count from `C_Spell.GetSpellInfo(spell).castTime / ...(ref).castTime` (no secret
   flag; the ref spell cancels haste) against that ratio learned at a known 0 (`P.LearnCast`: a fully readable buff

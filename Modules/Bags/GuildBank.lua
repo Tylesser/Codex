@@ -335,12 +335,16 @@ function G.ToggleLog()
   end
   if B.IsParked(game) then
     B.UnparkPanel(game)
-    local logTab = game.Tabs and game.Tabs[2]
+    local logTab = type(game.Tabs) == "table" and game.Tabs[2]
     if type(logTab) == "table" and logTab.Click then
       pcall(logTab.Click, logTab)
+    elseif type(game.tabDropdown) == "table" and type(game.tabDropdown.OpenMenu) == "function" then
+      -- Forever 1.60.2 (forever_ptr 71567): the bottom tabs became a dropdown whose choice is a local function, and
+      -- writing the window's `mode` ourselves would taint it: open the game's own menu, the player picks Log there
+      pcall(game.tabDropdown.OpenMenu, game.tabDropdown)
     end
   else
-    local bankTab = game.Tabs and game.Tabs[1]
+    local bankTab = type(game.Tabs) == "table" and game.Tabs[1]
     if type(bankTab) == "table" and bankTab.Click then
       pcall(bankTab.Click, bankTab)
     end

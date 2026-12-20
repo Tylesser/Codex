@@ -1961,11 +1961,26 @@ local function Pool(owner, key, fn)
   end
 end
 
+-- Forever 1.60.2 (forever_ptr 71567) rebuilt the bank as one grid (BankPanel.PaginatedContainerGrid,
+-- Blizzard_PaginatedContainerGrid): slots are its entries, each tab's bag button its header; the pools above are gone.
+local function GridEach(grid, method, fn)
+  if S.Usable(grid) and type(grid[method]) == "function" then
+    pcall(function()
+      for button in grid[method](grid) do
+        fn(button)
+      end
+    end)
+  end
+end
+
 local function BankSlots()
   local frame, panel = S.Get("BankFrame"), S.Get("BankPanel")
   Pool(panel, "itemButtonPool", BankSlot)
   Pool(frame, "itemButtonBagPool", BankSlot)
   Pool(frame, "bankPageTabPool", IconTab)
+  local grid = S.Child(panel, "PaginatedContainerGrid")
+  GridEach(grid, "EnumerateValidEntries", BankSlot)
+  GridEach(grid, "EnumerateValidHeaders", BankSlot)
   for index = 1, 28 do
     BankSlot(S.Get("BankFrameItem" .. index))
   end
@@ -2002,6 +2017,12 @@ local function Bank(frame)
       Ringed(S.Child(panel, "AutoSortButton"))
       for _, method in ipairs({ "GenerateItemSlotsForSelectedTab", "RefreshBankTabs" }) do
         S.HookMethod(panel, method, BankSoon)
+      end
+      -- 1.60.2: the grid's own callbacks are closures bound at load (a hook on the panel never runs); its paged
+      -- update calls self:LayoutBagEndDividers() each time it lays out a page
+      local grid = S.Child(panel, "PaginatedContainerGrid")
+      if S.Usable(grid) then
+        S.HookMethod(grid, "LayoutBagEndDividers", BankSoon)
       end
     end
     SearchBox(S.Get("BankItemSearchBox"))

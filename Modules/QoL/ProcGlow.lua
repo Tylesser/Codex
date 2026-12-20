@@ -88,6 +88,16 @@ P.AURAS = {
   { name = "Missile Barrage", ids = { 1326083, 400589, 467409 }, notIDs = { [400588] = true, [401736] = true },
     class = "MAGE", spells = { "Arcane Missiles" }, duration = 15,
     spellIDs = { 5143, 5144, 5145, 8416, 8417, 10211, 10212, 25345 } },
+  -- Arcane Blast (the user's request, 2026-12-20: "it can increase to 4"): Forever's Arcane Blast (ranks 1239696-
+  -- 1239700) gives buff 400573 (wago.tools wowf SpellAuraOptions: up to 4 stacks; 18 s from the first, SpellMisc
+  -- duration 85), each stack +100 % to Arcane Blast's mana cost; 1300176 / 1300177 are a talent's version (8 s) and
+  -- 400586 Season of Discovery's. The art builds up with the stacks and is full at 4 (art only: there is no ability
+  -- the full stack lights). In a fight the count comes from the mana cost (castTime.cost: P.CastStacks), else from
+  -- the cooldown manager when the buff is tracked there (secretStacks).
+  { name = "Arcane Blast", ids = { 400573, 1300176, 1300177, 400586 }, class = "MAGE", artOnly = true,
+    stacks = 4, secretStacks = true, spells = { "Arcane Blast" }, duration = 18,
+    castTime = { cost = true, spell = 1239696, ref = 5143, step = 1 }, -- Arcane Blast and Arcane Missiles (rank 1)
+    spellIDs = { 1239696, 1239697, 1239699, 1239700 } },
 }
 
 -- Unsealed Wrath (Forever paladin talent 1310735): melee attacks store copies of your seal as an "Echo of <seal>"
@@ -107,6 +117,7 @@ P.SPELL_IDS = {
   ["Shadow Bolt"] = 686, ["Arcane Missiles"] = 5143, ["Arcane Explosion"] = 1449, ["Blizzard"] = 10,
   ["Flamestrike"] = 2120, ["Shred"] = 5221, ["Maul"] = 6807, ["Healing Touch"] = 5185, ["Regrowth"] = 8936,
   ["Lightning Bolt"] = 403, ["Chain Lightning"] = 421, ["Chain Heal"] = 1064, ["Pyroblast"] = 11366,
+  ["Arcane Blast"] = 1239696,
 }
 for _, echo in ipairs({ { "Fury", 1311701 }, { "Command", 1311703 }, { "Righteousness", 1311704 },
   { "Justice", 1311705 }, { "Light", 1328198 }, { "Wisdom", 1328206 } }) do
@@ -1817,8 +1828,27 @@ end
 -- manager's item off. A readable count above 0 only checks the reader (never learned from: if castTime didn't
 -- carry the modifier, a ratio learned at 3 stacks would read 3 with no buff). A reading of 0 is trusted only after
 -- a drop was seen once; a readable count the cast time disagrees with (0) switches the reader off for the session.
-P.castBase = {} -- [aura entry] = Pyroblast / Fireball without the buff
-P.castSeen, P.castWorks = false, nil
+-- Stacks from a mana cost (2026-12-20, Arcane Blast; the user: "it can increase to 4"): `castTime = { cost = true,
+-- spell, ref, step }` reads C_Spell.GetSpellPowerCost's mana cost instead (no secret flag, forever SpellDocumentation):
+-- each stack of Arcane Blast (400573) adds 100 % to Arcane Blast's cost (its SpellEffect: aura 108, base 100), so
+-- its cost over Arcane Missiles' (mage-wide changes such as Arcane Power cancel out) against the same ratio without
+-- the buff gives the count. A cost of 0 (Clearcasting) gives no reading. The stacks raise the cost where Heating Up's
+-- shorten the cast, so the ratio without the buff is the lowest one seen at 0, not the highest.
+-- The reader's state is per aura entry (a mage may have Heating Up and Arcane Blast).
+P.castBase = {} -- [aura entry] = the ratio without the buff
+P.castSeen, P.castWorks, P.castDoubt = {}, {}, {} -- [aura entry] = true / false / nil, the time of a doubt
+
+local function ManaCost(id)
+  local costs = C_Spell and C_Spell.GetSpellPowerCost and Ask(C_Spell.GetSpellPowerCost, id)
+  local mana = Enum and Enum.PowerType and Enum.PowerType.Mana or 0
+  for _, cost in ipairs(type(costs) == "table" and costs or {}) do
+    if type(cost) == "table" and Num(cost.type) == mana then
+      return Num(cost.cost)
+    end
+  end
+  return nil
+end
+P.ManaCost = ManaCost
 
 function P.CastRatio(match)
   local spec = match and match.castTime
@@ -1829,11 +1859,12 @@ function P.CastRatio(match)
     local info = C_Spell and C_Spell.GetSpellInfo and Ask(C_Spell.GetSpellInfo, id)
     return type(info) == "table" and Num(info.castTime) or nil
   end
-  local own, ref = Time(spec.spell), Time(spec.ref)
+  local read = spec.cost and ManaCost or Time
+  local own, ref = read(spec.spell), read(spec.ref)
   if own and ref and own > 0 and ref > 0 then
     return own / ref
   end
-  return nil -- unknown, or an instant cast (Presence of Mind): no reading
+  return nil -- unknown, an instant cast (Presence of Mind) or a free one (Clearcasting): no reading
 end
 
 local function CastCount(match)
@@ -1841,19 +1872,25 @@ local function CastCount(match)
   if not base or not ratio then
     return nil
   end
-  local count = math.floor((1 - ratio / base) / match.castTime.step + 0.5)
+  local spec = match.castTime
+  local count
+  if spec.cost then
+    count = math.floor((ratio / base - 1) / spec.step + 0.5)
+  else
+    count = math.floor((1 - ratio / base) / spec.step + 0.5)
+  end
   return math.max(0, math.min(match.stacks or 3, count))
 end
 
--- The count Pyroblast's cast time says now, or nil when it can't say.
+-- The count the cast time (or cost) says now, or nil when it can't say.
 function P.CastStacks(match)
-  if P.castWorks == false then
+  if P.castWorks[match] == false then
     return nil
   end
   local count = CastCount(match)
   if count and count > 0 then
-    P.castSeen = true
-  elseif count == 0 and not P.castSeen then
+    P.castSeen[match] = true
+  elseif count == 0 and not P.castSeen[match] then
     return nil
   end
   return count
@@ -1871,21 +1908,22 @@ function P.LearnCast(match, count)
     return
   end
   if count == 0 then
-    local ratio = P.CastRatio(match)
-    if ratio and (not P.castBase[match] or ratio > P.castBase[match]) then
+    local ratio, base = P.CastRatio(match), P.castBase[match]
+    -- (a stale reading can't win: the buff only shortens the cast / only raises the cost)
+    if ratio and (not base or (match.castTime.cost and ratio < base) or (not match.castTime.cost and ratio > base)) then
       P.castBase[match] = ratio
     end
     return
   end
   local said = CastCount(match)
   if said and said > 0 then
-    P.castWorks, P.castSeen, P.castDoubt = true, true, nil
+    P.castWorks[match], P.castSeen[match], P.castDoubt[match] = true, true, nil
   elseif said == 0 then
     local now = GetTime()
-    if P.castDoubt and now - P.castDoubt >= P.CAST_DOUBT then
-      P.castWorks = false
-    elseif not P.castDoubt then
-      P.castDoubt = now
+    if P.castDoubt[match] and now - P.castDoubt[match] >= P.CAST_DOUBT then
+      P.castWorks[match] = false
+    elseif not P.castDoubt[match] then
+      P.castDoubt[match] = now
       if C_Timer and C_Timer.After then
         C_Timer.After(P.CAST_DOUBT + 0.05, function() -- read again once the cast time had time to follow
           if P.started then
@@ -1899,9 +1937,11 @@ end
 
 -- Talents or spells changed (Improved Fireball, a new rank): the ratio without the buff is learned again.
 function P.ForgetCast()
-  P.castBase, P.castDoubt = {}, nil
-  if P.castWorks == false then
-    P.castWorks = nil
+  P.castBase, P.castDoubt = {}, {}
+  for match, works in pairs(P.castWorks) do
+    if works == false then
+      P.castWorks[match] = nil
+    end
   end
 end
 
@@ -2633,7 +2673,8 @@ function P.Report()
       Say(("%s from the cast time: %s (ratio %s, without the buff %s, %s)"):format(entry.name,
         tostring(P.CastStacks(entry) or "-"), ratio and ("%.3f"):format(ratio) or "-",
         base and ("%.3f"):format(base) or "not learned yet",
-        P.castWorks == false and "off: the cast time doesn't change" or P.castSeen and "seen working" or "not seen yet"))
+        P.castWorks[entry] == false and "off: the cast time doesn't change" or P.castSeen[entry] and "seen working"
+          or "not seen yet"))
     end
   end
   for match, guess in pairs(P.stackGuess) do
@@ -2765,10 +2806,17 @@ function P.RecordLine(auras, artOrder)
       auras[entry] and "yes" or "no", tostring(auras.counts and auras.counts[entry] or "-"))
     if entry.castTime then
       local ratio, base = P.CastRatio(entry), P.castBase[entry]
-      text = text .. (" cast %s/%s %s base %s says %s reader %s"):format(CastMs(entry.castTime.spell),
-        CastMs(entry.castTime.ref), ratio and ("%.3f"):format(ratio) or "-", base and ("%.3f"):format(base) or "-",
-        tostring(CastCount(entry) or "-"),
-        P.castWorks == false and "off" or P.castWorks and "works" or (P.castSeen and "seen" or "unsure"))
+      local spec = entry.castTime
+      local function Reading(id)
+        if spec.cost then
+          return tostring(ManaCost(id) or "-")
+        end
+        return CastMs(id)
+      end
+      text = text .. (" %s %s/%s %s base %s says %s reader %s"):format(spec.cost and "cost" or "cast",
+        Reading(spec.spell), Reading(spec.ref), ratio and ("%.3f"):format(ratio) or "-",
+        base and ("%.3f"):format(base) or "-", tostring(CastCount(entry) or "-"),
+        P.castWorks[entry] == false and "off" or P.castWorks[entry] and "works" or (P.castSeen[entry] and "seen" or "unsure"))
     end
     local guess = P.stackGuess[entry]
     if guess then

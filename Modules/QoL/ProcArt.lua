@@ -41,7 +41,8 @@ A.COMBAT_KEY, A.BUILD_KEY, A.POS_KEY = "procArtCombat", "procArtBuild", "procArt
 -- arc at one stack, both arcs at two, the emblem when the stacks are full): <key>_s1 / <key>_s2. Other looks build up
 -- faintly instead (the round stack marks of the first version are gone: the user didn't like them).
 A.STAGED = { heating_up = 2, echo_of_command = 2, echo_of_righteousness = 2, echo_of_justice = 2, echo_of_fury = 2,
-  echo_of_light = 2, echo_of_wisdom = 2 } -- [key] = steps before the full piece
+  echo_of_light = 2, echo_of_wisdom = 2,
+  arcane_blast = 3 } -- [key] = steps before the full piece (Arcane Blast stacks to 4: a third step, the emblem's glow)
 local BRAND = ns.PROC_BRAND or "Codex" -- (the standalone: "Proc Glow")
 local MEDIA = ns.PROC_MEDIA or ("Interface\\AddOns\\" .. addonName .. "\\Modules\\QoL\\Media\\")
 A.ARC = MEDIA .. "ProcSide"
@@ -130,6 +131,7 @@ A.CODEX = {
   { "shadow_trance", "Shadow Trance", "Warlock" }, { "clearcasting_mage", "Clearcasting", "Mage" },
   { "clearcasting_druid", "Clearcasting", "Druid" }, { "clearcasting_shaman", "Clearcasting", "Shaman" },
   { "missile_barrage", "Missile Barrage", "Mage" }, { "heating_up", "Heating Up", "Mage" },
+  { "arcane_blast", "Arcane Blast", "Mage" },
 }
 A.codexKeys = {}
 for _, entry in ipairs(A.CODEX) do
@@ -234,6 +236,7 @@ A.COLORS = {
   echo_of_wisdom = { 0.27, 0.67, 0.94 }, shadow_trance = { 0.51, 0.16, 0.86 },
   clearcasting_mage = { 0.35, 0.47, 1.00 }, clearcasting_druid = { 0.24, 0.75, 0.35 },
   clearcasting_shaman = { 0.16, 0.71, 0.94 }, missile_barrage = { 0.78, 0.31, 1.00 }, heating_up = { 1.00, 0.38, 0.08 },
+  arcane_blast = { 1.00, 0.27, 0.78 },
 }
 -- procs without a piece of ours that share one's meaning (lower case)
 A.COLOR_LIKE = { ["blade of justice"] = "hammer_of_wrath", ["art of war"] = "hammer_of_wrath",
@@ -546,7 +549,7 @@ A.DUST = { -- [Codex piece] = particle kind (proc-codex-art.py ARTS; keep in ste
   overpower = "ember", revenge = "ember", execute = "ember", echo_of_fury = "ember", heating_up = "ember",
   victory_rush = "spark", riposte = "spark", counterattack = "spark", hammer_of_wrath = "spark",
   echo_of_command = "spark", echo_of_righteousness = "spark", echo_of_light = "spark", clearcasting_shaman = "spark",
-  missile_barrage = "spark",
+  missile_barrage = "spark", arcane_blast = "spark",
   mongoose_bite = "mote", echo_of_justice = "mote", echo_of_wisdom = "mote", shadow_trance = "mote",
   clearcasting_mage = "mote", clearcasting_druid = "mote",
 }
