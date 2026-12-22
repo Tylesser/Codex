@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.49.1
+
+- Since the game's update of 20 November it can leave out your realm's name, and one character could be saved twice. Commerce, Raids, crafting cooldowns and the crafter list now keep one record per character and join the ones already saved; an alt's records may join when you next play it.
+- Mail names, auction prices and places in a character's own Edit Mode layout also stay when the game names the realm again.
+- Commerce: the Characters tab shows names in their class colour.
+
 ## 1.49.0
 
 - Proc glow: new procs. Maelstrom Weapon lights Lightning Bolt at 5 stacks and its art counts the five; Fingers of Frost lights Ice Lance, Eclipse lights Starfire, Infusion of Light lights Holy Light, Decimation lights Soul Fire. Each has its own moving art.

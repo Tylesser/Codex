@@ -31,8 +31,43 @@ local function Store()
   return db.cooldowns
 end
 
+-- This character's key. Once per session (and when the key changes: the game named the realm later on) its records
+-- under another spelling ("?-Name" from a session without a realm) join it, recipe by recipe: the later cooldown is
+-- from the last use (2026-12-22).
+local mergedKey, mergedIn
+local function MyKey()
+  local key, store = ns.CharacterKey(), Store()
+  if key == mergedKey and store == mergedIn then
+    return key
+  end
+  mergedKey, mergedIn = key, store
+  local others = {}
+  for other, record in pairs(store) do
+    if other ~= key and type(record) == "table" and ns.NormalizeCharacterKey(other) == key then
+      others[#others + 1] = other
+    end
+  end
+  for _, other in ipairs(others) do
+    local record, me = store[other], store[key]
+    if type(me) ~= "table" then
+      store[key] = record
+    else
+      me.recipes = type(me.recipes) == "table" and me.recipes or {}
+      for name, recipe in pairs(type(record.recipes) == "table" and record.recipes or {}) do
+        local mine = me.recipes[name]
+        if type(mine) ~= "table" or (type(recipe) == "table"
+          and (tonumber(recipe.readyAt) or 0) > (tonumber(mine.readyAt) or 0)) then
+          me.recipes[name] = recipe
+        end
+      end
+    end
+    store[other] = nil
+  end
+  return key
+end
+
 local function Me()
-  local key = ns.CharacterKey()
+  local key = MyKey()
   local store = Store()
   local me = store[key]
   if not me then
@@ -162,7 +197,7 @@ end
 -- { { key, name, class, mine, groups }, ... }: this character first, then by key; characters without
 -- cooldowns are left out.
 function P.CooldownCharacters()
-  local mine = ns.CharacterKey()
+  local mine = MyKey()
   local list = {}
   for key, char in pairs(Store()) do
     if type(char) == "table" then
@@ -245,7 +280,7 @@ end
 
 -- How many cooldown groups of this character are ready.
 function P.ReadyCooldowns()
-  local me = Store()[ns.CharacterKey()]
+  local me = Store()[MyKey()]
   local now, count = time(), 0
   for _, group in ipairs(me and Groups(me) or {}) do
     if group.readyAt <= now then
@@ -279,7 +314,7 @@ function P.CooldownNote()
   if not (db and db.cooldownNote) then
     return 0
   end
-  local me = Store()[ns.CharacterKey()]
+  local me = Store()[MyKey()]
   if not me then
     return 0
   end
@@ -311,7 +346,7 @@ function P.ScheduleCooldownNote()
   noteToken = noteToken + 1
   local token = noteToken
   P.CooldownNote()
-  local me = Store()[ns.CharacterKey()]
+  local me = Store()[MyKey()]
   local now, soonest = time(), nil
   for _, record in pairs(me and me.recipes or {}) do
     if type(record) == "table" and record.readyAt and record.readyAt > now and not record.told then

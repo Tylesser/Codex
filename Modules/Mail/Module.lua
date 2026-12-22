@@ -101,7 +101,30 @@ function M.Key()
   if type(faction) ~= "string" or faction == "" then
     faction = "?"
   end
-  return ns.RealmName() .. "|" .. faction
+  local realm = ns.RealmName()
+  local key, unknown = realm .. "|" .. faction, "?|" .. faction
+  local db = M.DB()
+  if realm ~= "?" and (db.characters[unknown] or db.recents[unknown]) then
+    -- names kept before any realm was known (2026-12-22) are this realm's
+    db.characters[key] = db.characters[key] or {}
+    for name, class in pairs(db.characters[unknown] or {}) do
+      if db.characters[key][name] == nil then
+        db.characters[key][name] = class
+      end
+    end
+    local list, have = db.recents[key] or {}, {}
+    for _, name in ipairs(list) do
+      have[tostring(name):lower()] = true
+    end
+    for _, name in ipairs(db.recents[unknown] or {}) do
+      if type(name) == "string" and not have[name:lower()] and #list < MAX_RECENT then
+        list[#list + 1] = name
+      end
+    end
+    db.recents[key] = list
+    db.characters[unknown], db.recents[unknown] = nil, nil
+  end
+  return key
 end
 
 -- Open all -----------------------------------------------------------------------------------------------------

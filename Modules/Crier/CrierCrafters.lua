@@ -103,13 +103,22 @@ end
 
 -- Names --------------------------------------------------------------------------------------------------
 
+local function RealmText(value)
+  value = PlainString(value)
+  value = value and value:gsub("[%s%-]", "") or ""
+  return value ~= "" and value ~= "?" and value or nil
+end
+
+-- The realm, or nil. Since the hotfix of 2026-11-20 Forever can give "" for both names: then the last one seen (the
+-- host's C.HostRealm, optional, or db.lastRealm).
 local function Realm()
-  local realm = PlainString(Ask(GetNormalizedRealmName))
-  if not realm then
-    realm = PlainString(Ask(GetRealmName))
-    realm = realm and realm:gsub("[%s%-]", "") or nil
+  local db = C.DB()
+  local realm = RealmText(Ask(GetNormalizedRealmName)) or RealmText(Ask(GetRealmName))
+    or RealmText(Ask(C.HostRealm)) or RealmText(db.lastRealm)
+  if realm and db.lastRealm ~= realm then
+    db.lastRealm = realm
   end
-  return realm ~= "" and realm or nil
+  return realm
 end
 
 -- "Name" (your realm) or "Name-Realm" -> "Name-Realm"
@@ -241,7 +250,24 @@ function C.Crafters()
   if type(db.realms[realm]) ~= "table" then
     db.realms[realm] = {}
   end
-  return db.realms[realm]
+  local list, unknown = db.realms[realm], db.realms["?"]
+  if realm ~= "?" and type(unknown) == "table" then
+    -- lists kept while the game gave no realm (2026-12-22): this realm's now, the newer of two for one character
+    for _, entry in pairs(unknown) do
+      if type(entry) == "table" and type(entry.name) == "string" then
+        entry.name = FullName(entry.name) or entry.name
+        local key = entry.name:lower()
+        local other = type(list[key]) == "table" and list[key] or nil
+        local keep = other and (tonumber(other.time) or 0) >= (tonumber(entry.time) or 0) and other or entry
+        keep.mine = entry.mine or (other and other.mine) or nil
+        keep.guild = entry.guild or (other and other.guild) or nil
+        list[key] = keep
+      end
+    end
+    db.realms["?"] = nil
+    index = nil
+  end
+  return list
 end
 
 -- Forgets lists older than C.CRAFT_KEEP (your own characters' stay) and broken entries, on every realm.

@@ -17,14 +17,152 @@ local function Readable(value)
   return value ~= nil and not (issecretvalue and issecretvalue(value))
 end
 
--- "Realm-Name" of the character you play, or nil before the game knows it.
-function C.CharacterKey()
-  local name = UnitName and UnitName("player")
-  local realm = GetRealmName and GetRealmName()
-  if not (Readable(name) and Readable(realm)) or name == "" or name == UNKNOWNOBJECT then
+-- A name the game gave, or nil for a missing, empty, unknown ("?") or secret one.
+local function Plain(text)
+  if type(text) ~= "string" or (issecretvalue and issecretvalue(text)) or text == "" or text == "?" then
     return nil
   end
-  return realm .. "-" .. name, name, realm
+  return text
+end
+
+-- One record per character (2026-12-22): since the hotfix of 2026-11-20 Forever's GetRealmName() can return "", so
+-- the same character was saved as "-Name" next to its "Realm-Name". A key without its realm is joined to the one
+-- character of that name (and class) whose realm is known; with none or several it stays as it is (nothing is
+-- guessed) until that character logs in. Of two records the newer one is kept and takes what it lacks from the
+-- older; a goal comes from the newer side too. C.CharacterKey runs this once per session, and again when the key
+-- changes (the game names the realm later on).
+
+-- realm (nil when unknown) and first name of a key
+local function SplitKey(key)
+  if type(key) ~= "string" then
+    return nil, nil
+  end
+  local realm, name = key:match("^(.*)%-(.-)$")
+  if not name or name == "" then
+    return nil, nil
+  end
+  return Plain(realm), name:match("^%S+") or name
+end
+
+local function ClassOf(records, key)
+  local record = records[key]
+  return type(record) == "table" and record.class or nil
+end
+
+-- The key an old key's data belongs under, or nil to leave it alone. mine, class = the character you play.
+local function TargetKey(records, key, mine, class)
+  local realm, name = SplitKey(key)
+  local myRealm, myName = SplitKey(mine)
+  if not name or key == mine then
+    return nil
+  elseif realm then
+    -- your own older key with the surname in it
+    return realm == myRealm and name == myName and mine or nil
+  elseif name == myName and not myRealm then
+    return mine
+  end
+  local own = ClassOf(records, key)
+  local found, count = nil, 0
+  local function Try(other, otherClass)
+    if not own or not otherClass or own == otherClass then
+      found, count = other, count + 1
+    end
+  end
+  if name == myName then
+    Try(mine, class)
+  end
+  for other, record in pairs(records) do
+    if other ~= mine and type(record) == "table" then
+      local otherRealm, otherName = SplitKey(other)
+      if otherRealm and otherName == name then
+        Try(other, record.class)
+      end
+    end
+  end
+  return count == 1 and found or nil
+end
+
+local function Join(records, goals, from, to)
+  local old, new = records[from], records[to]
+  old, new = type(old) == "table" and old or nil, type(new) == "table" and new or nil
+  local oldIsNewer = (old and tonumber(old.time) or 0) >= (new and tonumber(new.time) or 0)
+  if old then
+    local keep, other = old, new
+    if new and not oldIsNewer then
+      keep, other = new, old
+    end
+    for field, value in pairs(other or {}) do
+      if keep[field] == nil then
+        keep[field] = value
+      end
+    end
+    local realm, name = SplitKey(to)
+    keep.realm, keep.name = realm, name
+    records[to], records[from] = keep, nil
+  end
+  local oldGoals = goals[from]
+  if type(oldGoals) == "table" then
+    local newGoals = type(goals[to]) == "table" and goals[to] or {}
+    for kind, goal in pairs(oldGoals) do
+      if newGoals[kind] == nil or oldIsNewer then
+        newGoals[kind] = goal
+      end
+    end
+    goals[to] = newGoals
+  end
+  goals[from] = nil
+end
+
+-- Returns how many keys were joined to another.
+function C.MergeCharacters(db, mine, class)
+  local records = type(db.characters) == "table" and db.characters or {}
+  local goals = type(db.goals) == "table" and type(db.goals.characters) == "table" and db.goals.characters or {}
+  local joined = 0
+  -- your own keys with a surname first, so they don't count as a second character of the name below
+  for pass = 1, 2 do
+    local keys = {}
+    for _, list in ipairs({ records, goals }) do
+      for key in pairs(list) do
+        if (SplitKey(key) ~= nil) == (pass == 1) then
+          keys[key] = true
+        end
+      end
+    end
+    for key in pairs(keys) do
+      local target = TargetKey(records, key, mine, class)
+      if target then
+        Join(records, goals, key, target)
+        joined = joined + 1
+      end
+    end
+  end
+  return joined
+end
+
+local mergedKey, mergedIn -- the key and the table the merge last ran for
+
+-- "Realm-Name" of the character you play (its first name; "?-Name" while no realm was ever known), its name and its
+-- realm (nil while unknown), or nil before the game knows the character.
+function C.CharacterKey()
+  local name = Plain(ns.PlayerName())
+  if not name or name == (UNKNOWNOBJECT or ""):match("^%S+") then
+    return nil
+  end
+  local realm = ns.RealmName()
+  local key = realm .. "-" .. name
+  local db = C.DB()
+  if db and (key ~= mergedKey or db.characters ~= mergedIn) then
+    mergedKey, mergedIn = key, db.characters
+    local class = UnitClass and select(2, UnitClass("player"))
+    C.MergeCharacters(db, key, Readable(class) and class or nil)
+  end
+  return key, name, Plain(realm)
+end
+
+-- The realm to show after another character's name: nil on your own realm, or while either realm is unknown.
+function C.OtherRealm(record)
+  local realm, mine = Plain(record.realm), Plain(ns.RealmName())
+  return realm and mine and realm ~= mine and realm or nil
 end
 
 -- This character's entry as saved (nil when it has nothing to show).
@@ -40,7 +178,7 @@ function C.CharacterRecord(counts)
   if not faction and (favor or 0) == 0 and bagThings == 0 then
     return nil
   end
-  local _, class = UnitClass and UnitClass("player")
+  local class = UnitClass and select(2, UnitClass("player"))
   return {
     name = name, realm = realm, class = Readable(class) and class or nil, side = C.Side(),
     standingID = faction and faction.standingID, value = faction and faction.value, min = faction and faction.min,

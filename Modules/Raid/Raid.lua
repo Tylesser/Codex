@@ -118,12 +118,207 @@ local function Now()
 end
 C.Now = Now
 
--- This character's key: "Name-Realm".
+-- Character keys: "Name-Realm" (no spaces in the realm), "Name" while no realm was ever known. Since the hotfix of
+-- 2026-11-20 Forever's GetRealmName() can return "", so the last realm seen stands in for it, and what was saved
+-- under "Name" in the meantime joins the character's "Name-Realm" (2026-12-22).
+
+local function RealmText(value)
+  value = Str(value)
+  value = value and value:gsub("%s", "") or ""
+  return value ~= "" and value ~= "?" and value or nil
+end
+
+-- First name and realm (nil when unknown) of a key.
+local function SplitKey(key)
+  if type(key) ~= "string" then
+    return nil, nil
+  end
+  local name, realm = key:match("^([^%-]+)%-(.*)$")
+  name = name or key
+  return name:match("^%S+") or name, RealmText(realm)
+end
+
+-- The realm, or nil when the game gives none and none was seen before: the last one seen (the host's
+-- C.HostRealm, optional, or data.lastRealm), else that of the character seen last.
+function C.Realm()
+  local data = C.Data()
+  local realm = RealmText(Ask(GetRealmName))
+  if not realm and C.HostRealm then
+    realm = RealmText(Ask(C.HostRealm))
+  end
+  realm = realm or RealmText(data.lastRealm)
+  if not realm then
+    local when
+    for key, char in pairs(type(data.chars) == "table" and data.chars or {}) do
+      local _, known = SplitKey(key)
+      local seen = known and type(char) == "table" and (Num(char.seen) or 0)
+      if seen and (not when or seen > when) then
+        realm, when = known, seen
+      end
+    end
+  end
+  data.lastRealm = realm or data.lastRealm
+  return realm
+end
+
+local function Fill(into, from)
+  for field, value in pairs(from) do
+    if into[field] == nil then
+      into[field] = value
+    end
+  end
+  return into
+end
+
+-- Two records of one character: the one seen last, with the lockouts read last.
+local function JoinChars(a, b)
+  if (Num(b.seen) or 0) > (Num(a.seen) or 0) then
+    a, b = b, a
+  end
+  if type(b.locks) == "table" and (Num(b.locksRead) or 0) > (Num(a.locksRead) or 0) then
+    a.locks, a.locksRead = b.locks, b.locksRead
+  end
+  return Fill(a, b)
+end
+
+local function Most(into, from, field)
+  local a, b = Num(into[field]), Num(from[field])
+  into[field] = a and b and math.max(a, b) or a or b
+end
+
+-- Two result tables of one character: every boss and week of both. Each fight was counted in one of them, so kills
+-- and wipes of the same week add up; the numbers are the best ones.
+local function JoinResults(into, from)
+  for id, boss in pairs(from) do
+    local mine = into[id]
+    if type(mine) ~= "table" then
+      into[id] = boss
+    elseif type(boss) == "table" then
+      mine.weeks = type(mine.weeks) == "table" and mine.weeks or {}
+      mine.best = type(mine.best) == "table" and mine.best or {}
+      for week, entry in pairs(type(boss.weeks) == "table" and boss.weeks or {}) do
+        local same = mine.weeks[week]
+        if type(same) ~= "table" then
+          mine.weeks[week] = entry
+        elseif type(entry) == "table" then
+          for _, field in ipairs({ "kills", "wipes" }) do
+            if same[field] or entry[field] then
+              same[field] = (Num(same[field]) or 0) + (Num(entry[field]) or 0)
+            end
+          end
+          Most(same, entry, "dps")
+          Most(same, entry, "hps")
+        end
+      end
+      if type(boss.best) == "table" then
+        Most(mine.best, boss.best, "dps")
+        Most(mine.best, boss.best, "hps")
+      end
+    end
+  end
+  return into
+end
+
+-- The key an old key's data belongs under, or nil to leave it alone: a key without a realm goes to the one
+-- character of that name (and class) whose realm is known; with none or several nothing is guessed.
+local function TargetKey(chars, key, mine, class)
+  local name, realm = SplitKey(key)
+  local myName, myRealm = SplitKey(mine)
+  if not name or key == mine then
+    return nil
+  elseif realm then
+    return realm == myRealm and name == myName and mine or nil -- your own key with the surname in it
+  elseif name == myName and not myRealm then
+    return mine
+  end
+  local own = type(chars[key]) == "table" and chars[key].class or nil
+  local found, count = nil, 0
+  local function Try(other, otherClass)
+    if not own or not otherClass or own == otherClass then
+      found, count = other, count + 1
+    end
+  end
+  if name == myName then
+    Try(mine, class)
+  end
+  for other, char in pairs(chars) do
+    if other ~= mine and type(char) == "table" then
+      local otherName, otherRealm = SplitKey(other)
+      if otherRealm and otherName == name then
+        Try(other, char.class)
+      end
+    end
+  end
+  return count == 1 and found or nil
+end
+
+-- Joins what one character has under several keys: chars, results, and the runs and entries of the hour. Returns
+-- how many keys were joined to another.
+function C.MergeChars(mine, class)
+  local data = C.Data()
+  local chars = type(data.chars) == "table" and data.chars or {}
+  local results = type(data.results) == "table" and data.results or {}
+  local runs = type(data.runs) == "table" and data.runs or {}
+  local entries = {}
+  for _, list in ipairs({ runs.list or false, runs.hour or false }) do
+    for _, entry in ipairs(type(list) == "table" and list or {}) do
+      if type(entry) == "table" and type(entry.char) == "string" then
+        entries[#entries + 1] = entry
+      end
+    end
+  end
+  local joined = 0
+  -- your own keys with a surname first, so they don't count as a second character of the name below
+  for pass = 1, 2 do
+    local keys = {}
+    local function Add(key)
+      local _, realm = SplitKey(key)
+      if (realm ~= nil) == (pass == 1) then
+        keys[key] = true
+      end
+    end
+    for key in pairs(chars) do Add(key) end
+    for key in pairs(results) do Add(key) end
+    for _, entry in ipairs(entries) do Add(entry.char) end
+    for key in pairs(keys) do
+      local target = TargetKey(chars, key, mine, class)
+      if target then
+        if type(chars[key]) == "table" then
+          chars[target] = type(chars[target]) == "table" and JoinChars(chars[target], chars[key]) or chars[key]
+          chars[key] = nil
+        end
+        if type(results[key]) == "table" then
+          results[target] = type(results[target]) == "table" and JoinResults(results[target], results[key])
+            or results[key]
+          results[key] = nil
+        end
+        for _, entry in ipairs(entries) do
+          if entry.char == key then
+            entry.char = target
+          end
+        end
+        joined = joined + 1
+      end
+    end
+  end
+  return joined
+end
+
+local mergedKey, mergedIn -- the key and the table the merge last ran for
+
+-- This character's key.
 function C.CharKey()
   local name = Str(Ask(UnitName, "player")) or "?"
-  local realm = Str(Ask(GetRealmName)) or ""
-  realm = realm:gsub("%s", "")
-  return realm ~= "" and (name .. "-" .. realm) or name
+  name = name:match("^%S+") or name
+  local realm = C.Realm()
+  local key = realm and (name .. "-" .. realm) or name
+  local chars = C.Data().chars
+  if name ~= "?" and (key ~= mergedKey or chars ~= mergedIn) then
+    mergedKey, mergedIn = key, chars
+    local _, class = Ask(UnitClass, "player")
+    C.MergeChars(key, Str(class))
+  end
+  return key
 end
 
 function C.Faction()

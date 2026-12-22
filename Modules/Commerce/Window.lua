@@ -1301,8 +1301,8 @@ local function CharacterList(counts)
       local name = color and color.colorStr and ("|c%s%s|r"):format(color.colorStr, record.name) or record.name
       if entry.current then
         name = name .. " |cff999999" .. L["(this character)"] .. "|r"
-      elseif record.realm and GetRealmName and record.realm ~= GetRealmName() then
-        name = name .. " |cff999999- " .. record.realm .. "|r"
+      elseif C.OtherRealm(record) then
+        name = name .. " |cff999999- " .. C.OtherRealm(record) .. "|r"
       end
       local standing, bags = C.CharacterLines(record)
       SetText(row.name, name)

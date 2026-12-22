@@ -88,6 +88,12 @@ function A.Realm(create)
   end
   local key = A.RealmKey()
   local realm = db.realms[key]
+  if not realm and ns.RealmName() ~= "?" then
+    -- prices and history kept before any realm was known (2026-12-22) are this realm's
+    local unknown = key:gsub("^.*%-", "?-")
+    realm = db.realms[unknown]
+    db.realms[key], db.realms[unknown] = realm, nil
+  end
   if not realm and create then
     realm = { items = {}, perItem = true } -- (perItem: prices saved per item from the start, A.RepairPerItem)
     db.realms[key] = realm

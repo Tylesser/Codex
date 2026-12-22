@@ -21,6 +21,11 @@ function C.CharDB()
   return ns.char.crier
 end
 
+-- The realm when the game gives none (Core.lua: the last one seen).
+function C.HostRealm()
+  return ns.RealmName()
+end
+
 function C.Say(text)
   ns.Say(text)
 end
