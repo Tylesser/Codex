@@ -14,6 +14,11 @@ local L = ns.L
 --   locked, extended, idMostSig, isRaid, maxPlayers, difficultyName, numEncounters, encounterProgress,
 --   extendDisabled, instanceID (= the map ID); GetSavedInstanceEncounterInfo(i, e) -> bossName, fileDataID, isKilled.
 --   RequestRaidInfo() asks the server, UPDATE_INSTANCE_INFO answers (Blizzard_RaidFrame RaidInfoFrameSocialView).
+--   A saved dungeon is the same list with isRaid false (Blizzard's raid info window lists both). Hardcore (opens
+--   2027-02-04/05) has "at least a 24-hour lockout timer for players below level 60" on every dungeon
+--   (worldofwarcraft.blizzard.com 24319210): Blizzard says neither when it starts nor that this list has it, so
+--   ReadLocks takes what the game reports, and MaybeLocked only names dungeons you entered in that time.
+-- * C_GameRules.IsHardcoreActive() -> bool (GameRulesDocumentation).
 -- * Damage meter (Blizzard_APIDocumentationGenerated DamageMeterDocumentation): C_DamageMeter.GetCombatSessionFromType
 --   (Enum.DamageMeterSessionType.Current, Enum.DamageMeterType.Dps / .Hps) is SecretWhenInCombat: read only after
 --   the fight (PLAYER_REGEN_ENABLED), each value checked with canaccessvalue; the source with isLocalPlayer is you.
@@ -176,7 +181,7 @@ local function JoinChars(a, b)
     a, b = b, a
   end
   if type(b.locks) == "table" and (Num(b.locksRead) or 0) > (Num(a.locksRead) or 0) then
-    a.locks, a.locksRead = b.locks, b.locksRead
+    a.locks, a.dungeons, a.locksRead = b.locks, b.dungeons, b.locksRead
   end
   return Fill(a, b)
 end
@@ -427,6 +432,10 @@ function C.Me()
   me.class = Str(class) or me.class
   me.level = Num(Ask(UnitLevel, "player")) or me.level
   me.faction = C.Faction() or me.faction
+  local hardcore = Ask(C_GameRules and C_GameRules.IsHardcoreActive)
+  if Readable(hardcore) then
+    me.hardcore = hardcore == true or nil
+  end
   me.seen = Now()
   return me, key
 end
@@ -453,15 +462,15 @@ end
 
 -- Lockouts -----------------------------------------------------------------------------------------------------------
 
--- Reads this character's raid lockouts (UPDATE_INSTANCE_INFO).
+-- Reads this character's raid and dungeon lockouts (UPDATE_INSTANCE_INFO): me.locks, me.dungeons.
 function C.ReadLocks()
   local count = Num(Ask(GetNumSavedInstances)) or 0
   local now = Now()
-  local locks = {}
+  local locks, dungeons = {}, {}
   for index = 1, count do
-    local name, _, reset, _, locked, _, _, isRaid, _, _, numEncounters, progress, _, mapID = Ask(GetSavedInstanceInfo, index)
+    local name, _, reset, _, locked, _, _, isRaid, _, diffName, numEncounters, progress, _, mapID = Ask(GetSavedInstanceInfo, index)
     reset, numEncounters, progress, mapID = Num(reset), Num(numEncounters), Num(progress), Num(mapID)
-    if locked == true and isRaid == true and reset and reset > 0 then
+    if Readable(locked) and locked == true and type(isRaid) == "boolean" and Readable(isRaid) and reset and reset > 0 then
       local lock = { map = mapID, name = Str(name), killed = progress or 0, total = numEncounters or 0,
         reset = now + reset, bosses = {} }
       for boss = 1, lock.total do
@@ -471,11 +480,17 @@ function C.ReadLocks()
           lock.bosses[#lock.bosses + 1] = { name = bossName, killed = isKilled == true }
         end
       end
-      locks[#locks + 1] = lock
+      if isRaid then
+        locks[#locks + 1] = lock
+      else
+        lock.diffName = Str(diffName)
+        dungeons[#dungeons + 1] = lock
+      end
     end
   end
   local me = C.Me()
   me.locks = locks
+  me.dungeons = dungeons
   me.locksRead = now
   return locks
 end
@@ -491,6 +506,50 @@ function C.LockOf(char, raid)
       return lock
     end
   end
+end
+
+-- A character's dungeon lockouts that still run, the first to open again first.
+function C.DungeonLocks(char)
+  local list, now = {}, Now()
+  for _, lock in ipairs(type(char) == "table" and type(char.dungeons) == "table" and char.dungeons or {}) do
+    if type(lock) == "table" and (Num(lock.reset) or 0) > now then
+      list[#list + 1] = lock
+    end
+  end
+  table.sort(list, function(a, b)
+    if a.reset ~= b.reset then
+      return a.reset < b.reset
+    end
+    return (a.name or "") < (b.name or "")
+  end)
+  return list
+end
+
+-- Dungeons a Hardcore character below 60 entered in the last 24 hours (the recorded runs) that the game lists no
+-- lockout for: { map, name, at }, the newest entry of each. Not lockouts: see the header.
+C.HARDCORE_LOCK, C.HARDCORE_LEVEL = 86400, 60
+function C.MaybeLocked(key, char)
+  local list, seen, now = {}, {}, Now()
+  if type(char) ~= "table" or not char.hardcore or (Num(char.level) or 0) >= C.HARDCORE_LEVEL then
+    return list
+  end
+  for _, lock in ipairs(C.DungeonLocks(char)) do
+    seen[lock.map or lock.name or "?"] = true
+  end
+  for _, run in ipairs(C.Runs().list) do
+    if type(run) == "table" and run.char == key and run.kind == "party" then
+      local id, at = run.map or run.name or "?", Num(run.start)
+      if at and now - at < C.HARDCORE_LOCK and not seen[id] then
+        seen[id] = true
+        list[#list + 1] = { map = run.map, name = run.name, at = at }
+      end
+    end
+  end
+  return list
+end
+
+function C.DungeonName(entry)
+  return entry.map and Str(Ask(GetRealZoneText, entry.map)) or entry.name or "?"
 end
 
 -- "3/8", "-" (not saved), with a colour key.

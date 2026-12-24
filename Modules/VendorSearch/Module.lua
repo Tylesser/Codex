@@ -3,7 +3,7 @@ local L = ns.L
 
 -- Vendor search module, part 3: settings, events, the module's page, commands and registration. Tylesser - Vendor
 -- Search ported into Codex: a search box on the vendor window that filters its own item grid by name, type or
--- slot, "Unknown" (recipes, mounts, pets) / "Usable" / "Can afford" filters, a fade mode, bag counts and "Known"
+-- slot, "Unknown" (recipes, mounts, pets, appearances) / "Usable" / "Can afford" filters, a fade mode, bag counts and "Known"
 -- marks on the items, and a Buy window (Alt-click a stackable item: several stacks at once, Buy.lua). While the
 -- standalone addon is loaded Codex leaves this to it (unless the player forces Codex's copy).
 --
@@ -89,6 +89,10 @@ local HANDLERS = {
   LEARNED_SPELL_IN_TAB = InventoryChanged,
   NEW_MOUNT_ADDED = InventoryChanged,
   NEW_PET_ADDED = InventoryChanged,
+  TRANSMOG_COLLECTION_UPDATED = InventoryChanged, -- (a new appearance)
+  NEW_TOY_ADDED = InventoryChanged,
+  HOUSING_STORAGE_UPDATED = InventoryChanged,
+  HOUSING_STORAGE_ENTRY_UPDATED = InventoryChanged,
   COMPANION_LEARNED = InventoryChanged,
   PLAYER_MONEY = MoneyChanged,
   CURRENCY_DISPLAY_UPDATE = MoneyChanged,
@@ -123,7 +127,7 @@ local OPTIONS = {
   { "bagCount", L["How many you have"], L["A backpack mark with the count from your bags and bank on each item."] },
 }
 
-local HOW = L["Talk to a vendor: a search box sits at the top of the vendor window. Type part of an item's name, type or slot (\"vial\", \"recipe cooking\", \"head\"); every word must match. The vendor's own window shows the matches, so buying, tooltips and item previews work as usual. Under the box, \"Unknown\" shows only recipes you haven't learned and mounts and pets you don't have, \"Usable\" only what your character can use and \"Can afford\" only what you can pay for now; they reset when the vendor closes. Learned recipes, and mounts and pets you have, get a green \"Known\" mark."]
+local HOW = L["Talk to a vendor: a search box sits at the top of the vendor window. Type part of an item's name, type or slot (\"vial\", \"recipe cooking\", \"head\"); every word must match. The vendor's own window shows the matches, so buying, tooltips and item previews work as usual. Under the box, \"Unknown\" shows only recipes you haven't learned and mounts, pets and appearances you don't have, \"Usable\" only what your character can use and \"Can afford\" only what you can pay for now; they reset when the vendor closes. Learned recipes, and mounts, pets and appearances you have, get a green \"Known\" mark."]
   .. "\n\n" .. L["Alt-click a stackable item to buy several stacks at once: type how many, and Buy splits it into one purchase per stack, as many as your gold, the vendor's stock and your bags allow."]
   .. "\n\n" .. L["Alt-drag the box to move it."]
 

@@ -3,7 +3,7 @@ local addonName, ns = ...
 -- Stat Delta module, part 2: an item's stats, read from its tooltip text (C_TooltipInfo.GetHyperlink),
 -- cached per link, and the Classic Era conversions (Strength -> Attack Power, Stamina -> Health, ...).
 -- Primary stats, armor, block, resistances and weapon damage/speed/DPS use patterns built from Blizzard's
--- global format strings, so they work in every client language; "Equip:" effects are English only.
+-- global format strings, so they work in every client language; "Equip:" effects in EquipTexts.lua's languages (see below).
 
 local S = ns.statdelta
 
@@ -78,9 +78,11 @@ local function Add(stats, keys, amount)
   end
 end
 
+local shortNames = {} -- the client's own stat names ("Kritischer Trefferwert", lower case) -> key (BuildLocalized)
+
 local function AddNamed(stats, name, amount)
   name = name:gsub("%.$", "")
-  local keys = NAMED[name]
+  local keys = NAMED[name] or shortNames[name]
   if keys then
     Add(stats, keys, amount)
     return true
@@ -100,6 +102,8 @@ local EQUIP = {
   { "^%+(%d+) ranged attack power", "rangedAttackPower" },
   { "^increases attack power by (%d+)%.?$", "attackPower" },
   { "^%+(%d+) attack power%.?$", "attackPower" },
+  { "^improves your chance to get a critical strike with all spells and attacks by ([%d%.]+)%%", { "crit", "spellCrit" } },
+  { "^improves your chance to hit with all spells and attacks by ([%d%.]+)%%", { "hit", "spellHit" } },
   { "^improves your chance to get a critical strike with spells by ([%d%.]+)%%", "spellCrit" },
   { "^improves your chance to hit with spells by ([%d%.]+)%%", "spellHit" },
   { "^improves your chance to get a critical strike by ([%d%.]+)%%", "crit" },
@@ -154,7 +158,10 @@ end
 -- Localized lines ---------------------------------------------------------------------
 -- Primary stats, armor, block, resistances and weapon damage, DPS and speed are read with patterns
 -- built from Blizzard's own format strings (GlobalStrings), so they work on every client language.
--- Equip effects ("Equip: Increases damage and healing...") have no such strings: English only.
+-- "Equip:" lines (2026-12-24, before that English only) come in two kinds. An item's own stats have such a string
+-- too (ITEM_MOD_CRIT_RATING, "Increases your critical strike by %s.": SENTENCES); nearly every bonus on WoW Forever
+-- is one. A spell the item casts while worn ("Improves your chance to hit by 1%.", most of Classic's) has none: its
+-- text in each language is in EquipTexts.lua, taken from the game's own data.
 
 -- "2.60", "2,60" and "1.234,5" for decimals (the last separator is the decimal point);
 -- "1,234", "1.234" and "1 234" (space or no-break space) for whole numbers.
@@ -174,7 +181,8 @@ end
 
 -- Numbers start with a digit and may contain "." "," and spaces (thousands separators).
 local NUMBER = "(%d[%d%.,%s\194\160]*)"
-local CAPTURE = { sign = "([%+%-]?)", int = NUMBER, dec = NUMBER, word = "(.-)" }
+local CAPTURE = { sign = "([%+%-]?)", int = NUMBER, dec = NUMBER, word = "(.-)",
+  amount = "(%d[%d%.,%s\194\160]*%%?)" } -- a number, or a percentage
 
 -- Turns a printf-style format ("%c%d Strength", "%2$s ...") into an anchored Lua pattern.
 -- kinds: the kind of each argument, by position. Returns the pattern and the argument
@@ -274,10 +282,136 @@ local LOCALIZED_RULES = {
   { "DAMAGE_TEMPLATE_WITH_SCHOOL", { "int", "int", "word" }, "damage" },
 }
 
-local localized, schoolNames, speedPatterns, skipPrefixes
+-- The game's sentences for an item's own stats, and (with _SHORT) their names in "+28 Critical Strike".
+local SENTENCES = {
+  { "ITEM_MOD_ATTACK_POWER", "attackPower" }, { "ITEM_MOD_RANGED_ATTACK_POWER", "rangedAttackPower" },
+  { "ITEM_MOD_FERAL_ATTACK_POWER", "feralAttackPower" }, { "ITEM_MOD_SPELL_POWER", "spellPower" },
+  { "ITEM_MOD_SPELL_DAMAGE_DONE", "spellDamage" }, { "ITEM_MOD_SPELL_HEALING_DONE", "healing" },
+  { "ITEM_MOD_ARCANE_DAMAGE_DONE", "arcaneDamage" }, { "ITEM_MOD_FIRE_DAMAGE_DONE", "fireDamage" },
+  { "ITEM_MOD_FROST_DAMAGE_DONE", "frostDamage" }, { "ITEM_MOD_HOLY_DAMAGE_DONE", "holyDamage" },
+  { "ITEM_MOD_NATURE_DAMAGE_DONE", "natureDamage" }, { "ITEM_MOD_SHADOW_DAMAGE_DONE", "shadowDamage" },
+  { "ITEM_MOD_MANA_REGENERATION", "mp5" }, { "ITEM_MOD_HEALTH_REGEN", "hp5" },
+  { "ITEM_MOD_HEALTH_REGENERATION", "hp5" },
+  { "ITEM_MOD_CRIT_RATING", "critRating" }, { "ITEM_MOD_HIT_RATING", "hitRating" },
+  { "ITEM_MOD_CRIT_SPELL_RATING", "spellCritRating" }, { "ITEM_MOD_HIT_SPELL_RATING", "spellHitRating" },
+  { "ITEM_MOD_HASTE_RATING", "hasteRating" }, { "ITEM_MOD_EXPERTISE_RATING", "expertiseRating" },
+  { "ITEM_MOD_ARMOR_PENETRATION_RATING", "armorPenetrationRating" }, { "ITEM_MOD_MASTERY_RATING", "masteryRating" },
+  { "ITEM_MOD_VERSATILITY", "versatility" }, { "ITEM_MOD_RESILIENCE_RATING", "resilienceRating" },
+  { "ITEM_MOD_DEFENSE_SKILL_RATING", "defenseRating" }, { "ITEM_MOD_DODGE_RATING", "dodgeRating" },
+  { "ITEM_MOD_PARRY_RATING", "parryRating" }, { "ITEM_MOD_BLOCK_RATING", "blockRating" },
+  { "ITEM_MOD_BLOCK_VALUE", "blockValue" }, { "ITEM_MOD_EXTRA_ARMOR", "armor" },
+}
+-- The same sentence with a percentage ("by 2%") is the chance itself, not a rating.
+local CHANCE = { critRating = "crit", hitRating = "hit", spellCritRating = "spellCrit", spellHitRating = "spellHit",
+  dodgeRating = "dodge", parryRating = "parry", blockRating = "block" }
+local IS_CHANCE = {}
+for _, key in pairs(CHANCE) do
+  IS_CHANCE[key] = true
+end
+
+local localized, schoolNames, speedPatterns, skipPrefixes, equipPrefixes, sentences, equipTexts
 
 local function Escape(text)
   return (text:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))
+end
+
+-- No-break spaces (French, Russian) as plain ones: tooltips and game data don't always agree on them.
+local function PlainSpaces(text)
+  return (text:gsub("\194\160", " "):gsub("\226\128\175", " "))
+end
+
+-- "Augmente votre score d'esquive de {1}." (EquipTexts.lua) as a pattern: {1} {2} captured, {} any number, {w} a word.
+local function TextToPattern(text)
+  local order = {}
+  local pattern = Escape(PlainSpaces(text)):gsub("{(%w?)}", function(what)
+    if what == "w" then
+      return "%S-"
+    elseif what == "" then
+      return "%d[%d%.,]*"
+    end
+    table.insert(order, tonumber(what))
+    return "(%d[%d%.,]*)"
+  end)
+  return "^" .. pattern .. "$", order
+end
+
+local function BuildEquip()
+  sentences, shortNames, equipTexts = {}, {}, {}
+  -- Forever counts defense in skill points ("Increases defense skill by 5."), later clients in rating
+  local forever = WOW_PROJECT_CAMELOT and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
+  for _, stat in ipairs(SENTENCES) do
+    local key = stat[2]
+    if key == "defenseRating" and forever then
+      key = "defense"
+    end
+    local sentence = _G[stat[1]]
+    local pattern = type(sentence) == "string" and FormatToPattern(PlainSpaces(sentence), { "amount" })
+    if pattern and sentence:find("%%") then
+      table.insert(sentences, { pattern = pattern, key = key })
+    end
+    local name = _G[stat[1] .. "_SHORT"] or (not pattern and sentence) -- (Versatility has only its name)
+    if type(name) == "string" and name ~= "" then
+      name = PlainSpaces(name):lower():gsub("%.$", "") -- (AddNamed drops a full stop too)
+      shortNames[name] = shortNames[name] or key
+    end
+  end
+  local texts = S.EquipTexts and GetLocale and S.EquipTexts[GetLocale()]
+  for _, entry in ipairs(texts or {}) do
+    local pattern, order = TextToPattern(entry[1])
+    local keys = {}
+    for index = 2, #entry do
+      local list = {}
+      for key in entry[index]:gmatch("[^+]+") do
+        table.insert(list, key)
+      end
+      keys[index - 1] = list
+    end
+    table.insert(equipTexts, { pattern = pattern, order = order, keys = keys })
+  end
+  equipPrefixes = { "^Equip:%s*(.+)$" }
+  local prefix = ITEM_SPELL_TRIGGER_ONEQUIP
+  if type(prefix) == "string" and prefix ~= "" then
+    table.insert(equipPrefixes, "^" .. Escape(strtrim(PlainSpaces(prefix))) .. "%s*(.+)$")
+  end
+end
+
+-- An item's own stat, in the game's sentence for it. True when it was one.
+local function ParseSentence(text, stats)
+  for _, rule in ipairs(sentences) do
+    local value = text:match(rule.pattern)
+    if value then
+      local number, percent = value:match("^(.-)(%%?)$")
+      local key = rule.key
+      if percent == "%" then
+        key = CHANCE[key]
+      end
+      local amount = ToNumber(number, percent == "%")
+      if key and amount then
+        Add(stats, key, amount)
+      end
+      return true
+    end
+  end
+  return false
+end
+
+-- What a worn item's spell does, in the client's language (EquipTexts.lua). True when it was one.
+local function ParseEquipText(text, stats)
+  for _, rule in ipairs(equipTexts) do
+    local captures = { text:match(rule.pattern) }
+    if captures[1] then
+      for position, index in ipairs(rule.order) do
+        for _, key in ipairs(rule.keys[index] or {}) do
+          local amount = ToNumber(captures[position], IS_CHANCE[key])
+          if amount then
+            Add(stats, key, amount)
+          end
+        end
+      end
+      return true
+    end
+  end
+  return false
 end
 
 -- Built on first use, from whatever global strings this client has (every one is optional).
@@ -290,6 +424,7 @@ local function BuildLocalized()
     end
   end
   schoolNames = SchoolNames()
+  BuildEquip()
   -- Weapon speed (right text): "Speed 2.60". The global is the word, or on some clients a format.
   speedPatterns = {}
   for _, global in ipairs({ "WEAPON_SPEED", "SPEED" }) do
@@ -391,15 +526,28 @@ local function ParseLine(text, stats, weapon, rightText)
       return
     end
   end
-  local equip = text:match("^Equip: (.+)$")
-  if equip then
-    ParseEquip(equip, stats)
+  text = PlainSpaces(text)
+  for _, prefix in ipairs(equipPrefixes) do
+    local equip = text:match(prefix)
+    if equip then
+      if not (ParseSentence(equip, stats) or ParseEquipText(equip, stats)) then
+        ParseEquip(equip, stats)
+      end
+      return
+    end
+  end
+  if ParseSentence(text, stats) then
     return
   end
   -- "+10 Strength", "-5 Spirit", "120 Armor", "15 Block", "+10 Fire Resistance"
   local sign, value, name = text:match("^([%+%-]?)(%d+) (.+)$")
-  if value then
-    AddNamed(stats, name:lower(), tonumber(value) * (sign == "-" and -1 or 1))
+  if value and AddNamed(stats, name:lower(), tonumber(value) * (sign == "-" and -1 or 1)) then
+    return
+  end
+  -- "+1,234 Critical Strike", "+1 234 au toucher"
+  sign, value, name = text:match("^([%+%-])(%d[%d%.,%s]*)%s(.-)$")
+  if value and value:find("%d[%.,%s]%d%d%d") then
+    AddNamed(stats, name:lower(), ToNumber(value) * (sign == "-" and -1 or 1))
     return
   end
   -- Enchants written the other way round: "Agility +7"

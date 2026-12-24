@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.50.0
+
+- Raids: dungeon lockouts for every character, with the bosses down and when each dungeon opens again, in the raid window and the info bar's tooltip, ready for Hardcore. If the game lists no lockout for a Hardcore character, the dungeons entered in the last 24 hours show, marked as not confirmed.
+- Stat Delta: "Equip:" bonuses such as spell damage, healing, crit and hit now count in German, French, Spanish, Russian and Portuguese too, not only in English.
+- Vendor search: gear whose appearance you already have is marked Known, and the "Unknown" filter also keeps gear whose look you haven't collected yet.
+- Professions: crafted gear shows what it is worth disenchanted, and a recipe that earns more disenchanted than sold gets a "DE" mark in the profit list. The values come from disenchants players recorded (Tylesser - Data), or from Auctionator when it is installed.
+- Commerce: Self-Found mode. On Self-Found characters, who can't use the auction house, writs and crates are ranked by what the character can gather or craft, and what you can't do yet says which profession, skill or recipe it needs. You can also switch it on yourself.
+
 ## 1.49.1
 
 - Since the game's update of 20 November it can leave out your realm's name, and one character could be saved twice. Commerce, Raids, crafting cooldowns and the crafter list now keep one record per character and join the ones already saved; an alt's records may join when you next play it.

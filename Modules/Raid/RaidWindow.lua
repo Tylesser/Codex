@@ -2,7 +2,8 @@ local addonName, ns = ...
 local L = ns.L
 
 -- The Raids window (2026-12-10; shared byte for byte with Tylesser - Raid Ready): a row of tabs over one scroll of rows.
---   Overview    This week (a row per character: bosses down per raid, the reset in the heading), Onyxia's
+--   Overview    This week (a row per character: bosses down per raid, the reset in the heading), dungeon lockouts
+--               (when there are any, or a Hardcore character), Onyxia's
 --               attunement (a row per character; for this one the next quest, Track when it is in the log), your
 --               results per boss (this week / last week), boss notes (click to write, send to the group)
 --   Raid check  the group's shared status (RaidCheck.lua), filled by "Ask the group" or a ready check
@@ -192,6 +193,53 @@ local function NameOf(entry)
   return name
 end
 
+-- Which dungeons each character is locked to and when they open again. Left out while no character has one and none
+-- is a Hardcore character.
+local function DungeonSpecs(specs, chars)
+  local rows, hardcore = {}, false
+  for _, entry in ipairs(chars) do
+    local char = entry.char
+    hardcore = hardcore or char.hardcore == true
+    local locks, maybe = C.DungeonLocks(char), C.MaybeLocked(entry.key, char)
+    if #locks + #maybe > 0 then
+      rows[#rows + 1] = { text = NameOf(entry), class = char.class,
+        tip = not entry.me and { NameOf(entry), L["As of that character's last login."] } or nil }
+    end
+    for _, lock in ipairs(locks) do
+      rows[#rows + 1] = { text = C.DungeonName(lock), indent = 14, cellWidth = 110,
+        cells = { { lock.total > 0 and ("%d/%d"):format(lock.killed, lock.total) or "", "muted" },
+          { C.Clock(lock.reset - C.Now()), "warn" } },
+        tip = function()
+          local lines = { C.DungeonName(lock) }
+          if lock.diffName then
+            lines[#lines + 1] = L["Difficulty: %s"]:format(lock.diffName)
+          end
+          for _, boss in ipairs(lock.bosses or {}) do
+            lines[#lines + 1] = (boss.killed and "|cff40c040" or "|cff909090") .. boss.name .. "|r"
+          end
+          lines[#lines + 1] = L["Opens again: %s"]:format(C.WhenText(lock.reset))
+          return lines
+        end }
+    end
+    for _, run in ipairs(maybe) do
+      rows[#rows + 1] = { text = C.DungeonName(run), indent = 14, cellWidth = 170, color = "muted",
+        cells = { { L["entered %s ago"]:format(C.Clock(C.Now() - run.at)), "muted" } },
+        tip = { C.DungeonName(run), L["Entered: %s"]:format(C.WhenText(run.at)),
+          L["The game lists no lockout for this dungeon. Hardcore dungeons lock for at least 24 hours below level 60, so it may still be closed."] } }
+    end
+  end
+  if #rows == 0 and not hardcore then
+    return
+  end
+  Heading(specs, L["Dungeon lockouts"], #rows > 0 and L["opens again in"] or nil)
+  if #rows == 0 then
+    rows[1] = { text = L["No character is locked to a dungeon."], color = "muted" }
+  end
+  for _, row in ipairs(rows) do
+    specs[#specs + 1] = row
+  end
+end
+
 local function OverviewSpecs(specs)
   local chars = C.CharList()
   local reset = C.ResetIn()
@@ -230,6 +278,8 @@ local function OverviewSpecs(specs)
     end
     specs[#specs + 1] = row
   end
+
+  DungeonSpecs(specs, chars)
 
   -- attunement
   local onyxia = C.RAID_BY_MAP[249]

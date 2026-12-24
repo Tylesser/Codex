@@ -249,7 +249,7 @@ function R.Plan(line, from, to)
   end
   local crafts = P.db and P.db.craftReagents and P.BuildCraftIndex(entries) or nil
   for _, candidate in ipairs(candidates) do
-    P.Evaluate(candidate.entry, false, crafts)
+    P.Evaluate(candidate.entry, false, crafts, true)
     candidate.unit = candidate.entry.fullCost or 0
     candidate.missing = candidate.entry.fullCostMissing or false
   end

@@ -5,6 +5,12 @@ local _, ns = ...
 local T = ns.T
 
 T.Translations("deDE", {
+  ["DE##disenchant"] = "EZ",
+  ["Profit when disenchanted"] = "Gewinn beim Entzaubern",
+  ["Earns %s more disenchanted than sold (needs an enchanter)."] = "Bringt entzaubert %s mehr als verkauft (braucht einen Verzauberer).",
+  ["Show when disenchanting earns more"] = "Zeigen, wenn Entzaubern mehr bringt",
+  ["Disenchanted (after %g%% cut)"] = "Entzaubert (nach %g%% Gebühr)",
+  ["Crafted gear shows what its disenchanted materials are worth, and the recipe gets a DE mark when that is more than the item sells for. From disenchants players recorded (Tylesser - Data), else from Auctionator when it is installed."] = "Hergestellte Ausrüstung zeigt, was ihre entzauberten Materialien wert sind, und das Rezept bekommt die Marke EZ, wenn das mehr ist als der Verkaufswert. Nach Entzauberungen, die Spieler aufgezeichnet haben (Tylesser - Data), sonst nach Auctionator, falls installiert.",
   ["Craft time"] = "Herstellzeit",
   ["%s, all %d: %s"] = "%s, alle %d: %s",
   ["%s (+%d)"] = "%s (+%d)",
@@ -93,6 +99,12 @@ T.Translations("deDE", {
 })
 
 T.Translations("frFR", {
+  ["DE##disenchant"] = "DÉS",
+  ["Profit when disenchanted"] = "Profit une fois désenchanté",
+  ["Earns %s more disenchanted than sold (needs an enchanter)."] = "Rapporte %s de plus désenchanté que vendu (il faut un enchanteur).",
+  ["Show when disenchanting earns more"] = "Montrer quand désenchanter rapporte plus",
+  ["Disenchanted (after %g%% cut)"] = "Désenchanté (après %g%% de commission)",
+  ["Crafted gear shows what its disenchanted materials are worth, and the recipe gets a DE mark when that is more than the item sells for. From disenchants players recorded (Tylesser - Data), else from Auctionator when it is installed."] = "L'équipement fabriqué montre ce que valent ses matériaux désenchantés, et la recette reçoit la marque DÉS quand cela dépasse le prix de vente. D'après les désenchantements enregistrés par les joueurs (Tylesser - Data), sinon d'après Auctionator s'il est installé.",
   ["Craft time"] = "Temps de fabrication",
   ["%s, all %d: %s"] = "%s, tous les %d : %s",
   ["%s (+%d)"] = "%s (+%d)",
@@ -181,6 +193,12 @@ T.Translations("frFR", {
 })
 
 T.Translations("esES", {
+  ["DE##disenchant"] = "DES",
+  ["Profit when disenchanted"] = "Ganancia al desencantarlo",
+  ["Earns %s more disenchanted than sold (needs an enchanter)."] = "Desencantado da %s más que vendido (hace falta un encantador).",
+  ["Show when disenchanting earns more"] = "Mostrar cuándo desencantar da más",
+  ["Disenchanted (after %g%% cut)"] = "Desencantado (tras la comisión del %g%%)",
+  ["Crafted gear shows what its disenchanted materials are worth, and the recipe gets a DE mark when that is more than the item sells for. From disenchants players recorded (Tylesser - Data), else from Auctionator when it is installed."] = "El equipo fabricado muestra cuánto valen sus materiales desencantados, y la receta lleva la marca DES cuando eso supera su precio de venta. Según los desencantamientos registrados por jugadores (Tylesser - Data) o, si no, según Auctionator si está instalado.",
   ["Craft time"] = "Tiempo de fabricación",
   ["%s, all %d: %s"] = "%s, los %d: %s",
   ["%s (+%d)"] = "%s (+%d)",
@@ -269,6 +287,12 @@ T.Translations("esES", {
 })
 
 T.Translations("ruRU", {
+  ["DE##disenchant"] = "РСП",
+  ["Profit when disenchanted"] = "Прибыль при распылении",
+  ["Earns %s more disenchanted than sold (needs an enchanter)."] = "Распылить выгоднее, чем продать, на %s (нужен зачарователь).",
+  ["Show when disenchanting earns more"] = "Показывать, когда распылять выгоднее",
+  ["Disenchanted (after %g%% cut)"] = "Распыление (после сбора %g%%)",
+  ["Crafted gear shows what its disenchanted materials are worth, and the recipe gets a DE mark when that is more than the item sells for. From disenchants players recorded (Tylesser - Data), else from Auctionator when it is installed."] = "Для созданного снаряжения показывается стоимость материалов после распыления, а рецепт получает метку РСП, если это больше цены продажи. По распылениям, записанным игроками (Tylesser - Data), иначе по данным Auctionator, если он установлен.",
   ["Craft time"] = "Время изготовления",
   ["%s, all %d: %s"] = "%s, все %d: %s",
   ["%s (+%d)"] = "%s (+%d)",
@@ -357,6 +381,12 @@ T.Translations("ruRU", {
 })
 
 T.Translations("ptBR", {
+  ["DE##disenchant"] = "DES",
+  ["Profit when disenchanted"] = "Lucro ao desencantar",
+  ["Earns %s more disenchanted than sold (needs an enchanter)."] = "Desencantado rende %s a mais do que vendido (precisa de um encantador).",
+  ["Show when disenchanting earns more"] = "Mostrar quando desencantar rende mais",
+  ["Disenchanted (after %g%% cut)"] = "Desencantado (após a taxa de %g%%)",
+  ["Crafted gear shows what its disenchanted materials are worth, and the recipe gets a DE mark when that is more than the item sells for. From disenchants players recorded (Tylesser - Data), else from Auctionator when it is installed."] = "O equipamento criado mostra quanto valem os materiais desencantados, e a receita recebe a marca DES quando isso passa do preço de venda. Segundo desencantamentos registrados por jogadores (Tylesser - Data) ou, se não houver, segundo o Auctionator, se instalado.",
   ["Craft time"] = "Tempo de criação",
   ["%s, all %d: %s"] = "%s, todos os %d: %s",
   ["%s (+%d)"] = "%s (+%d)",

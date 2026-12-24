@@ -18,6 +18,8 @@ local OPTIONS = {
     L["When the auction house opens, the window opens beside it too. Without this, the Commerce Authority tab at the bottom of the auction house opens and closes it."] },
   { "mapPins", L["Writ NPCs on the map"],
     L["The world map shows the NPCs who take the writs you hold: green when one is ready, gold while it still needs its item. Hover for the writs, click for a waypoint."] },
+  { "selfFound", L["Self-Found mode"],
+    L["Ranks writs and crates by what this character can gather or craft instead of by auction prices. Self-Found characters always have it on. Saved for this character."] },
   { "crateAlert", L["Tell me when a crate is cheap"],
     L["When a crate and its cheapest fill cost this much or less on the auction house, chat names it, once per crate each session (after a scan or a search). Type an amount like 50s or 1g 20s."],
     amount = true },
@@ -95,7 +97,11 @@ function C.RefreshPage()
   end
   local db = C.DB()
   for _, check in ipairs(view.checks) do
-    check:SetChecked(db[check.key])
+    if check.key == "selfFound" then
+      check:SetChecked(C.SelfFoundOption()) -- (saved per character: SelfFound.lua)
+    else
+      check:SetChecked(db[check.key])
+    end
   end
   if view.alertAmount and not view.alertAmount:HasFocus() then
     ShowAlertAmount(view.alertAmount)
@@ -105,7 +111,11 @@ function C.RefreshPage()
 end
 
 function C.SetOption(key, on)
-  C.DB()[key] = on and true or false
+  if key == "selfFound" then
+    C.SetSelfFoundOption(on)
+  else
+    C.DB()[key] = on and true or false
+  end
   if key == "vendorMarks" and C.running then
     C.UpdateVendorMarks()
   end

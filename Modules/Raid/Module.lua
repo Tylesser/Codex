@@ -39,6 +39,9 @@ if I and I.Add then
         local text, color = C.LockText(me, raid)
         tip:Line(C.RaidName(raid), text, "text", color)
       end
+      for _, lock in ipairs(C.DungeonLocks(me)) do
+        tip:Line(C.DungeonName(lock), C.Clock(lock.reset - C.Now()), "text", "warn")
+      end
       local attune, color = C.AttuneText(me)
       tip:Line(L["Attunement: %s"]:format(C.RaidName(C.RAID_BY_MAP[249])), attune, "text", color)
       local reset = C.ResetIn()

@@ -182,7 +182,7 @@ end
 -- Codex's auction price for an item: by link first (gear is kept per item level), then by item ID.
 -- Returns copper and when it was seen.
 function C.AuctionPrice(itemID)
-  if not itemID then
+  if not itemID or C.SelfFound() then -- (Self-Found: no auction house)
     return nil
   end
   local link = C.ItemLink(itemID)
@@ -224,6 +224,9 @@ end
 -- characters) and every reagent has a price.
 function C.CraftCost(itemID)
   local P = ns.professions
+  if C.SelfFound() then
+    return nil
+  end
   if not (itemID and P and P.CraftInfo and ns.ModuleOn and ns.ModuleOn("professions")) then
     return nil
   end

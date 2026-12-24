@@ -47,6 +47,7 @@ local SORT_HINT_SCROLL = {
   total = L["Crate price + its cheapest fill, cheapest first (%d-%d of %d, scroll for more)"],
   favor = L["Crate price + cheapest fill, least per Favor first (%d-%d of %d, scroll for more)"],
 }
+local writOffset = 0 -- the Self-Found ranking of the writs scrolls (the priced lists show their top rows)
 local crateOffset = 0 -- the crate ranking scrolls (with the mouse wheel)
 local charOffset = 0 -- so does the character list
 local window
@@ -241,6 +242,21 @@ local function RankedCrateTooltip(row)
   GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
   GameTooltip:AddLine(entry.name)
   GameTooltip:AddLine(L["About %s Merchant's Favor"]:format(C.Number(entry.favor)), 1, 1, 1)
+  if entry.work then -- (Self-Found: every way to fill it, then what the best one takes)
+    for _, option in ipairs(entry.options) do
+      GameTooltip:AddDoubleLine(L["Fill: %d %s"]:format(option.count, option.name), C.SelfFoundColored(option.work),
+        1, 1, 1, 1, 1, 1)
+    end
+    if entry.work.parts then
+      GameTooltip:AddLine(entry.fill.name, 1, 0.82, 0)
+      C.SelfFoundLines(entry.work, function(text, color)
+        GameTooltip:AddLine(text, color[1], color[2], color[3])
+      end)
+    end
+    GameTooltip:AddLine(L["Shift-click to link it."], 0.6, 0.6, 0.6, true)
+    GameTooltip:Show()
+    return
+  end
   GameTooltip:AddDoubleLine(L["The crate"], C.Money(entry.price), 1, 1, 1, 1, 1, 1)
   if entry.fill then
     GameTooltip:AddDoubleLine(L["Fill: %d %s"]:format(entry.fill.count, entry.fill.name), C.Money(entry.fillCost),
@@ -283,7 +299,7 @@ local function CheapRow(index, parent)
     elseif self.group then
       CustomerTooltip(self)
     elseif self.writID then
-      ItemTooltip(self, self.writID, L["Click at the auction house to search for it and its item (or the item's materials, when crafting it is cheaper). Shift-click to link it."])
+      ItemTooltip(self, self.writID, C.SelfFound() and L["Click: waypoint to the NPC who takes it. Shift-click to link it."] or L["Click at the auction house to search for it and its item (or the item's materials, when crafting it is cheaper). Shift-click to link it."])
     end
   end)
   row:SetScript("OnLeave", HideTooltip)
@@ -292,12 +308,22 @@ local function CheapRow(index, parent)
     if self.rankList then -- (the crate ranking scrolls; the writ lists show their top rows)
       crateOffset = math.max(crateOffset - delta, 0)
       C.RefreshWindow()
+    elseif C.SelfFound() then
+      writOffset = math.max(writOffset - delta, 0)
+      C.RefreshWindow()
     end
   end)
   row:SetScript("OnClick", function(self)
     local linkID = self.writID or (self.ranked and self.ranked.itemID)
     if linkID and IsShiftKeyDown and IsShiftKeyDown() then
       LinkItem(linkID)
+      return
+    end
+    if C.SelfFound() then
+      local customer = self.writID and C.WritCustomer(self.writID)
+      if customer then
+        C.SetCustomerWaypoint(customer)
+      end
       return
     end
     if self.ranked then
@@ -365,12 +391,13 @@ local function CrateTooltip(row)
   for _, option in ipairs(crate.options) do
     local have = option.owned > 0 and (" |cff999999" .. L["(you have %d)"]:format(option.owned) .. "|r") or ""
     GameTooltip:AddDoubleLine(C.Tone(L["Fill: %d %s"]:format(option.count, option.name) .. have),
-      option.cost and C.Money(option.cost) or C.Tone("|cff999999" .. L["no price"] .. "|r"), 1, 1, 1, 1, 1, 1)
+      option.work and C.SelfFoundColored(option.work) or option.cost and C.Money(option.cost)
+        or C.Tone("|cff999999" .. L["no price"] .. "|r"), 1, 1, 1, 1, 1, 1)
   end
   if #crate.options == 0 then
     GameTooltip:AddLine(L["What fills it isn't known."], 0.6, 0.6, 0.6, true)
   end
-  GameTooltip:AddLine(L["Click: search the auction house for what fills it when it's open, else put the cheapest fill on the Codex buy list."], 0.6, 0.6, 0.6, true)
+  GameTooltip:AddLine(C.SelfFound() and L["Shift-click to link it."] or L["Click: search the auction house for what fills it when it's open, else put the cheapest fill on the Codex buy list."], 0.6, 0.6, 0.6, true)
   GameTooltip:Show()
 end
 
@@ -474,6 +501,8 @@ local function DeliveryRow(parent)
       if link and ChatEdit_InsertLink then
         ChatEdit_InsertLink(link)
       end
+    elseif C.SelfFound() then
+      return -- (nothing to search or buy)
     elseif C.AuctionHouseOpen() then
       C.SearchCrate(self.crate)
     else
@@ -646,6 +675,9 @@ local function GoalDetail(kind, progress)
     return "|cff40ff40" .. L["Goal reached."] .. "|r"
   elseif progress.unknown then
     return "|cffffd100" .. L["Your reputation with the faction can't be read yet (a folded header in the reputation window?): this goal waits for it."] .. "|r"
+  end
+  if C.SelfFound() then
+    return C.SelfFoundGoalText(kind, progress)
   end
   local fills = kind == "crates" and progress.fills
   local fillText = fills and (#fills.items > 0 or fills.unpriced > 0)
@@ -864,6 +896,11 @@ local function Create()
   end)
   mode:SetScript("OnLeave", HideTooltip)
   window.mode = mode
+  window.selfHint = Text(writs, 11, "muted")
+  window.selfHint:SetPoint("TOPLEFT", PAD + 2, -382)
+  window.selfHint:SetPoint("RIGHT", -PAD, 0)
+  window.selfHint:SetWordWrap(false)
+  window.selfHint:Hide()
   local buy = UI.Button(writs, 96, 20, L["Buy list"])
   buy:SetPoint("TOPRIGHT", -PAD, -378)
   buy:SetScript("OnClick", function()
@@ -914,7 +951,7 @@ local function Create()
   window.noFills:SetPoint("RIGHT", -PAD, 0)
   window.noFills:SetWordWrap(true)
 
-  Heading(-276, L["Cheapest Merchant's Favor"], 94, crates) -- (room for the sort button)
+  window.rankHeading = Heading(-276, L["Cheapest Merchant's Favor"], 94, crates) -- (room for the sort button)
   local sort = UI.Button(crates, 86, 18, SORT_LABELS[C.CrateSort()])
   sort:SetPoint("TOPRIGHT", -PAD, -272)
   sort:SetScript("OnClick", function(self)
@@ -1148,7 +1185,7 @@ local function CrateText(crate)
     return ("%s%s |cff999999%s|r"):format(name, times, L["(fill not known)"])
   end
   return ("%s%s|cff999999: %s%s|r"):format(name, times, L["fill %d %s"]:format(option.count, option.name),
-    option.cost and (", " .. C.ShortMoney(option.cost)) or "")
+    option.work and (", " .. (C.SelfFoundText(option.work))) or option.cost and (", " .. C.ShortMoney(option.cost)) or "")
 end
 
 local function Deliveries(counts)
@@ -1263,15 +1300,20 @@ end
 
 -- "Waylaid Crate: Journeyman Ore (10)" with "45s · 4s 50c / Favor", the Crates tab's ranking: crate price plus the
 -- cheapest fill, scrolled by crateOffset (mouse wheel).
-local function CrateRanking()
-  local crates = C.CheapestCrates()
+local function CrateRanking(counts)
+  local selfFound = C.SelfFound()
+  local crates = selfFound and C.SelfFoundCrates(counts) or C.CheapestCrates()
   crateOffset = math.min(crateOffset, math.max(#crates - RANK_ROWS, 0))
   for index, row in ipairs(window.rankRows) do
     local entry = crates[crateOffset + index]
     CheapLayout(row, false)
     row.name:SetPoint("RIGHT", -150, 0)
     row.ranked = entry
-    if entry then
+    if entry and selfFound then
+      SetText(row.name, ("%s |cff999999(%s)|r"):format(entry.name, C.Number(entry.favor)))
+      SetText(row.cost, C.SelfFoundColored(entry.work))
+      row:Show()
+    elseif entry then
       SetText(row.name, ("%s |cff999999(%s)|r"):format(entry.name, C.Number(entry.favor)))
       SetText(row.cost, ("%s |cff999999· %s|r"):format(C.ShortMoney(entry.total),
         L["%s / Favor"]:format(C.ShortMoney(entry.perFavor))))
@@ -1279,6 +1321,12 @@ local function CrateRanking()
     else
       row:Hide()
     end
+  end
+  if selfFound then
+    window.rankHint:SetText(L["Self-Found: by what you can gather or craft (%d-%d of %d, scroll)"]:format(
+      math.min(crateOffset + 1, #crates), math.min(crateOffset + RANK_ROWS, #crates), #crates))
+    window.rankEmpty:SetText("")
+    return
   end
   window.rankEmpty:SetText(#crates > 0 and "" or C.EmptyCheapestText("crate"))
   local sort = C.CrateSort()
@@ -1326,7 +1374,46 @@ local function CharacterList(counts)
   end
 end
 
+-- The Self-Found ranking of the writs: "Iron Buckle (Expert, 225)" with "you can craft it, 40%", scrolled by
+-- writOffset (mouse wheel).
+local function SelfFoundWrits(counts)
+  local list = C.SelfFoundWrits(counts)
+  writOffset = math.min(writOffset, math.max(#list - CHEAP_ROWS, 0))
+  for index, row in ipairs(window.rows) do
+    local entry = list[writOffset + index]
+    row.group, row.zone, row.writID = nil, nil, entry and entry.writID
+    if entry then
+      CheapLayout(row, false)
+      row.name:SetPoint("RIGHT", -150, 0)
+      SetText(row.name, ("%s |cff999999(%s, %d)|r"):format(C.WritItemName(entry.writID, C.WRITS[entry.writID]),
+        C.TierName(C.WritTier(entry.writID).name), entry.rep))
+      SetText(row.cost, C.SelfFoundColored(entry.work))
+      row:Show()
+    else
+      row:Hide()
+    end
+  end
+  window.empty:SetText(#list == 0 and L["No writs left for your level."] or "")
+  window.selfHint:SetText(L["Self-Found: by what you can gather or craft (%d-%d of %d, scroll)"]:format(
+    math.min(writOffset + 1, #list), math.min(writOffset + CHEAP_ROWS, #list), #list))
+end
+
+-- Self-Found mode: the buttons that rank by price or make buy lists go, the headings say what the lists rank by.
+local function SelfFoundLayout()
+  local on = C.SelfFound()
+  for _, key in ipairs({ "mine", "mode", "buy", "crateSort", "rankBuy" }) do
+    window[key]:SetShown(not on)
+  end
+  window.selfHint:SetShown(on)
+  window.cheapHeading:SetText(on and L["Writs you can do yourself"] or L["Cheapest reputation"])
+  window.rankHeading:SetText(on and L["Crates you can fill yourself"] or L["Cheapest Merchant's Favor"])
+end
+
 local function Cheapest(counts)
+  if C.SelfFound() then
+    SelfFoundWrits(counts)
+    return
+  end
   local shown
   local mode = C.CheapestMode()
   if mode == "zone" then
@@ -1403,10 +1490,11 @@ function C.RefreshWindow()
   window.goals:SetText(Goals(faction, bagRep))
   window.mine:SetChecked(C.DB().onlyMyProfessions)
   window.mode:SetText(MODE_LABELS[C.CheapestMode()])
+  SelfFoundLayout()
   Cheapest(counts)
   window.crateBags:SetText(CrateBags(summary))
   Fills(counts)
-  CrateRanking()
+  CrateRanking(counts)
   RefreshGoal(window.writGoal, counts)
   RefreshGoal(window.crateGoal, counts)
   C.CheckCrateAlert()

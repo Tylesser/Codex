@@ -87,6 +87,7 @@ Home shows a card for each feature with what it is doing right now; click a card
   needed; `/codex herb`, `/codex ore`, `/codex cloth` or `/codex leather` opens them without a profession window.
   The Darkmoon tab (`/codex darkmoon`) shows each Darkmoon Faire deck's price against its eight cards bought one
   by one, how many of its cards you have and what the missing ones cost.
+  Crafted gear shows what it is worth disenchanted, and a recipe that earns more that way than sold gets a "DE" mark.
   Profit tags (`+12g`, `-35s`) on the profession window's own recipe rows; a **Vendor** box that values crafts at
   what a vendor pays; at a profession trainer each recipe shows its profit and how many crafts pay back the training.
   The **leveling route** (map button on the profit list, `/codex route`) shows the cheapest way from your skill to a
@@ -106,11 +107,12 @@ Home shows a card for each feature with what it is doing right now; click a card
   puts waypoints on the NPCs who take your writs, nearest first, and the world map shows them; the Characters tab
   lists every character's standing, Favor, writs and crates; a goal on the Writs and Crates tabs (a standing, more
   reputation or an amount of Favor) shows what it takes and puts it on the buy list; an optional alert names crates under a price you set. Codex learns what your turn-ins really give. Uses Codex's own auction prices and the
-  Professions module's craft costs. Formerly Tylesser - Commerce Authority.
+  Professions module's craft costs. On Self-Found characters, who can't use the auction house, writs and crates are
+  ranked by what the character can gather or craft instead. Formerly Tylesser - Commerce Authority.
 - **Vendor search**: a search box on the vendor window that filters its own items by name, type or slot (every
-  word must match), with "Unknown" (recipes, mounts and pets you don't have), "Usable" and "Can afford" filters, a
+  word must match), with "Unknown" (recipes, mounts, pets and appearances you don't have), "Usable" and "Can afford" filters, a
   fade mode that keeps the vendor's pages, and marks on the items: how many you have in your bags and bank, and
-  "Known" on recipes you've learned and mounts and pets you have. Alt-click a stackable item to buy several stacks
+  "Known" on recipes you've learned and mounts, pets and appearances you have. Alt-click a stackable item to buy several stacks
   at once. Buying, tooltips and previews work as usual. Alt-drag the box to move it. Formerly Tylesser - Vendor Search.
 - **Action bar visibility**: choose when each action bar (and the micro menu, bags bar and experience bar)
   shows: always, on mouse-over, only in combat, only out of combat, in combat or on mouse-over, or never.
@@ -212,7 +214,8 @@ Home shows a card for each feature with what it is doing right now; click a card
   Onyxia's Lair and how far each is in Onyxia's attunement (the next quest, with Track), a line at the raid's door
   (saved bosses, your fire resistance in Onyxia's Lair), your damage or healing per boss against last week from the
   game's damage meter (marked when Blizzard tuned the raid in between), and your own boss notes, shown when the fight starts; the raid leader can send theirs to the
-  group. A raid check for the leader (everyone's attunement, lockouts, durability, fire resistance, flask and food,
+  group. Dungeon lockouts are listed per character too, with when each dungeon opens again (made for Hardcore). A raid
+  check for the leader (everyone's attunement, lockouts, durability, fire resistance, flask and food,
   from group members with Codex or Raid Ready), what to carry into each raid, a loot wish list with every boss's loot
   and an alert when a wished item drops, and Pull / Break timers. Every dungeon and raid run is recorded (time,
   deaths, XP, money, bosses, your loot) with best and average times, a small panel while you're inside, and a chat

@@ -350,6 +350,9 @@ while it is loaded Codex leaves the feature to it (the player can force Codex's 
   Arrows: Blizzard bags, quest rewards, Baganator; Codex's bag window can call `ns.statdelta.SetArrow(button, link)`.
   Forever talents that turn one stat into another (Mental Dexterity...; 2026-11-27, StatDelta issue #2):
   `TALENTS` in Stats.lua, the same block as StatDelta's Stats.lua (see its CLAUDE.md for the C_Traits walk).
+  "Equip:" sentences in the client's language (2026-12-24): `EquipTexts.lua` is generated (`tools/data/equip_texts.py`,
+  Forever's sentences only; StatDelta has every client's), read by `ParseEquipText` in Stats.lua, the same code as
+  StatDelta's. Test `sd_equip_test.lua` with the folder `Addons/Codex/Modules/StatDelta`.
   Test `codex_statdelta_test.lua`; tests that count hooks/events/post calls load with `statdelta = false`.
 - `Modules/Vendor`: sells junk (`C_Container.UseContainerItem`, 6 per 0.2 s, slot re-read before each use, one more
   pass for refused items, stops on close/combat) and repairs (guild funds first, rest own gold) at MERCHANT_SHOW;
@@ -988,6 +991,12 @@ Rings page's OnHide; preview;
     `OnUnitAuraUpdatedEvent`), a `duration` field on each buff list entry; detail in the comment above
     `P.ViewerAuras`.
 
+- 2026-12-24 (the user's "All five"): dungeon lockouts in `Modules/Raid` (`C.ReadLocks`, `C.DungeonLocks`,
+  `C.MaybeLocked`; notes in Raid Ready's CLAUDE.md), Self-Found mode in `Modules/Commerce` (`SelfFound.lua`, `SelfFoundData.lua`:
+  byte for byte Commerce Authority's; notes in its CLAUDE.md), owned appearances in `Modules/VendorSearch` (notes in Vendor
+  Search's CLAUDE.md), disenchanted value in `Modules/Professions` (`P.DisenchantValue`: QoL's `DE.Outcome` from
+  `P.DE_MIN_SEEN` recorded disenchants on, else Auctionator's `GetDisenchantPriceByItemID`; `entry.deValue` / `deProfit` /
+  `deGain`, `P.BestProfit`, option `disenchant`). Untested in game.
 - `Modules/Raid` (`raid`, "Raids", its own page `raids` after Quests, default on; standalone = `RaidReady`, 2026-12-10,
   the user's "do all" of the raid ideas after Forever's raids opened 2026-12-09): `Raid.lua` / `RaidNotes.lua` /
   `RaidWindow.lua` and `Locales/RaidLocales.lua` are Raid Ready's files byte for byte (`rr_test.lua` checks); `Host.lua`

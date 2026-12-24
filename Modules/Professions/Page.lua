@@ -19,6 +19,7 @@ local OPTIONS = {
   { "cooldownNote", L["Tell me when a crafting cooldown is ready"], L["A chat line when a cooldown of this character (such as a transmute) is over."] },
   { "rowTags", L["Profit tags in the profession window"], L["Each recipe row of the profession window gets a small green or red tag with what one craft earns."] },
   { "trainerProfit", L["Profit at profession trainers"], L["Each recipe a trainer teaches shows what one craft earns and how many crafts pay back the training cost."] },
+  { "disenchant", L["Show when disenchanting earns more"], L["Crafted gear shows what its disenchanted materials are worth, and the recipe gets a DE mark when that is more than the item sells for. From disenchants players recorded (Tylesser - Data), else from Auctionator when it is installed."] },
   { "vendorMode", L["Value crafted items at vendor prices"], L["What a vendor pays instead of the auction price (the Vendor box in the profit list)."] },
 }
 

@@ -15,7 +15,7 @@ local L = ns.L
 --   block, panel, tooltip, tooltipValue, craftReagents, ahCut (percent), sortKey, ascending, craftableOnly,
 --   hideUnpriced, raidOnly, minProfitOn, minProfit (copper), ownedFree, ownedAlts, listedOften, cooldownNote, tab,
 --   materialSort, materialAscending, materialsOwnedOnly, materialsPosition, materialIDs (Materials.lua),
---   vendorMode, rowTags, trainerProfit, trainerRecipes (Trainer.lua), routeTarget, routePosition (RouteWindow.lua),
+--   vendorMode, disenchant, rowTags, trainerProfit, trainerRecipes (Trainer.lua), routeTarget, routePosition (RouteWindow.lua),
 --   cooldowns = { ["Realm-Name"] = { name, class, recipes = { [recipe name] = { readyAt, prof, icon, charges,
 --     maxCharges, told } } } },  -- crafting cooldowns (Cooldowns.lua)
 -- }
@@ -50,6 +50,7 @@ P.DEFAULTS = {
   vendorMode = false,   -- value = what the product sells for at a vendor (the game's sell price) instead of the AH
   rowTags = true,       -- a "+12g" profit tag on each recipe row of the profession window (RowTags.lua)
   trainerProfit = true, -- profit and payback on a profession trainer's recipes (Trainer.lua)
+  disenchant = true,    -- what a crafted item is worth disenchanted, a mark when that is more than it sells for
   -- trainerRecipes = { [recipe spell ID] = { rank, cost } }: what profession trainers the player opened ask
   -- routeTarget = { [skill line] = skill }, routePosition: the leveling route window (RouteWindow.lua);
   -- routeQueued = { [recipe name] = crafts }: what the route put on the queue (Route.lua R.Shop)
@@ -312,6 +313,56 @@ local function ProductPrice(link, itemID)
 end
 P.ProductPrice = ProductPrice
 
+-- What disenchanting one of the item gives on average (copper, after the auction house cut) and where that comes from
+-- ("players" / "auctionator"), or nil. First what players recorded for the game's disenchant bracket (Modules/QoL
+-- Disenchant.lua, Tylesser - Data), from P.DE_MIN_SEEN disenchants on and at Codex's prices; else Auctionator's public
+-- API while it is installed (its own chances and prices). Materials without a price count as nothing.
+P.DE_MIN_SEEN = 10
+
+local outcomes, outcomesTime = {}, nil -- [bracket] = DE.Outcome's answer or false, kept 5 s (a refresh asks per recipe)
+local function Outcome(DE, bracket)
+  local now = GetTime and GetTime() or 0
+  if not outcomesTime or now - outcomesTime > 5 then
+    outcomes, outcomesTime = {}, now
+  end
+  if outcomes[bracket] == nil then
+    local ok, outcome = pcall(DE.Outcome, bracket)
+    outcomes[bracket] = ok and outcome or false
+  end
+  return outcomes[bracket] or nil
+end
+
+function P.ForgetDisenchants()
+  outcomesTime = nil
+end
+
+function P.DisenchantValue(link, itemID)
+  local DE = ns.qol and ns.qol.disenchant
+  if (P.db and P.db.disenchant == false) or not (itemID and DE) or DE.NeverDisenchanted(itemID) then
+    return nil
+  end
+  local ok, bracket = pcall(DE.ItemBracket, itemID, P.ItemLinkOrNil(link))
+  if not (ok and bracket) then
+    return nil
+  end
+  local outcome = Outcome(DE, bracket)
+  local value, source
+  if outcome and outcome.opened >= P.DE_MIN_SEEN then
+    value, source = outcome.value, "players"
+  end
+  if not value then
+    local api = Auctionator and Auctionator.API and Auctionator.API.v1
+    if api and api.GetDisenchantPriceByItemID then
+      local answered, price = pcall(api.GetDisenchantPriceByItemID, addonName, itemID)
+      value, source = answered and P.Number(price) or nil, "auctionator"
+    end
+  end
+  if value and value > 0 then
+    return math.floor(value * P.Keep()), source
+  end
+  return nil
+end
+
 -- What a vendor pays for one of the item (the game's own sell price, GetItemInfo's 11th value), or nil when the
 -- item isn't loaded yet or can't be sold.
 local function Eleventh(ok, ...)
@@ -495,7 +546,7 @@ end
 -- tables get unitPrice, source ("vendor", "auction", "craft"), chosenItemID, buyPrice, craftPrice, owned,
 -- toBuy. With ownedFree, reagents in your bags and bank cost nothing. entry.fullCost is the cost without
 -- Owned free; entry.missingReagents / fullCostMissing: a reagent had no price.
-function P.Evaluate(entry, ownedFree, crafts)
+function P.Evaluate(entry, ownedFree, crafts, saleOnly) -- saleOnly: without the disenchant value
   local cost, fullCost, missing, fullMissing = 0, 0, false, false
   local visiting
   if crafts then
@@ -582,6 +633,17 @@ function P.Evaluate(entry, ownedFree, crafts)
   else
     entry.profit, entry.margin = nil, nil
   end
+
+  -- disenchanted instead of sold: deGain only when that earns more than the value above
+  local each = not saleOnly and P.DisenchantValue(entry.link, entry.itemID) or nil
+  entry.deValue = each and math.floor(each * (entry.numMade or 1)) or nil
+  entry.deProfit = entry.deValue and entry.deValue - cost or nil
+  entry.deGain = entry.deValue and entry.value and entry.deValue > entry.value and entry.deValue - entry.value or nil
+end
+
+-- What a craft earns the better way, sold or disenchanted (the Min profit filter).
+function P.BestProfit(entry)
+  return entry.deGain and entry.deProfit or entry.profit
 end
 
 -- "+12g", "-35s", "+80c": a profit in its largest coin only (the profession window's row tags).
@@ -850,7 +912,7 @@ function P.CraftInfo(itemID)
           entry.reagents[#entry.reagents + 1] = { itemID = reagent.itemID, count = reagent.count,
             alternatives = reagent.alternatives }
         end
-        P.Evaluate(entry, false, crafts)
+        P.Evaluate(entry, false, crafts, true)
         local priced = entry.fullCost > 0 or not entry.fullCostMissing
         local candidate = { cost = priced and entry.fullCost or nil, missing = entry.fullCostMissing,
           numMade = entry.numMade, recipe = record.name, prof = record.prof, key = key,

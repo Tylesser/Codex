@@ -284,7 +284,94 @@ local function SpeciesOf(itemID)
   return ok and Number(speciesID) or nil
 end
 
--- "recipe", "mount", "pet" or nil: the things a vendor sells that you learn or collect once.
+-- Appearances, toys and housing decor (2026-12-24) --------------------------------------------------------
+-- Appearances where the game has a wardrobe: WoW Forever, Titan (Wrath), Mists and Retail. Classic Era and TBC
+-- have the same functions but nothing behind them. Toys and decor wherever the game answers for them (Retail).
+local function HasWardrobe()
+  local forever = WOW_PROJECT_CAMELOT and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
+  local interface = GetBuildInfo and Number((select(4, GetBuildInfo())))
+  return C_TransmogCollection ~= nil and C_TransmogCollection.GetItemInfo ~= nil
+    and C_TransmogCollection.PlayerHasTransmogItemModifiedAppearance ~= nil
+    and (forever or (interface or 0) >= 30000) and true or false
+end
+V.HasWardrobe = HasWardrobe
+
+-- The appearance of a piece of gear and the ID of this item as its source, or nil (rings, bags, potions...).
+local function AppearanceOf(link)
+  if not HasWardrobe() then
+    return nil
+  end
+  local ok, appearanceID, sourceID = pcall(C_TransmogCollection.GetItemInfo, link)
+  if ok then
+    appearanceID, sourceID = Number(appearanceID), Number(sourceID)
+    if appearanceID and sourceID then
+      return appearanceID, sourceID
+    end
+  end
+  return nil
+end
+
+-- False only when the game is sure neither you nor your account can collect it (another class's armor on Mists).
+local function CanCollect(sourceID)
+  local sure = false
+  for _, name in ipairs({ "AccountCanCollectSource", "PlayerCanCollectSource" }) do
+    local ask = C_TransmogCollection[name]
+    if ask then
+      local ok, hasItemData, canCollect = pcall(ask, sourceID)
+      if ok and Boolean(canCollect) then
+        return true
+      end
+      sure = ok and Boolean(hasItemData) or sure
+    end
+  end
+  return not sure
+end
+
+-- Whether you have the look, from this item or any other one that has it.
+local function HasAppearance(appearanceID, sourceID)
+  local has = C_TransmogCollection.PlayerHasTransmogItemModifiedAppearance
+  local ok, owned = pcall(has, sourceID)
+  owned = ok and Boolean(owned)
+  if owned or not C_TransmogCollection.GetAllAppearanceSources then
+    return owned
+  end
+  local okList, sources = pcall(C_TransmogCollection.GetAllAppearanceSources, appearanceID)
+  for _, other in ipairs(okList and type(sources) == "table" and sources or {}) do
+    local okOther, ownedOther = pcall(has, other)
+    if okOther and Boolean(ownedOther) then
+      return true
+    end
+  end
+  return owned
+end
+
+local function IsToy(itemID)
+  if not (itemID and C_ToyBox and C_ToyBox.GetToyInfo and PlayerHasToy) then
+    return false
+  end
+  local ok, toyID = pcall(C_ToyBox.GetToyInfo, itemID)
+  return ok and Number(toyID) ~= nil
+end
+
+local function IsDecor(link)
+  if not (C_Item and C_Item.IsDecorItem and C_HousingCatalog and C_HousingCatalog.GetCatalogEntryInfoByItem) then
+    return false
+  end
+  local ok, decor = pcall(C_Item.IsDecorItem, link)
+  return ok and Boolean(decor) or false
+end
+
+-- How many of a decor item you own (in storage, waiting there, or placed in a house), nil when the game can't tell.
+local function DecorOwned(link)
+  local ok, info = pcall(C_HousingCatalog.GetCatalogEntryInfoByItem, link)
+  if not (ok and type(info) == "table") then
+    return nil
+  end
+  local stored = Number(info.totalNumStored)
+  return stored and stored + (Number(info.remainingRedeemable) or 0) + (Number(info.totalNumPlaced) or 0)
+end
+
+-- "recipe", "mount", "pet", "toy", "decor", "appearance" or nil: what a vendor sells that you learn or collect.
 function V.CollectibleKind(link)
   if not link then
     return nil
@@ -299,13 +386,26 @@ function V.CollectibleKind(link)
   if classID == BATTLEPET_CLASS or (classID == MISC_CLASS and subclassID == PET_SUBCLASS) or SpeciesOf(itemID) then
     return "pet"
   end
+  if IsToy(itemID) then
+    return "toy"
+  end
+  if IsDecor(link) then
+    return "decor"
+  end
+  local _, sourceID = AppearanceOf(link)
+  if sourceID and CanCollect(sourceID) then
+    return "appearance"
+  end
   return nil
 end
 
 -- true / false from the journals, nil when the journal can't tell (then the tooltip decides).
 local function JournalKnows(kind, link)
   local itemID = ItemClass(link)
-  if kind == "mount" then
+  if kind == "toy" then
+    local ok, has = pcall(PlayerHasToy, itemID)
+    return ok and Boolean(has) or false
+  elseif kind == "mount" then
     local mountID = MountOf(itemID)
     if mountID and C_MountJournal.GetMountInfoByID then
       local ok, _, _, _, _, _, _, _, _, _, _, isCollected = pcall(C_MountJournal.GetMountInfoByID, mountID)
@@ -326,32 +426,46 @@ local function JournalKnows(kind, link)
   return nil
 end
 
--- True if the merchant item `index` is a recipe you know, or a mount or pet you already have.
+-- True if the merchant item `index` is a recipe you know, a mount, pet, toy or decor you already have, or gear
+-- whose appearance you have collected. Second value: its kind.
 function V.IsKnownItem(index, link)
   local kind = V.CollectibleKind(link)
   if not kind then
     return false
   end
   if kind == "recipe" then
-    return V.IsKnownRecipe(index, link)
+    return V.IsKnownRecipe(index, link), kind
   end
   local cached = knownCache[link]
   if cached ~= nil then
-    return cached
+    return cached, kind
+  end
+  if kind == "decor" or kind == "appearance" then
+    local known
+    if kind == "decor" then
+      local owned = DecorOwned(link)
+      known = owned and owned > 0
+    else
+      known = HasAppearance(AppearanceOf(link))
+    end
+    if known ~= nil then -- (nil: the game can't tell yet, asked again at the next update)
+      knownCache[link] = known
+    end
+    return known or false, kind
   end
   local known = JournalKnows(kind, link)
   if known == nil then
     local lines = MerchantTooltipLines(index)
     if not lines then
-      return false
+      return false, kind
     end
     known = V.LinesSayKnown(lines)
     if not (known or LinesComplete(lines)) then
-      return known
+      return known, kind
     end
   end
   knownCache[link] = known
-  return known
+  return known, kind
 end
 
 --------------------------------------------------------------------------------
@@ -372,7 +486,7 @@ function V.IsFiltering(criteria)
 end
 
 -- The item must match the words AND every toggle that is on.
--- isKnown(item) is only called for recipes, mounts and pets, and only when "Unknown" is on;
+-- isKnown(item) is only called for what CollectibleKind names, and only when "Unknown" is on;
 -- canAfford(item) only when "Can afford" is on.
 function V.ItemPasses(item, criteria, isKnown, canAfford)
   if not V.Matches(item, criteria.terms) then

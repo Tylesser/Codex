@@ -567,12 +567,15 @@ function C.ExpectedFavor(favor)
 end
 
 -- Ways to fill a crate, cheapest first: { { itemID, count, name, cost (nil: no price), owned }, ... }.
-function C.CrateFillOptions(info, counts)
+function C.CrateFillOptions(info, counts, crates)
   local options = {}
   for _, option in ipairs(info and info.contents or {}) do
     local each = C.Price(option[1])
     options[#options + 1] = { itemID = option[1], count = option[2], name = C.ItemName(option[1]) or option[3],
       cost = each and each * option[2], owned = counts and counts[option[1]] or 0 }
+  end
+  if C.SelfFound() then -- (what you can gather or craft first; for `crates` of it)
+    return C.SelfFoundFills(options, counts, crates)
   end
   table.sort(options, function(a, b)
     if (a.cost ~= nil) ~= (b.cost ~= nil) then
@@ -679,7 +682,7 @@ function C.CratesToFill(counts)
     local name = C.ItemName(itemID)
     local favor, _, info = C.CrateFavor(itemID, name)
     if favor and info and not info.filled then
-      local options = C.CrateFillOptions(info, counts)
+      local options = C.CrateFillOptions(info, counts, count)
       local ready = false
       for _, option in ipairs(options) do
         if option.owned >= option.count * count then
@@ -735,6 +738,7 @@ local CACHE_SECONDS = 10
 local cache
 function C.InvalidateCheapest()
   cache = nil
+  C.InvalidateSelfFound()
 end
 
 function C.CheapestWrits(max)

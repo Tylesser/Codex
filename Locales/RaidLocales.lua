@@ -7,6 +7,12 @@ local _, ns = ...
 local T = ns.T
 
 T.Translations("deDE", {
+  ["Dungeon lockouts"] = "Dungeonsperren",
+  ["opens again in"] = "öffnet wieder in",
+  ["No character is locked to a dungeon."] = "Kein Charakter ist für einen Dungeon gesperrt.",
+  ["Opens again: %s"] = "Öffnet wieder: %s",
+  ["entered %s ago"] = "vor %s betreten",
+  ["The game lists no lockout for this dungeon. Hardcore dungeons lock for at least 24 hours below level 60, so it may still be closed."] = "Das Spiel zeigt für diesen Dungeon keine Sperre an. Im Hardcore-Modus sind Dungeons unter Stufe 60 mindestens 24 Stunden gesperrt, er kann also noch geschlossen sein.",
   ["Barrow"] = "Grabhügel",
   ["Hyjal"] = "Hyjal",
   ["Onyxia"] = "Onyxia",
@@ -177,6 +183,12 @@ T.Translations("deDE", {
 })
 
 T.Translations("frFR", {
+  ["Dungeon lockouts"] = "Verrouillages de donjon",
+  ["opens again in"] = "rouvre dans",
+  ["No character is locked to a dungeon."] = "Aucun personnage n'est verrouillé pour un donjon.",
+  ["Opens again: %s"] = "Rouvre : %s",
+  ["entered %s ago"] = "entré il y a %s",
+  ["The game lists no lockout for this dungeon. Hardcore dungeons lock for at least 24 hours below level 60, so it may still be closed."] = "Le jeu n'indique aucun verrouillage pour ce donjon. En mode Extrême, les donjons sont verrouillés au moins 24 heures avant le niveau 60 : il est peut-être encore fermé.",
   ["Barrow"] = "Profondeurs",
   ["Hyjal"] = "Hyjal",
   ["Onyxia"] = "Onyxia",
@@ -347,6 +359,12 @@ T.Translations("frFR", {
 })
 
 T.Translations("esES", {
+  ["Dungeon lockouts"] = "Bloqueos de mazmorras",
+  ["opens again in"] = "se abre de nuevo en",
+  ["No character is locked to a dungeon."] = "Ningún personaje está bloqueado en una mazmorra.",
+  ["Opens again: %s"] = "Se abre de nuevo: %s",
+  ["entered %s ago"] = "entraste hace %s",
+  ["The game lists no lockout for this dungeon. Hardcore dungeons lock for at least 24 hours below level 60, so it may still be closed."] = "El juego no muestra ningún bloqueo para esta mazmorra. En Hardcore, las mazmorras se bloquean al menos 24 horas por debajo del nivel 60, así que puede seguir cerrada.",
   ["Barrow"] = "Túmulo",
   ["Hyjal"] = "Hyjal",
   ["Onyxia"] = "Onyxia",
@@ -517,6 +535,12 @@ T.Translations("esES", {
 })
 
 T.Translations("ruRU", {
+  ["Dungeon lockouts"] = "Сохранения подземелий",
+  ["opens again in"] = "откроется через",
+  ["No character is locked to a dungeon."] = "Ни у одного персонажа нет сохранённых подземелий.",
+  ["Opens again: %s"] = "Откроется: %s",
+  ["entered %s ago"] = "вход %s назад",
+  ["The game lists no lockout for this dungeon. Hardcore dungeons lock for at least 24 hours below level 60, so it may still be closed."] = "Игра не показывает сохранения для этого подземелья. В режиме «Хардкор» подземелья ниже 60-го уровня закрываются не менее чем на 24 часа, так что оно может быть ещё закрыто.",
   ["Barrow"] = "Обитель",
   ["Hyjal"] = "Хиджал",
   ["Onyxia"] = "Ониксия",
@@ -687,6 +711,12 @@ T.Translations("ruRU", {
 })
 
 T.Translations("ptBR", {
+  ["Dungeon lockouts"] = "Bloqueios de masmorras",
+  ["opens again in"] = "reabre em",
+  ["No character is locked to a dungeon."] = "Nenhum personagem está bloqueado em uma masmorra.",
+  ["Opens again: %s"] = "Reabre: %s",
+  ["entered %s ago"] = "entrou há %s",
+  ["The game lists no lockout for this dungeon. Hardcore dungeons lock for at least 24 hours below level 60, so it may still be closed."] = "O jogo não mostra bloqueio para esta masmorra. No modo Hardcore, as masmorras ficam bloqueadas por pelo menos 24 horas abaixo do nível 60, então ela ainda pode estar fechada.",
   ["Barrow"] = "Profundezas",
   ["Hyjal"] = "Hyjal",
   ["Onyxia"] = "Onyxia",

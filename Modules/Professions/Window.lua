@@ -117,7 +117,7 @@ function P.Refresh()
     end
     if keep then
       minTotal = minTotal + 1
-      local profit = entry.profit
+      local profit = P.BestProfit(entry)
       if db.minProfitOn and not (profit and profit > 0 and profit >= db.minProfit) then
         keep, why = false, "min"
         minHidden = minHidden + 1
@@ -187,6 +187,18 @@ local function ReagentLine(reagent)
 end
 P.ReagentLine = ReagentLine
 
+-- What the craft gives when you disenchant it, and by how much that beats selling it (entry.de*: P.Evaluate).
+local function AddDisenchantLines(entry)
+  if not entry.deValue then
+    return
+  end
+  GameTooltip:AddDoubleLine(L["Disenchanted (after %g%% cut)"]:format(P.db.ahCut), ns.Money(entry.deValue), 1, 1, 1, 1, 1, 1)
+  if entry.deGain then
+    GameTooltip:AddDoubleLine(L["Profit when disenchanted"], P.Money(entry.deProfit, true), 1, 1, 1, 1, 1, 1)
+    GameTooltip:AddLine(L["Earns %s more disenchanted than sold (needs an enchanter)."]:format(ns.Money(entry.deGain)), 0.75, 0.6, 0.95, true)
+  end
+end
+
 local function BlockOnEnter(self)
   local entry = self.entry
   if not entry then
@@ -209,6 +221,7 @@ local function BlockOnEnter(self)
   else
     GameTooltip:AddLine(L["No auction price for the item yet: scan at the auction house."], 1, 0.5, 0.25, true)
   end
+  AddDisenchantLines(entry)
   local listed = P.ListedText(entry)
   if listed then
     GameTooltip:AddLine(listed, 0.6, 0.6, 0.6, true)
@@ -757,6 +770,7 @@ local function RowOnEnter(self)
   else
     GameTooltip:AddLine(L["No auction price for the item yet"], 1, 0.5, 0.25)
   end
+  AddDisenchantLines(entry)
   local listed = P.ListedText(entry)
   if listed then
     GameTooltip:AddLine(listed, 0.6, 0.6, 0.6, true)
@@ -919,6 +933,9 @@ local function UpdateRow(row, entry)
   local queued = P.QueuedCount(entry)
   if queued > 0 then
     badge[#badge + 1] = "|cff66bbffQ" .. queued .. "|r"
+  end
+  if entry.deGain then
+    badge[#badge + 1] = "|cffbf99f2" .. L["DE##disenchant"] .. "|r"
   end
   SetNameBadge(row, #badge > 0 and table.concat(badge, " ") or nil)
   row.cells.name:SetText(entry.name)

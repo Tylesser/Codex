@@ -2,6 +2,8 @@
   <Script file="Data.lua"/>
   <Script file="Settings.lua"/>
   <Script file="Core.lua"/>
+  <Script file="SelfFoundData.lua"/>
+  <Script file="SelfFound.lua"/>
   <Script file="Learn.lua"/>
   <Script file="Quests.lua"/>
   <Script file="Route.lua"/>

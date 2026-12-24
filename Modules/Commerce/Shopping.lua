@@ -14,10 +14,19 @@ local MAX_WRITS = 20
 local DEFAULT_GOAL = 3000 -- no reputation yet: enough for Friendly
 
 local function Auction()
+  if C.SelfFound() then
+    return nil
+  end
   local A = ns.auction
   if A and A.DB and A.DB() and A.Lists and A.NewList and A.AddTerm then
     return A
   end
+end
+
+-- Why there is no buy list.
+function C.NoBuyListText()
+  return C.SelfFound() and C.SelfFoundNoBuyList()
+    or L["the buy list needs Codex's Auction House module; switch it on in the Codex window."]
 end
 
 -- The writs to buy: { picks = { entry... }, rep, cost, goal }.
@@ -92,7 +101,7 @@ end
 local function MakeList(picks)
   local A = Auction()
   if not A then
-    ns.Say(L["the buy list needs Codex's Auction House module; switch it on in the Codex window."])
+    ns.Say(C.NoBuyListText())
     return nil
   end
   local list
@@ -122,7 +131,7 @@ function C.CreateCrateBuyList(crate)
   local A = Auction()
   local option = crate and crate.options[1]
   if not A then
-    ns.Say(L["the buy list needs Codex's Auction House module; switch it on in the Codex window."])
+    ns.Say(C.NoBuyListText())
     return false
   end
   if not option then
@@ -262,7 +271,7 @@ end
 function C.CreateRankedCrateBuyList(entry)
   local A = Auction()
   if not A then
-    ns.Say(L["the buy list needs Codex's Auction House module; switch it on in the Codex window."])
+    ns.Say(C.NoBuyListText())
     return false
   end
   if not entry then
@@ -309,7 +318,7 @@ end
 local function GoalItemList(items)
   local A = Auction()
   if not A then
-    ns.Say(L["the buy list needs Codex's Auction House module; switch it on in the Codex window."])
+    ns.Say(C.NoBuyListText())
     return false
   end
   local list
@@ -457,6 +466,9 @@ end
 -- Writs in your bags are left out (their reputation is counted already). { picks, rep, cost, groups, mode, short }.
 function C.GoalWritPlan(needed, counts)
   counts = counts or C.BagCounts()
+  if C.SelfFound() then
+    return C.SelfFoundWritPlan(needed, counts)
+  end
   local plan = { picks = {}, rep = 0, cost = 0, groups = 0, mode = C.CheapestMode() }
   local function Add(entry)
     plan.picks[#plan.picks + 1] = entry
@@ -534,11 +546,11 @@ function C.GoalProgress(kind, counts)
     progress.done = math.min(math.max(favor / target, 0), 1)
     progress.afterBags = math.max(progress.needed - progress.bags, 0)
     if progress.afterBags > 0 then
-      local best = C.CheapestCrates(1, "favor")[1]
+      local best = C.SelfFound() and C.SelfFoundBestCrate(counts) or C.CheapestCrates(1, "favor")[1]
       if best then
         progress.crate = best
         progress.count = math.ceil(progress.afterBags / math.max(C.ExpectedFavor(best.favor), 1))
-        progress.cost = progress.count * best.total
+        progress.cost = progress.count * (best.total or 0)
       end
     end
   else
@@ -584,7 +596,7 @@ end
 
 -- Whether the goal's Add to buy list has anything to put on the list.
 function C.GoalBuyable(kind, progress)
-  if not progress or progress.reached or progress.unknown then
+  if not progress or progress.reached or progress.unknown or C.SelfFound() then
     return false
   end
   if kind == "crates" then

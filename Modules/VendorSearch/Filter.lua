@@ -241,7 +241,7 @@ local function UpdatePaging(page, pages, total)
 end
 
 --------------------------------------------------------------------------------
--- Slot marks: bag count "(3)" and "Known" on learned recipes, mounts and pets you have
+-- Slot marks: bag count "(3)" and "Known" on learned recipes and what you have collected ("Owned" on decor)
 --------------------------------------------------------------------------------
 -- Our own font strings on each item button. They are refreshed from the button's current ID
 -- after every update, so a slot reused for another item never keeps an old mark.
@@ -284,17 +284,18 @@ function Filter:UpdateMarks()
     local slot = Slot(i)
     if slot and slot.itemButton then
       local marks = Marks(i, slot)
-      local bagText, known
+      local bagText, known, kind
       if slot.itemButton:IsShown() then
         local index = slot.itemButton:GetID()
         local link = index and index > 0 and GetMerchantItemLink(index)
         if link then
           bagText = V.BagCountText(V.GetBagCount(link), V.db.bagCount)
-          known = V.IsKnownItem(index, link)
+          known, kind = V.IsKnownItem(index, link)
         end
       end
       marks.bags:SetText(bagText or "")
       marks.bags:SetShown(bagText ~= nil)
+      marks.known:SetText(kind == "decor" and L["Owned"] or L["Known"])
       marks.known:SetShown(known and true or false)
     end
   end
@@ -616,9 +617,16 @@ function Filter:Create()
   countText:SetPoint("LEFT", fadeLabel, "RIGHT", 6, 0)
 
   -- Second row, under the search box (moves with it).
-  unknownCheck = SmallCheck(L["Unknown##items"], L["Unknown only"],
-    { L["Show only recipes you haven't learned yet."], L["Also mounts and pets you don't have yet."],
-      L["Resets when you close the vendor."] },
+  local unknownLines = { L["Show only recipes you haven't learned yet."],
+    L["Also mounts and pets you don't have yet."] }
+  if V.HasWardrobe() then
+    table.insert(unknownLines, L["Also gear whose appearance you haven't collected yet."])
+  end
+  if WOW_PROJECT_MAINLINE and WOW_PROJECT_ID == WOW_PROJECT_MAINLINE then
+    table.insert(unknownLines, L["Also toys and housing decor you don't have yet."])
+  end
+  table.insert(unknownLines, L["Resets when you close the vendor."])
+  unknownCheck = SmallCheck(L["Unknown##items"], L["Unknown only"], unknownLines,
     function(self)
       Filter.unknownOnly = self:GetChecked() and true or false
       Filter:Refresh(true)

@@ -90,7 +90,7 @@ function TR.Info(index)
   if not entry then
     return nil
   end
-  P.Evaluate(entry, false)
+  P.Evaluate(entry, false, nil, true)
   local info = { spellID = spellID, entry = entry, cost = TR.ServiceCost(index) }
   if entry.profit and not entry.missingReagents then
     info.profit = entry.profit
