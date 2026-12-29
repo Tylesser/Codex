@@ -962,6 +962,13 @@ Rings page's OnHide; preview;
   only item IDs (4 decks, their Ace-Eight cards, the trinket each deck's Faire quest gives; sources in
   tools/data/README.md) and registers `P.Materials.byKey.darkmoon` (a kind with `label`, `darkmoon = true`, not
   in `KINDS`); `DARKMOON_COLUMNS` (value, cards, gain, have, missing); `/codex darkmoon` / `decks`.
+  - Rescans (2026-12-29, a CurseForge player's "complete seize"): a rescan makes the game load items (Auctionator's gear
+    price and disenchant value, sell prices, `Rescan.Ask`), and every answer (GET_ITEM_INFO_RECEIVED, also with success =
+    false) used to start the next full rescan, without end for an item that never loads. `P.Rescan` (Data.lua): `ItemLoaded`
+    lets through only items the list waits for (`Want`, `ItemName`, `Ask`), once per opening, never a failed one; `Delay`
+    spaces automatic passes by 10 x the last one's cost (0.2 s to 10 s). Clicks call `P.Refresh` at once. Twin: Profit Sort's `ns.Rescan` in Core.lua. Never call a full scan straight from an event,
+    and never `RequestLoadItemDataByID` in a refresh without `Rescan.Ask`. Test `prof_freeze_test.lua` (both addons, a
+    clock and a game that answers item requests). One pass still reads every recipe at once. Untested in game.
 - **2026-11-28 batch** (the user asked for competitor features; built by parallel workers, untested in game):
   - `Modules/Mail` (`mail`, area trade, sectionOrder 60, default off; `Locales/Mail.lua`): built from Blizzard's
     forever mail code. Open all / Gold only replace the game's Open All Mail button (hidden while ours show, an

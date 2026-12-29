@@ -32,7 +32,6 @@ M.SCAN_STEP = 5000 -- item IDs read per frame
 local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
 local GetItemSubClassInfo = (C_Item and C_Item.GetItemSubClassInfo) or GetItemSubClassInfo
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-local RequestLoad = C_Item and C_Item.RequestLoadItemDataByID
 
 -- The game's name for a kind ("Herb", "Metal & Stone", "Cloth" in the client's language).
 function M.KindName(kind)
@@ -150,8 +149,8 @@ function M.Entries(kind)
     end
     if auction or owned > 0 then
       local name, link, quality, _, _, _, _, _, _, icon, sellPrice = GetItemInfo(itemID)
-      if not name and RequestLoad then
-        RequestLoad(itemID) -- GET_ITEM_INFO_RECEIVED refreshes the list
+      if not name then
+        P.Rescan.Ask(itemID) -- GET_ITEM_INFO_RECEIVED refreshes the list
       end
       if not icon then
         icon = select(5, GetItemInfoInstant(itemID))

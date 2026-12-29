@@ -18,20 +18,37 @@ P.all, P.byKey, P.shown = {}, {}, {}
 
 -- Refresh ---------------------------------------------------------------------------------------------------
 
-local refreshPending = false
-function P.RequestRefresh()
+-- One refresh for everything that changed, as soon as the last one's cost allows (P.Rescan, Data.lua).
+local refreshPending, readCooldowns = false, false
+local function Refresh(itemsOnly)
   -- (the material tabs also stand alone: /codex herb; so does the leveling route, RouteWindow.lua)
-  if refreshPending or not (P.active or P.standalone or P.RouteWindow.IsShown()) then
+  if not (P.active or P.standalone or P.RouteWindow.IsShown()) then
+    return
+  end
+  readCooldowns = readCooldowns or not itemsOnly -- an item that loaded changes no cooldown
+  if refreshPending then
     return
   end
   refreshPending = true
-  C_Timer.After(0.2, function()
-    refreshPending = false
+  C_Timer.After(P.Rescan.Delay(0.2), function()
+    local cooldowns = readCooldowns
+    refreshPending, readCooldowns = false, false
     if P.active or P.standalone then
-      P.Refresh()
+      P.Refresh(not cooldowns)
     end
     P.RouteWindow.Refresh()
   end)
+end
+
+function P.RequestRefresh()
+  Refresh(false)
+end
+
+-- GET_ITEM_INFO_RECEIVED fires for every item any addon or the game loads, and for one that failed to load.
+function P.ItemReceived(itemID, success)
+  if P.Rescan.ItemLoaded(itemID, success) then
+    Refresh(true)
+  end
 end
 
 -- How often the recipe's item is up for sale: on how many of the last P.LISTED_DAYS days Codex saw it at the
@@ -68,8 +85,7 @@ function P.ListedOften(entry)
   return listed * 2 >= scanned
 end
 
--- Rescans the open window: remembers its recipes, prices every recipe, then redraws the block and list.
-function P.Refresh()
+local function RefreshAll(itemsOnly)
   local provider = P.active
   if not provider then
     if P.standalone then
@@ -79,10 +95,13 @@ function P.Refresh()
   end
   local db = P.db
   local all, complete = provider.Scan()
+  P.Rescan.Want(all, provider == P.Providers.Professions)
   local title = provider.GetTitle()
   if provider.IsOwn() then
     P.RememberRecipes(all, title, complete)
-    P.RecordCooldowns(provider)
+    if not itemsOnly then
+      P.RecordCooldowns(provider)
+    end
     if provider == P.Providers.Professions then
       P.Route.RememberKnown(all, P.Route.OpenLine()) -- the recipes this character knows (the leveling route)
     end
@@ -137,6 +156,14 @@ function P.Refresh()
   P.UpdatePanel()
   P.UpdateBlock()
   P.RowTags.UpdateVisible() -- the profit tags on the profession window's own rows
+end
+
+-- Rescans the open window: remembers its recipes, prices every recipe, then redraws the block and list. itemsOnly:
+-- only item data came in, the cooldowns stay as read.
+function P.Refresh(itemsOnly)
+  local started = P.Rescan.Start()
+  RefreshAll(itemsOnly)
+  P.Rescan.Done(started)
 end
 
 -- The block ------------------------------------------------------------------------------------------------
@@ -1624,6 +1651,7 @@ function P.Deactivate(provider)
     return
   end
   P.active = nil
+  P.Rescan.Forget()
   P.all, P.byKey, P.shown = {}, {}, {}
   if block then
     block:Hide()
@@ -1740,6 +1768,7 @@ function P.ShowMaterials(kindKey)
   end
   local window = Holder()
   P.standalone = kindKey and true or not P.standalone
+  P.Rescan.Forget()
   if P.standalone then
     panel:SetParent(window)
     panel:ClearAllPoints()

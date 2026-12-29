@@ -144,6 +144,81 @@ function P.ItemLinkOrNil(link)
   return nil
 end
 
+-- Rescans without a freeze (2026-12-29, a CurseForge player's "causing my game to complete seize sometimes"): a
+-- rescan reads and prices every recipe, which asks the game for items it hasn't loaded; every answer
+-- (GET_ITEM_INFO_RECEIVED) used to start the next rescan, without end when an item never loads.
+--  * R.ItemLoaded: only an item the list waits for (R.Want, P.ItemName, R.Ask), once per opening, never a failed one;
+--  * R.Delay: after a pass of c seconds the next automatic one waits SHARE x c (at least the caller's time, at
+--    most MAX), so rescans never take more than a small share of the time. The player's clicks refresh at once.
+local R = {}
+P.Rescan = R
+R.SHARE, R.MAX = 10, 10
+
+local wanted, heard, asked = {}, {}, {} -- [itemID] = true, since the list was opened
+local wantAny = false
+local Clock = GetTimePreciseSec or GetTime
+local free = 0 -- when the next automatic pass may run
+
+function R.Start()
+  return Clock()
+end
+
+function R.Done(started)
+  local now = Clock()
+  free = math.max(free, now + math.min(R.MAX, math.max(0, now - started) * R.SHARE))
+end
+
+function R.Delay(atLeast)
+  return math.max(atLeast, math.min(R.MAX, free - Clock()))
+end
+
+-- The items a scan's prices and names come from. A classic window gives no ID at all for an item it hasn't loaded
+-- (knowsIDs false): then any item may be the one.
+function R.Want(entries, knowsIDs)
+  wantAny = false
+  for _, entry in ipairs(entries) do
+    if entry.itemID then
+      wanted[entry.itemID] = true
+    elseif not knowsIDs then
+      wantAny = true
+    end
+    for _, reagent in ipairs(entry.reagents or {}) do
+      if reagent.itemID then
+        wanted[reagent.itemID] = true
+      elseif not knowsIDs then
+        wantAny = true
+      end
+      for _, itemID in ipairs(reagent.alternatives or {}) do
+        wanted[itemID] = true
+      end
+    end
+  end
+end
+
+-- GET_ITEM_INFO_RECEIVED: whether the list has to be read again for this item.
+function R.ItemLoaded(itemID, success)
+  if success == false or not itemID or heard[itemID] or not (wantAny or wanted[itemID]) then
+    return false
+  end
+  heard[itemID] = true
+  return true
+end
+
+-- Ask the game to load an item, once per opening.
+function R.Ask(itemID)
+  wanted[itemID] = true
+  if not asked[itemID] and C_Item and C_Item.RequestLoadItemDataByID then
+    asked[itemID] = true
+    C_Item.RequestLoadItemDataByID(itemID)
+  end
+end
+
+-- The window was closed (or the list opened on its own): start over.
+function R.Forget()
+  wanted, heard, asked = {}, {}, {}
+  wantAny, free = false, 0
+end
+
 function P.ItemName(itemID)
   if not itemID then
     return nil
@@ -155,7 +230,11 @@ function P.ItemName(itemID)
     end
   end
   local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-  return getInfo and (getInfo(itemID)) or nil
+  local name = getInfo and (getInfo(itemID)) or nil
+  if not name then
+    wanted[itemID] = true -- the list shows it once the game has it
+  end
+  return name
 end
 
 function P.OwnedCount(itemID)

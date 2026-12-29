@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.50.1
+
+- Professions: fixed stutter and freezes while a profession window is open. Codex read all your recipes again for every item the game loaded, and never stopped when an item could not be loaded. It now reads them again only for items in the list, and waits longer between two reads when they take long.
+
 ## 1.50.0
 
 - Raids: dungeon lockouts for every character, with the bosses down and when each dungeon opens again, in the raid window and the info bar's tooltip, ready for Hardcore. If the game lists no lockout for a Hardcore character, the dungeons entered in the last 24 hours show, marked as not confirmed.

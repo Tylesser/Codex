@@ -121,10 +121,7 @@ local function UpdateTabs()
   end
 end
 
-function RW.Refresh()
-  if not (frame and frame:IsShown() and P.db) then
-    return
-  end
+local function Draw()
   local professions = P.Route.Professions()
   if not Profession() then
     line = P.Route.OpenLine() or (professions[1] and professions[1].line)
@@ -174,6 +171,15 @@ function RW.Refresh()
   frame.hint:SetText(hint)
   frame.shop:SetEnabled(#plan.steps > 0)
   frame.list:SetItems(plan.steps)
+end
+
+function RW.Refresh()
+  if not (frame and frame:IsShown() and P.db) then
+    return
+  end
+  local started = P.Rescan.Start()
+  Draw()
+  P.Rescan.Done(started)
 end
 
 local function ApplyTarget(box)

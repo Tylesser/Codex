@@ -10,12 +10,14 @@ local P = ns.professions
 local REFRESH_EVENTS = {
   TRADE_SKILL_LIST_UPDATE = true, TRADE_SKILL_UPDATE = true, TRADE_SKILL_FILTER_UPDATE = true,
   TRADE_SKILL_DATA_SOURCE_CHANGED = true, CRAFT_UPDATE = true, BAG_UPDATE_DELAYED = true,
-  GET_ITEM_INFO_RECEIVED = true, SKILL_LINES_CHANGED = true,
+  SKILL_LINES_CHANGED = true,
 }
 
-local function OnEvent(_, event)
+local function OnEvent(_, event, ...)
   if REFRESH_EVENTS[event] then
     P.RequestRefresh()
+  elseif event == "GET_ITEM_INFO_RECEIVED" then
+    P.ItemReceived(...)
   elseif event == "TRADE_SKILL_SHOW" then
     C_Timer.After(0, function()
       P.ActivateTradeSkill(3)
