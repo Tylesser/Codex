@@ -182,8 +182,12 @@ local function ExplorationPin(map)
   return nil
 end
 
--- Our frame's level: just under the game's explored pieces (its pin), over the map tiles.
-local function FrameLevel(map, canvas)
+-- Our frame's level: just under the game's explored pieces (its pin), over the map tiles. With Wuber on the world map
+-- right over the tiles: its driver pins sit in between (Wuber.lua).
+local function FrameLevel(host, map, canvas)
+  if host.name == "WorldMapFrame" and ns.wuber.On() then
+    return (Num(Ask(canvas.GetFrameLevel, canvas)) or 0) + 1
+  end
   local pin = ExplorationPin(map)
   local level = pin and Num(Ask(pin.GetFrameLevel, pin))
   if not level then
@@ -299,7 +303,7 @@ function R.Draw(host)
   if not frame then
     return
   end
-  frame:SetFrameLevel(FrameLevel(map, Canvas(map)))
+  frame:SetFrameLevel(FrameLevel(host, map, Canvas(map)))
   for _, piece in ipairs(pieces) do
     local wide, tall = math.ceil(piece.w / TILE), math.ceil(piece.h / TILE)
     for row = 1, tall do

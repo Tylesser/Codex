@@ -33,6 +33,7 @@ Locales\Bags.lua
 Locales\Core.lua
 Core.lua
 OpenMap.lua
+Wuber.lua
 Gathering.lua
 QuestOrder.lua
 Theme.lua

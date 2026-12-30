@@ -930,6 +930,7 @@ function M.Rescale()
     entry.pin:SetScale(1 / scale)
     entry.holder:ClearAllPoints()
     entry.holder:SetPoint("CENTER", host.overlay, "TOPLEFT", point.x or 0, -(point.y or 0))
+    ns.wuber.Fit(map, entry, host.overlay:GetFrameLevel() + 1, point.x, point.y, entry.size / 2 / scale, 2)
   end
 end
 
@@ -967,6 +968,7 @@ function M.Draw()
     host.waiting = true -- in a fight before the frame exists: after it
     return
   end
+  ns.wuber.OnExplore(M, M.Refresh)
   overlay:SetFrameLevel(M.FrameLevel(map, continent))
   local level = overlay:GetFrameLevel()
   local shown = {}

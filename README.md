@@ -152,7 +152,8 @@ Home shows a card for each feature with what it is doing right now; click a card
   picks what shows. The icons never take a click, so quest pins and the map work as before. If OpenMap or Leatrix
   Maps already shows a group (dungeons, flight masters, spirit healers, OpenMap's townsfolk), Codex leaves that
   group to it. On OpenMap's map of the whole world the icons, your quests and Commerce's writ NPCs show as well, also
-  in the zones around the one you are looking at (in a fight OpenMap shows only its own icons). Glow on proc abilities: action buttons glow
+  in the zones around the one you are looking at (in a fight OpenMap shows only its own icons). With Wuber installed the
+  icons go under its drivers. Glow on proc abilities: action buttons glow
   while Overpower, Revenge, Execute, Riposte, Counterattack, Mongoose Bite or Hammer of Wrath can be used, and
   Shadow Bolt with Shadow Trance, Arcane Missiles with Missile Barrage, Pyroblast at 3 stacks of Heating Up,
   Lightning Bolt at 5 stacks of Maelstrom Weapon, Ice Lance with Fingers of Frost, Starfire with Eclipse, Holy Light

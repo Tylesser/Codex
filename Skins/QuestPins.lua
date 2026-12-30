@@ -574,7 +574,11 @@ local function Refresh(host)
     entry.ring:SetShown(quest.tracked)
     entry.glow:SetShown(quest.focus)
     entry.holder:SetFrameLevel(overlay:GetFrameLevel() + 1)
-    entry.pin:SetFrameLevel(entry.holder:GetFrameLevel() + 1 + index)
+    local level = entry.holder:GetFrameLevel() + 1 + index
+    if not host.flight and TylesserCodex.wuber then -- under Wuber's drivers on OpenMap's map
+      level = TylesserCodex.wuber.Level(Map(host), level, nil, nil, nil, 1)
+    end
+    entry.pin:SetFrameLevel(level)
     entry.holder:Show()
     shown[index] = quest
     host.used = index

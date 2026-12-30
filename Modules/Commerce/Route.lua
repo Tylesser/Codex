@@ -373,6 +373,8 @@ function C.PlaceMapPins()
     entry.pin:SetScale(1 / scale)
     entry.holder:ClearAllPoints()
     entry.holder:SetPoint("CENTER", pins.overlay, "TOPLEFT", point.u * width, -point.v * height)
+    ns.wuber.Fit(map, entry, pins.overlay:GetFrameLevel() + 1, point.u * width, point.v * height,
+      PIN_SIZE / 2 / scale, 0)
   end
 end
 
@@ -403,6 +405,7 @@ end
 -- Draws the pins for the map shown (none while the option is off or the map is hidden).
 function C.DrawMapPins()
   WatchOpenMap()
+  ns.wuber.OnExplore(pins, C.RefreshMapPins)
   C.HideMapPins()
   local map = Map()
   if not (map and pins.provider and DB().mapPins and map:IsShown()) then

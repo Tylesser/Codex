@@ -82,12 +82,17 @@ function O.Near(u, v)
   return u >= -O.NEAR and u <= 1 + O.NEAR and v >= -O.NEAR and v <= 1 + O.NEAR
 end
 
+-- The highest level of OpenMap's art while its map shows, else nil.
+function O.ArtTop()
+  return O.On() and Num(Call("ArtTopLevel")) or nil
+end
+
 -- The frame level of one of the game's pin kinds, above OpenMap's art in any case; nil when its map isn't shown.
 function O.FrameLevel(map, kind)
   if not O.On() then
     return nil
   end
-  local top = Num(Call("ArtTopLevel"))
+  local top = O.ArtTop()
   local manager = type(map) == "table" and type(map.GetPinFrameLevelsManager) == "function"
     and Pass(pcall(map.GetPinFrameLevelsManager, map))
   local level

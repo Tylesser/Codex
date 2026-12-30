@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Map: with the Wuber addon installed, Codex's revealed map pieces and its dungeon, town service, quest and writ icons no longer cover Wuber's drivers or take their clicks. On the game's own zone map this counts for the parts you haven't explored: over explored parts the game's own map art hides Wuber's drivers, which Codex can't change.
+
 ## 1.50.1
 
 - Professions: fixed stutter and freezes while a profession window is open. Codex read all your recipes again for every item the game loaded, and never stopped when an item could not be loaded. It now reads them again only for items in the list, and waits longer between two reads when they take long.

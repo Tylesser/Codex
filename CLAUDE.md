@@ -398,6 +398,13 @@ while it is loaded Codex leaves the feature to it (the player can force Codex's 
   (`QuestieLoader` / `LibQuestieDB`), one switch per profession (`prof_<name>`; `profTrainer` = other trainers).
   Commerce's Route.lua has its own small copy (twin of the standalone). Tests `codex_openmap_test.lua` (also checks the
   installed OpenMap still has the calls), bench `codex_openmap` (the real OpenMap).
+  **Wuber** (root `Wuber.lua`, `ns.wuber` = `TylesserCodex.wuber`, 2026-12-30, the user's report): its driver pins are
+  buttons 500 levels over the canvas (OpenMap: 10 over the art, route line 3 lower), the game's pin levels start at 2000.
+  Only while Wuber is loaded: the reveal goes to canvas + 1 (world map only), pins go just under Wuber's (`W.Fit` per
+  pin at each placing, `W.Level`; `under` keeps writs > quests > dungeons). Exception: on the game's own zone map a
+  pin touching an explored piece (`GetExploredMapTextures`) keeps its level: the game's art (2002) would hide it, and
+  hides Wuber's drivers there anyway. `W.OnExplore` redraws on MAP_EXPLORATION_UPDATED. Test `codex_wuber_test.lua`
+  (checks the installed Wuber's numbers). Untested in game.
   Dungeons and town services on the map (MapExtras.lua, `mapExtras`, 2026-11-19): our own data provider on
   WorldMapFrame only (never FlightMapFrame / BattlefieldMapFrame; removed when off), pins = frames of ours on the
   canvas (holder + pin scaled 1/canvas scale, spread when overlapping), hover only (`SetMouseClickEnabled(false)`,
