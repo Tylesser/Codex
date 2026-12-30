@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.50.2
 
 - Map: with the Wuber addon installed, Codex's revealed map pieces and its dungeon, town service, quest and writ icons no longer cover Wuber's drivers or take their clicks. On the game's own zone map this counts for the parts you haven't explored: over explored parts the game's own map art hides Wuber's drivers, which Codex can't change.
 
